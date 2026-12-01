@@ -144,7 +144,7 @@ export class InputSystem {
     touch.update(this.touch);
     wheel.update(this.wheel);
     safariGesture.update(this.safariGesture);
-    const { drag, buttons, lockedMovement, modifiers } = this.mouse;
+    const { drag, held, lockedMovement, modifiers } = this.mouse;
     out.leftDx = drag.left[0];
     out.leftDy = drag.left[1];
     out.middleDx = drag.middle[0];
@@ -153,9 +153,9 @@ export class InputSystem {
     out.rightDy = drag.right[1];
     out.lockedDx = lockedMovement[0];
     out.lockedDy = lockedMovement[1];
-    out.leftHeld = buttons.pressed.has('left');
-    out.middleHeld = buttons.pressed.has('middle');
-    out.rightHeld = buttons.pressed.has('right');
+    out.leftHeld = (held & mouse.MouseButtons.left) !== 0;
+    out.middleHeld = (held & mouse.MouseButtons.middle) !== 0;
+    out.rightHeld = (held & mouse.MouseButtons.right) !== 0;
     out.leftModifiers = modifierBits(modifiers.left);
     out.middleModifiers = modifierBits(modifiers.middle);
     out.rightModifiers = modifierBits(modifiers.right);

@@ -1,7 +1,5 @@
 import { vec2, type Vec2 } from 'math';
 
-import * as buttonInput from './buttonInput';
-import type { ButtonInput } from './buttonInput';
 import { isInsideInteractiveArea, type InteractiveArea } from './isInsideInteractiveArea';
 import { suppressNativeGestures } from './suppressNativeGestures';
 
@@ -15,8 +13,12 @@ export type MouseModifiers = { shift: boolean; ctrl: boolean; alt: boolean; meta
 
 /** Mouse buttons and movement, summed per frame. */
 export type MouseState = {
-  /** Which buttons are held, and which went down or up this frame. */
-  readonly buttons: ButtonInput<MouseButtonName>;
+  /** Buttons held, as `MouseButtons` bits. */
+  held: number;
+  /** Buttons that went down this frame, as `MouseButtons` bits. */
+  pressed: number;
+  /** Buttons that went up this frame, as `MouseButtons` bits. */
+  released: number;
   /** Movement this frame while each button was held, in pixels. */
   readonly drag: Record<MouseButtonName, Vec2>;
   /** Modifier keys held as each button went down. */
@@ -37,11 +39,12 @@ type MousePending = {
   drag: Record<MouseButtonName, Vec2>;
   modifiers: Record<MouseButtonName, MouseModifiers>;
   lockedMovement: Vec2;
-  /** Button changes since the last update, in order, as an index into `buttonNames` plus `DOWN` for a press. */
-  changes: number[];
-  changeCount: number;
-  /** `event.buttons` as of the last event. */
+  /** Buttons held as of the last event, as `MouseButtons` bits. */
   held: number;
+  /** Buttons that went down since the last update, as `MouseButtons` bits. */
+  pressed: number;
+  /** Buttons that went up since the last update, as `MouseButtons` bits. */
+  released: number;
   pointerId: number | null;
   x: number;
   y: number;
@@ -51,13 +54,14 @@ type MousePending = {
   skipLockedMove: boolean;
 };
 
-const DOWN = 8;
-const buttonNames: readonly MouseButtonName[] = ['left', 'right', 'middle'];
+const trackedButtons = MouseButtons.left | MouseButtons.right | MouseButtons.middle;
 
 const createModifiers = (): MouseModifiers => ({ shift: false, ctrl: false, alt: false, meta: false });
 
 export const create = (): MouseState => ({
-  buttons: buttonInput.create(),
+  held: 0,
+  pressed: 0,
+  released: 0,
   drag: { left: [0, 0], middle: [0, 0], right: [0, 0] },
   modifiers: { left: createModifiers(), middle: createModifiers(), right: createModifiers() },
   lockedMovement: [0, 0],
@@ -68,9 +72,9 @@ export const create = (): MouseState => ({
     drag: { left: [0, 0], middle: [0, 0], right: [0, 0] },
     modifiers: { left: createModifiers(), middle: createModifiers(), right: createModifiers() },
     lockedMovement: [0, 0],
-    changes: [],
-    changeCount: 0,
     held: 0,
+    pressed: 0,
+    released: 0,
     pointerId: null,
     x: 0,
     y: 0,
@@ -86,32 +90,40 @@ function copyModifiers(out: MouseModifiers, source: MouseModifiers): void {
   out.meta = source.meta;
 }
 
+function copyEventModifiers(out: MouseModifiers, event: PointerEvent): void {
+  out.shift = event.shiftKey;
+  out.ctrl = event.ctrlKey;
+  out.alt = event.altKey;
+  out.meta = event.metaKey;
+}
+
 /**
- * Queues a press or release for every button that differs between the last event and `held`, keeping the modifier
- * keys `event` holds for each press.
+ * Records a press or release for every button that differs between the last event and `buttons`, keeping the
+ * modifier keys `event` holds for each press.
  */
-function setHeld(pending: MousePending, held: number, event: PointerEvent | null): void {
-  for (let i = 0; i < buttonNames.length; i++) {
-    const bit = MouseButtons[buttonNames[i]];
-    if ((pending.held & bit) === (held & bit)) continue;
-    pending.changes[pending.changeCount++] = i | (held & bit ? DOWN : 0);
-    if (!event || (held & bit) === 0) continue;
-    const keys = pending.modifiers[buttonNames[i]];
-    keys.shift = event.shiftKey;
-    keys.ctrl = event.ctrlKey;
-    keys.alt = event.altKey;
-    keys.meta = event.metaKey;
-  }
+function setHeld(pending: MousePending, buttons: number, event: PointerEvent | null): void {
+  const held = buttons & trackedButtons;
+  const pressed = held & ~pending.held;
+  pending.pressed |= pressed;
+  pending.released |= pending.held & ~held;
   pending.held = held;
+  if (pressed === 0 || !event) return;
+  const { modifiers } = pending;
+  if ((pressed & MouseButtons.left) !== 0) copyEventModifiers(modifiers.left, event);
+  if ((pressed & MouseButtons.right) !== 0) copyEventModifiers(modifiers.right, event);
+  if ((pressed & MouseButtons.middle) !== 0) copyEventModifiers(modifiers.middle, event);
 }
 
 function addDrag(pending: MousePending, buttons: number, dx: number, dy: number): void {
-  for (const name of buttonNames) {
-    if ((buttons & MouseButtons[name]) === 0) continue;
-    const drag = pending.drag[name];
-    drag[0] += dx;
-    drag[1] += dy;
-  }
+  const { drag } = pending;
+  if ((buttons & MouseButtons.left) !== 0) addTo(drag.left, dx, dy);
+  if ((buttons & MouseButtons.right) !== 0) addTo(drag.right, dx, dy);
+  if ((buttons & MouseButtons.middle) !== 0) addTo(drag.middle, dx, dy);
+}
+
+function addTo(out: Vec2, dx: number, dy: number): void {
+  out[0] += dx;
+  out[1] += dy;
 }
 
 /** Listens to `element`'s mouse. Returns a function that stops; a pointer lock it holds stays. */
@@ -230,14 +242,11 @@ const copyAndZero = (out: Vec2, source: Vec2): void => {
 /** Starts a new frame: the input gathered since the last call becomes this frame's. */
 export function update(state: MouseState): void {
   const pending = state.pending;
-  buttonInput.clear(state.buttons);
-  for (let i = 0; i < pending.changeCount; i++) {
-    const change = pending.changes[i];
-    const button = buttonNames[change & ~DOWN];
-    if (change & DOWN) buttonInput.press(state.buttons, button);
-    else buttonInput.release(state.buttons, button);
-  }
-  pending.changeCount = 0;
+  state.held = pending.held;
+  state.pressed = pending.pressed;
+  state.released = pending.released;
+  pending.pressed = 0;
+  pending.released = 0;
   copyAndZero(state.drag.left, pending.drag.left);
   copyAndZero(state.drag.middle, pending.drag.middle);
   copyAndZero(state.drag.right, pending.drag.right);
