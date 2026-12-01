@@ -101,9 +101,18 @@ describe('meshTable', () => {
     expect(table.count).toBe(0);
   });
 
-  it('finds nothing without a way to go', () => {
+  it('finds nothing without a way to go, or along a way it cannot measure', () => {
     const table = meshTable.create<TestMesh>();
     meshTable.add(table, square(), at(0, 0, 5), squareSphere);
     expect(meshTable.cast(table, caster, [0, 0, 5], [0, 0, 5], 0.5)).toBe(1);
+    expect(meshTable.cast(table, caster, [0, 0, 0], [0, 0, NaN], 0.5)).toBe(1);
+    expect(meshTable.cast(table, caster, [NaN, 0, 0], [0, 0, 10], 0.5)).toBe(1);
+  });
+
+  it('casts a ray for a radius below 0 or not a number', () => {
+    const table = meshTable.create<TestMesh>();
+    meshTable.add(table, square(), at(0, 0, 5), squareSphere);
+    expect(meshTable.cast(table, caster, [0, 0, 0], [0, 0, 10], -1)).toBeCloseTo(0.5, 12);
+    expect(meshTable.cast(table, caster, [0, 0, 0], [0, 0, 10], NaN)).toBeCloseTo(0.5, 12);
   });
 });

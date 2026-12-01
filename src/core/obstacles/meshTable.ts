@@ -28,7 +28,7 @@ export type MeshInstances = {
 };
 
 /** A cast's way: from `from` along `delta`, as far as `max` of it, with what comes within `reach` of it in the way. */
-type Way = { from: Vec3; delta: Vec3; reach: number; max: number };
+type Way = { from: Vec3; delta: Vec3; reach: number; max: number; inverseSquaredLength: number };
 
 type CastScratch = {
   to: Vec3;
@@ -64,7 +64,7 @@ const placedInstance: Vec4 = [0, 0, 0, 0];
 const low: Vec3 = [0, 0, 0];
 const high: Vec3 = [0, 0, 0];
 
-const createWay = (): Way => ({ from: [0, 0, 0], delta: [0, 0, 0], reach: 0, max: 1 });
+const createWay = (): Way => ({ from: [0, 0, 0], delta: [0, 0, 0], reach: 0, max: 1, inverseSquaredLength: 0 });
 
 export function create<M>(): MeshTable<M> {
   return {
@@ -178,13 +178,15 @@ export function cast<M>(table: MeshTable<M>, caster: MeshCaster<M>, from: Vec3, 
   const scratch = table[castScratch];
   const { world } = scratch;
   vec3.subtract(world.delta, to, from);
-  if (vec3.squaredLength(world.delta) === 0) return 1;
+  const squaredLength = vec3.squaredLength(world.delta);
+  if (squaredLength === 0) return 1;
+  world.inverseSquaredLength = 1 / squaredLength;
   vec3.copy(world.from, from);
   vec3.copy(scratch.to, to);
-  world.reach = radius;
+  world.reach = radius > 0 ? radius : 0;
   world.max = 1;
-  for (let i = 0; i < table.count; i++) {
-    if (!touches(world, table.spheres, i * 4)) continue;
+  const { count, spheres } = table;
+  for (let i = nextInReach(world, spheres, 0, count); i < count; i = nextInReach(world, spheres, i + 1, count)) {
     const matrix = table.matrices[i]!;
     for (let k = 0; k < 16; k++) scratch.matrix[k] = matrix[k];
     const instances = table.instances[i];
@@ -203,12 +205,13 @@ function castInstances<M>(table: MeshTable<M>, caster: MeshCaster<M>, mesh: M, i
   mat4.multiply3x3Vec(local.delta, inverse, world.delta);
   const stretch = triangleTree.placeSphere(scratch.sphere, unitSphere, mat4.transpose(scratch.transposed, inverse), 0);
   local.reach = world.reach * stretch[3];
+  local.inverseSquaredLength = 1 / vec3.squaredLength(local.delta);
   const { spheres, matrices, count } = instances;
-  for (let i = 0; i < count; i++) {
-    local.max = world.max;
-    if (!touches(local, spheres, i * 4)) continue;
+  local.max = world.max;
+  for (let i = nextInReach(local, spheres, 0, count); i < count; i = nextInReach(local, spheres, i + 1, count)) {
     for (let k = 0; k < 16; k++) scratch.instance[k] = matrices[i * 16 + k];
     castPlaced(table, caster, mesh, mat4.multiply(scratch.placed, matrix, scratch.instance));
+    local.max = world.max;
   }
 }
 
@@ -217,22 +220,31 @@ function castPlaced<M>(table: MeshTable<M>, caster: MeshCaster<M>, mesh: M, matr
   world.max = Math.min(world.max, caster.cast(mesh, matrix, world.from, to, world.reach, world.max));
 }
 
-/** Whether the sphere at `index` in `spheres` (x, y, z, radius) comes within reach of `way`. */
-function touches(way: Way, spheres: ArrayLike<number>, index: number): boolean {
-  const { from, delta } = way;
-  const x = spheres[index] - from[0];
-  const y = spheres[index + 1] - from[1];
-  const z = spheres[index + 2] - from[2];
-  const length = delta[0] * delta[0] + delta[1] * delta[1] + delta[2] * delta[2];
-  const along = Math.min(Math.max((x * delta[0] + y * delta[1] + z * delta[2]) / length, 0), way.max);
-  const dx = x - delta[0] * along;
-  const dy = y - delta[1] * along;
-  const dz = z - delta[2] * along;
-  const reach = spheres[index + 3] + way.reach;
-  return dx * dx + dy * dy + dz * dz <= reach * reach;
+/** The first of the spheres from `start` to `end` in `spheres` (x, y, z, radius) within reach of `way`, or `end`. */
+function nextInReach(way: Way, spheres: Float64Array, start: number, end: number): number {
+  const { from, delta, reach, max, inverseSquaredLength } = way;
+  const fromX = from[0];
+  const fromY = from[1];
+  const fromZ = from[2];
+  const deltaX = delta[0];
+  const deltaY = delta[1];
+  const deltaZ = delta[2];
+  for (let i = start; i < end; i++) {
+    const x = spheres[i * 4] - fromX;
+    const y = spheres[i * 4 + 1] - fromY;
+    const z = spheres[i * 4 + 2] - fromZ;
+    let along = (x * deltaX + y * deltaY + z * deltaZ) * inverseSquaredLength;
+    along = along < 0 ? 0 : along > max ? max : along;
+    const dx = x - deltaX * along;
+    const dy = y - deltaY * along;
+    const dz = z - deltaZ * along;
+    const within = spheres[i * 4 + 3] + reach;
+    if (dx * dx + dy * dy + dz * dz <= within * within) return i;
+  }
+  return end;
 }
 
-/** A caster sweeping the sphere exactly against the triangles of the tree `treeOf` gives for a mesh, from both sides. */
+/** A caster sweeping the sphere exactly against both sides of the triangles in the tree `treeOf` gives for a mesh. */
 export function createTreeCaster<M>(treeOf: (mesh: M) => TriangleTree | null): MeshCaster<M> {
   const delta: Vec3 = [0, 0, 0];
   return {

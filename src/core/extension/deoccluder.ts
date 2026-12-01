@@ -93,13 +93,14 @@ export function update(
   if (distance < PRECISION) return forget(state);
   vec3.scale(direction, direction, 1 / distance);
 
-  const nearest = params.minimumDistanceFromTarget + params.cameraRadius + PRECISION;
+  const radius = Math.max(params.cameraRadius, 0);
+  const nearest = Math.max(params.minimumDistanceFromTarget, 0) + radius + PRECISION;
   let goal = distance;
   if (distance > nearest) {
     const length = params.distanceLimit > 0 ? Math.min(distance - nearest, params.distanceLimit) : distance - nearest;
     vec3.scaleAndAdd(from, point, direction, nearest);
     vec3.scaleAndAdd(to, from, direction, length);
-    const fraction = clamp(obstacles.cast(from, to, params.cameraRadius), 0, 1);
+    const fraction = clamp(obstacles.cast(from, to, radius), 0, 1);
     if (fraction < 1) {
       state.occluded = true;
       goal = Math.max(nearest, nearest + fraction * length - PRECISION);

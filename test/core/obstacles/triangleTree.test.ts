@@ -47,6 +47,16 @@ function sheared(): Mat4 {
   return matrix;
 }
 
+/** Turned and scaled by `scale` alike on every axis, mirrored for a negative one, and moved. */
+function turned(scale: number): Mat4 {
+  const matrix = mat4.fromRotation(mat4.create(), 1.1, [0.6, -0.2, 0.7])!;
+  mat4.scale(matrix, matrix, [scale, Math.abs(scale), Math.abs(scale)]);
+  matrix[12] = -2;
+  matrix[13] = 4;
+  matrix[14] = 1;
+  return matrix;
+}
+
 describe('triangleTree.sweep', () => {
   const wall: [Vec3, Vec3, Vec3] = [
     [-5, -5, 5],
@@ -138,7 +148,7 @@ describe('triangleTree', () => {
     const place = (out: Vec3, vertex: number, matrix: Mat4) =>
       vec3.transformMat4(out, vec3.fromBuffer(out, positions, vertex * 3), matrix);
 
-    for (const matrix of [mat4.create(), sheared()]) {
+    for (const matrix of [mat4.create(), sheared(), turned(2.5), turned(-0.4)]) {
       for (let n = 0; n < 200; n++) {
         const from: Vec3 = [(random() - 0.5) * 30, (random() - 0.5) * 30, (random() - 0.5) * 30];
         const delta: Vec3 = [(random() - 0.5) * 30, (random() - 0.5) * 30, (random() - 0.5) * 30];
@@ -150,7 +160,7 @@ describe('triangleTree', () => {
           place(c, i * 3 + 2, matrix);
           expected = triangleTree.sweep(a, b, c, from, delta, radius, expected);
         }
-        expect(triangleTree.cast(tree, matrix, from, delta, radius, 1)).toBe(expected);
+        expect(triangleTree.cast(tree, matrix, from, delta, radius, 1)).toBeCloseTo(expected, 12);
       }
     }
   });
@@ -158,6 +168,13 @@ describe('triangleTree', () => {
   it('casts against nothing in a tree without triangles', () => {
     const tree = triangleTree.create(new Float32Array(), new Uint32Array());
     expect(triangleTree.cast(tree, mat4.create(), [0, 0, 0], [0, 0, 1], 0.5, 1)).toBe(1);
+  });
+
+  it('leaves out a last triangle with fewer than three vertices', () => {
+    const positions = new Float32Array([-5, -5, 5, 5, -5, 5, 0, 5, 5]);
+    const tree = triangleTree.create(positions, new Uint32Array([0, 1, 2, 0, 1]));
+    expect(tree.triangles.length).toBe(3);
+    expect(triangleTree.cast(tree, mat4.create(), [0, 0, 0], [0, 0, 10], 0, 1)).toBeCloseTo(0.5, 12);
   });
 
   it('places a sphere with a radius that holds it, exactly for a rotation with scale', () => {

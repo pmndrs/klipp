@@ -16,10 +16,12 @@ const LEAF_SIZE = 4;
 /** Depth from which nodes split at the median, which keeps the tree within the traversal stack. */
 const MEDIAN_SPLIT_DEPTH = 40;
 const STACK_SIZE = 128;
+/** Share of an axis's squared length within which axes count as equal and square to each other. */
+const EVEN_SCALE_TOLERANCE = 1e-6;
 
 /** A tree over `triangles`, three vertex indices each into `positions`. */
 export function create(positions: Float32Array, triangles: Uint32Array): TriangleTree {
-  const count = triangles.length / 3;
+  const count = Math.floor(triangles.length / 3);
   const bounds = new Float32Array(count * 6);
   const centers = new Float32Array(count * 3);
   for (let i = 0; i < count; i++) {
@@ -191,6 +193,11 @@ export function cast(tree: TriangleTree, matrix: Mat4, from: Vec3, delta: Vec3, 
   for (let axis = 0; axis < 3; axis++) slope[axis] = localDelta[axis] === 0 ? 0 : 1 / localDelta[axis];
   // In the tree's space the sphere is an ellipsoid, which this radius holds.
   reach = radius * placeSphere(bound, unitSphere, mat4.transpose(transposed, inverse), 0)[3];
+  // An even scale keeps the sphere round in the tree's space, where the triangles can be swept as they are.
+  const even = scalesEvenly(matrix);
+  const sweepFrom = even ? localFrom : from;
+  const sweepDelta = even ? localDelta : delta;
+  const sweepRadius = even ? reach : radius;
 
   let best = max;
   let top = push(0, enter(boxes, 0, best), best, 0);
@@ -201,10 +208,10 @@ export function cast(tree: TriangleTree, matrix: Mat4, from: Vec3, delta: Vec3, 
     const count = nodes[node * 2 + 1];
     if (count > 0) {
       for (let i = nodes[node * 2], end = i + count; i < end; i++) {
-        place(vertexA, positions, triangles[i * 3], matrix);
-        place(vertexB, positions, triangles[i * 3 + 1], matrix);
-        place(vertexC, positions, triangles[i * 3 + 2], matrix);
-        best = sweep(vertexA, vertexB, vertexC, from, delta, radius, best);
+        place(vertexA, positions, triangles[i * 3], even ? null : matrix);
+        place(vertexB, positions, triangles[i * 3 + 1], even ? null : matrix);
+        place(vertexC, positions, triangles[i * 3 + 2], even ? null : matrix);
+        best = sweep(vertexA, vertexB, vertexC, sweepFrom, sweepDelta, sweepRadius, best);
       }
       continue;
     }
@@ -246,8 +253,24 @@ function enter(boxes: Float32Array, node: number, max: number): number {
   return near;
 }
 
-function place(out: Vec3, positions: Float32Array, vertex: number, matrix: Mat4): Vec3 {
-  return vec3.transformMat4(out, vec3.fromBuffer(out, positions, vertex * 3), matrix);
+function place(out: Vec3, positions: Float32Array, vertex: number, matrix: Mat4 | null): Vec3 {
+  vec3.fromBuffer(out, positions, vertex * 3);
+  return matrix ? vec3.transformMat4(out, out, matrix) : out;
+}
+
+/** Whether `m` turns and scales every axis alike, so spheres stay spheres, up to float32 precision. */
+function scalesEvenly(m: Mat4): boolean {
+  const aa = m[0] * m[0] + m[1] * m[1] + m[2] * m[2];
+  const bb = m[4] * m[4] + m[5] * m[5] + m[6] * m[6];
+  const cc = m[8] * m[8] + m[9] * m[9] + m[10] * m[10];
+  const tolerance = EVEN_SCALE_TOLERANCE * aa;
+  return (
+    Math.abs(aa - bb) <= tolerance &&
+    Math.abs(aa - cc) <= tolerance &&
+    Math.abs(m[0] * m[4] + m[1] * m[5] + m[2] * m[6]) <= tolerance &&
+    Math.abs(m[0] * m[8] + m[1] * m[9] + m[2] * m[10]) <= tolerance &&
+    Math.abs(m[4] * m[8] + m[5] * m[9] + m[6] * m[10]) <= tolerance
+  );
 }
 
 /**

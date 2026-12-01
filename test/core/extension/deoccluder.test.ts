@@ -103,6 +103,12 @@ describe('deoccluder.update', () => {
     expect(out.position[2]).toBeCloseTo(7.8, 2);
   });
 
+  it('takes a cameraRadius and minimumDistanceFromTarget below 0 as 0', () => {
+    const { out, frame } = setup({ cameraRadius: -1, minimumDistanceFromTarget: -1 });
+    frame(walls(5));
+    expect(out.position[2]).toBeCloseTo(4.999, 6);
+  });
+
   it('keeps the target where it was on screen', () => {
     const { out, state, params } = setup();
     const turned = shot(out);
