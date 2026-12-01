@@ -4,6 +4,7 @@ import * as mouse from '../../src/input-sources/mouse';
 
 const LEFT = 1;
 const RIGHT = 2;
+const MIDDLE = 4;
 
 type Move = { x?: number; y?: number; buttons?: number; id?: number; movementX?: number; movementY?: number };
 
@@ -84,22 +85,56 @@ describe('mouse', () => {
     const { state, send } = setup();
     send('pointerdown', { buttons: LEFT });
     mouse.update(state);
-    expect(state.buttons.justPressed.has('left')).toBe(true);
+    expect(state.pressed).toBe(LEFT);
     mouse.update(state);
-    expect(state.buttons.pressed.has('left')).toBe(true);
-    expect(state.buttons.justPressed.has('left')).toBe(false);
+    expect(state.held).toBe(LEFT);
+    expect(state.pressed).toBe(0);
 
     send('pointerup');
     mouse.update(state);
-    expect(state.buttons.justReleased.has('left')).toBe(true);
-    expect(state.buttons.pressed.size).toBe(0);
+    expect(state.released).toBe(LEFT);
+    expect(state.held).toBe(0);
 
     send('pointerdown', { buttons: RIGHT });
     send('pointerup');
     mouse.update(state);
-    expect(state.buttons.justPressed.has('right')).toBe(true);
-    expect(state.buttons.justReleased.has('right')).toBe(true);
-    expect(state.buttons.pressed.has('right')).toBe(false);
+    expect(state.pressed).toBe(RIGHT);
+    expect(state.released).toBe(RIGHT);
+    expect(state.held).toBe(0);
+  });
+
+  it('reports each button on its own, including one pressed or released mid-drag, which comes as a pointermove', () => {
+    const { state, send } = setup();
+    const buttons = () => [state.held, state.pressed, state.released];
+    send('pointerdown', { buttons: LEFT });
+    mouse.update(state);
+    expect(buttons()).toEqual([LEFT, LEFT, 0]);
+
+    send('pointermove', { buttons: LEFT | RIGHT });
+    mouse.update(state);
+    expect(buttons()).toEqual([LEFT | RIGHT, RIGHT, 0]);
+
+    send('pointermove', { buttons: RIGHT });
+    mouse.update(state);
+    expect(buttons()).toEqual([RIGHT, 0, LEFT]);
+
+    send('pointerup');
+    mouse.update(state);
+    expect(buttons()).toEqual([0, 0, RIGHT]);
+
+    send('pointerdown', { buttons: LEFT });
+    send('pointermove', { buttons: LEFT | MIDDLE });
+    send('pointerup');
+    mouse.update(state);
+    expect(buttons()).toEqual([0, LEFT | MIDDLE, LEFT | MIDDLE]);
+  });
+
+  it('tracks only the left, right and middle buttons', () => {
+    const { state, send } = setup();
+    send('pointerdown', { buttons: LEFT | 8 | 16 });
+    mouse.update(state);
+    expect(state.held).toBe(LEFT);
+    expect(state.pressed).toBe(LEFT);
   });
 
   it('a repeated pointerdown re-anchors, and a second mouse is ignored until the first lifts', () => {
@@ -126,7 +161,7 @@ describe('mouse', () => {
       mouse.update(state);
       lose();
       mouse.update(state);
-      const released = state.buttons.justReleased.has('left') && !state.buttons.pressed.has('left');
+      const released = state.released === LEFT && state.held === 0;
       send('pointerdown', { x: 200, y: 200, buttons: LEFT });
       send('pointermove', { x: 210, y: 205, buttons: LEFT });
       send('pointerup');
@@ -191,7 +226,7 @@ describe('mouse', () => {
     mouse.update(state);
 
     expect(state.drag.left).toEqual([0, 0]);
-    expect(state.buttons.pressed.size).toBe(0);
+    expect(state.held).toBe(0);
     expect(element.style.userSelect).toBe('');
   });
 

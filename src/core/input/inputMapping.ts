@@ -1,7 +1,7 @@
 import * as inputAxis from './axis';
 import type { InputAxisData } from './axis';
 import type { ConsumedInput } from './consumedInput';
-import { ModifierKeys, type ModifierKey } from './ModifierKeys';
+import { ModifierKeys } from './ModifierKeys';
 
 /** Inverts both axes or configures them independently. */
 export type InputInvert = boolean | { x?: boolean; y?: boolean };
@@ -93,20 +93,30 @@ function resetHeldButtons(buttons: InputMouseButtons | null | undefined): void {
   resetHeld(buttons.middle);
 }
 
-const modifierOrder: readonly ModifierKey[] = ['ctrl', 'meta', 'shift', 'alt'];
+function mappingOf(buttons: InputMouseButtons | null | undefined, button: keyof InputMouseButtons): Mapping {
+  if (!buttons) return undefined;
+  return button === 'left' ? buttons.left : button === 'right' ? buttons.right : buttons.middle;
+}
+
+/** What `buttons` maps `button` to while `key` is among the held `keys`, `undefined` while it isn't. */
+const heldMapping = (
+  buttons: InputMouseButtons | null | undefined,
+  key: number,
+  keys: number,
+  button: keyof InputMouseButtons,
+): Mapping => ((keys & key) !== 0 ? mappingOf(buttons, button) : undefined);
 
 /** What `button` drives, or what a key held as it went down maps it to instead. */
 function buttonMapping(config: InputControllerConfig, button: keyof InputMouseButtons, keys: number): Mapping {
   const { modifiers } = config;
   if (modifiers && keys !== 0) {
-    for (let i = 0; i < modifierOrder.length; i++) {
-      const key = modifierOrder[i];
-      if ((keys & ModifierKeys[key]) === 0) continue;
-      const mapping = modifiers[key]?.[button];
-      if (mapping !== undefined) return mapping;
-    }
+    let mapping = heldMapping(modifiers.ctrl, ModifierKeys.ctrl, keys, button);
+    if (mapping === undefined) mapping = heldMapping(modifiers.meta, ModifierKeys.meta, keys, button);
+    if (mapping === undefined) mapping = heldMapping(modifiers.shift, ModifierKeys.shift, keys, button);
+    if (mapping === undefined) mapping = heldMapping(modifiers.alt, ModifierKeys.alt, keys, button);
+    if (mapping !== undefined) return mapping;
   }
-  return config.mouseButtons?.[button];
+  return mappingOf(config.mouseButtons, button);
 }
 
 function applyHeld(mapping: Mapping, held: boolean): void {
