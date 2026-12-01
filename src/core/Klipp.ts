@@ -235,21 +235,29 @@ export class Klipp extends CameraMixer {
 
   /** Moves the damped insets toward `insets`. Returns `true` while they are still moving. */
   private dampInsets(dt: number): boolean {
+    const { _insets: target, _currentInsets: current, insetDampers: dampers } = this;
     const snap = typeof this.insetsDamping === 'number' && this.insetsDamping <= 0;
-    let moving = false;
-    for (const side of sides) {
-      const damper = this.insetDampers[side];
-      const inset = this._insets[side];
-      if (snap) {
-        damping.start(damper);
-        damper.value = inset;
-      } else {
-        damping.damp(damper, inset, this.insetsDamping, dt);
-      }
-      this._currentInsets[side] = damper.value;
-      if (damper.value !== inset) moving = true;
+    current.top = this.dampInset(dampers.top, target.top, snap, dt);
+    current.right = this.dampInset(dampers.right, target.right, snap, dt);
+    current.bottom = this.dampInset(dampers.bottom, target.bottom, snap, dt);
+    current.left = this.dampInset(dampers.left, target.left, snap, dt);
+    return (
+      current.top !== target.top ||
+      current.right !== target.right ||
+      current.bottom !== target.bottom ||
+      current.left !== target.left
+    );
+  }
+
+  /** Moves `damper` toward `inset`, at once when `snap`. Returns where it is. */
+  private dampInset(damper: DamperState, inset: number, snap: boolean, dt: number): number {
+    if (snap) {
+      damping.start(damper);
+      damper.value = inset;
+    } else {
+      damping.damp(damper, inset, this.insetsDamping, dt);
     }
-    return moving;
+    return damper.value;
   }
 
   /** `result` with its view offset moved into the part of the viewport the insets leave free. */
