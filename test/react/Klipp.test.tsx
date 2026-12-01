@@ -9,6 +9,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { BlendCurves } from '../../src/core/blend/BlendCurves';
 
 import { KlippThree } from '../../src/three/KlippThree';
+import { MeshObstaclesThree } from '../../src/three/obstacles/MeshObstaclesThree';
 
 import { HardLockToTarget } from '../../src/react/body/HardLockToTarget';
 import { Klipp } from '../../src/react/Klipp';
@@ -167,6 +168,21 @@ describe('Klipp / useKlipp', () => {
     await renderer.update(scene());
     expect(klipp!.insets).toEqual({ top: 0, right: 0, bottom: 0, left: 0 });
     expect(klipp!.insetsDamping).toBe(0);
+  });
+
+  it('passes obstacles to the core, back to none once they are left out', async () => {
+    let klipp: KlippThree | undefined;
+    const obstacles = new MeshObstaclesThree();
+    const scene = (withObstacles: boolean) => (
+      <Klipp obstacles={withObstacles ? obstacles : undefined}>
+        <Reader onRead={(c) => (klipp = c)} />
+      </Klipp>
+    );
+
+    const renderer = await create(scene(true));
+    expect(klipp!.obstacles).toBe(obstacles);
+    await renderer.update(scene(false));
+    expect(klipp!.obstacles).toBeNull();
   });
 
   it('drives an externally-supplied `camera` prop instead of the default r3f camera', async () => {

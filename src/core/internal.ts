@@ -36,3 +36,5 @@ export const skip = Symbol('skip');
 export const startFresh = Symbol('startFresh');
 /** Start a camera fresh from a shot, for `BlendHints.inheritPosition`. */
 export const inherit = Symbol('inherit');
+/** A mesh table's working data for the cast in progress. */
+export const castScratch = Symbol('castScratch');

@@ -5,6 +5,7 @@ import { CameraMixer } from './CameraMixer';
 import type { CameraState } from './cameraState';
 import { advance, currentInsets, root, runCameras, subscribeFrameEnd } from './internal';
 import type { KlippParams } from './klippState';
+import type { Obstacles } from './Obstacles';
 
 import * as damping from './damping/damping';
 import type { DamperState, DampingConstant } from './damping/damping';
@@ -34,6 +35,8 @@ export type KlippOptions = Partial<KlippParams> & {
   insets?: Partial<Insets>;
   /** Response time for the shot to follow a change of the insets. */
   insetsDamping?: DampingConstant;
+  /** The scene's obstacles. See `obstacles`. */
+  obstacles?: Obstacles | null;
 };
 
 /** Runs virtual cameras, picks the winner by priority and blends between shots. */
@@ -42,6 +45,8 @@ export class Klipp extends CameraMixer {
   readonly initialCameraState: CameraState;
   /** Response time for the shot to follow a change of the insets. */
   insetsDamping: DampingConstant;
+  /** The scene's obstacles, which pieces like `Deoccluder` keep the camera clear of. `null` without any. */
+  obstacles: Obstacles | null;
 
   private readonly updates = new Set<FrameUpdate>();
   private readonly frameRequestListeners = new Set<() => void>();
@@ -69,6 +74,7 @@ export class Klipp extends CameraMixer {
     this.mode = options.mode ?? 'enabled';
     this.initialCameraState = options.initialCameraState ?? cameraState.create();
     this.insetsDamping = options.insetsDamping ?? 0;
+    this.obstacles = options.obstacles ?? null;
     if (options.up) this.up = options.up;
     if (options.insets) this.setInsets(options.insets);
   }
@@ -205,6 +211,7 @@ export class Klipp extends CameraMixer {
 
   private runFrame(dt: number): boolean {
     this.prepareFrame();
+    this.obstacles?.update?.();
     // Keep `=== true` semantics: some writers return a real boolean value even when typed as void.
     let stillInFlight = false;
     for (const update of this.updates) {

@@ -17,6 +17,8 @@ export type {
 } from './klippState';
 export { Klipp, type FrameUpdate, type Insets, type KlippMode, type KlippOptions } from './Klipp';
 
+export type { Obstacles } from './Obstacles';
+
 export * as spline from './spline';
 export type { Spline, SplineOptions, SplinePositionUnits } from './spline';
 
@@ -53,3 +55,4 @@ export * from './groups/index';
 export * from './impulse/index';
 export * from './input/index';
 export * from './noise/index';
+export * from './obstacles/index';

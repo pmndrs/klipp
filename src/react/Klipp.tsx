@@ -15,7 +15,10 @@ import { useCameraEvent, type CameraTransitionEventProps } from './useCameraEven
 /** Bound `dt` under `frameloop="demand"` so an idle gap does not jump the blend forward in one frame. */
 const DEMAND_MODE_MAX_DELTA = 1 / 30;
 
-export type KlippProps = Pick<KlippOptions, 'defaultBlend' | 'customBlends' | 'up' | 'insets' | 'insetsDamping'> & {
+export type KlippProps = Pick<
+  KlippOptions,
+  'defaultBlend' | 'customBlends' | 'up' | 'insets' | 'insetsDamping' | 'obstacles'
+> & {
   children?: ReactNode;
   camera?: Camera;
   mode?: KlippMode;
@@ -31,6 +34,7 @@ export function Klipp({
   up,
   insets = noInsets,
   insetsDamping = 0,
+  obstacles = null,
   camera: cameraProp,
   mode = 'enabled',
 }: KlippProps) {
@@ -46,6 +50,7 @@ export function Klipp({
   klipp.setSize(size.width, size.height);
   klipp.setInsets(insets);
   klipp.insetsDamping = insetsDamping;
+  klipp.obstacles = obstacles;
   Object.assign(klipp, klippState.createParams({ defaultBlend, customBlends }));
 
   // Children register their cameras before this runs, so it also asks for the first frame itself.

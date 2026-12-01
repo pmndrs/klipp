@@ -2,6 +2,7 @@ export { readCameraState, writeCameraLens, writeCameraState, writeCameraTransfor
 export { CameraFrustumHelperThree } from './CameraFrustumHelperThree';
 export { createSpline, type SplineSource } from './createSpline';
 export { KlippThree, type KlippThreeOptions } from './KlippThree';
+export { MeshObstaclesThree, type MeshObstaclesThreeOptions } from './obstacles/MeshObstaclesThree';
 export { readTargetExtent } from './readTargetExtent';
 export { readTargetPose, readTargetRotation } from './readTargetPose';
 export { VirtualCameraThree, type InitialCameraState, type VirtualCameraThreeOptions } from './VirtualCameraThree';

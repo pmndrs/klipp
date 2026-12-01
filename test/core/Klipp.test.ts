@@ -769,6 +769,17 @@ describe('Klipp - update(dt): the frame loop', () => {
     expect(order).toEqual(['update', 'camera', 'camera']);
   });
 
+  it('updates its obstacles at the start of each frame, before the cameras', () => {
+    const { klipp, left } = twoShots();
+    const order: string[] = [];
+    klipp.obstacles = { cast: () => 1, update: () => void order.push('obstacles') };
+    left.addNoise({ update: () => void order.push('camera') });
+    klipp.update(0.1);
+    klipp.update(0.1);
+
+    expect(order).toEqual(['obstacles', 'camera', 'obstacles', 'camera']);
+  });
+
   it('requestFrame calls every subscribed listener until it unsubscribes', () => {
     const klipp = new Klipp();
     const first = vi.fn();
