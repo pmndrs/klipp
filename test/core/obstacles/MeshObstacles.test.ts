@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import * as meshTable from '../../../src/core/obstacles/meshTable';
 import * as triangleTree from '../../../src/core/obstacles/triangleTree';
+import { sphereIndex } from '../../../src/core/internal';
 import { Klipp } from '../../../src/core/Klipp';
 import { MeshObstacles } from '../../../src/core/obstacles/MeshObstacles';
 import type { MeshCaster, MeshTable } from '../../../src/core/obstacles/meshTable';
@@ -57,6 +58,37 @@ describe('MeshObstacles', () => {
     obstacles.meshes.push(square(3));
     obstacles.update();
     expect(obstacles.cast([0, 0, 0], [0, 0, 10], 0)).toBeCloseTo(0.3, 12);
+  });
+
+  it('without autoUpdate, reads the scene once and again only when it needs an update', () => {
+    const obstacles = new Squares([square(5)]);
+    const klipp = new Klipp({ obstacles });
+    obstacles.autoUpdate = false;
+    expect(obstacles.cast([0, 0, 0], [0, 0, 10], 0)).toBeCloseTo(0.5, 12);
+    obstacles.meshes.push(square(3));
+    klipp.update(0.016);
+    expect(obstacles.cast([0, 0, 0], [0, 0, 10], 0)).toBeCloseTo(0.5, 12);
+    expect(obstacles.reads).toBe(1);
+
+    obstacles.needsUpdate = true;
+    expect(obstacles.cast([0, 0, 0], [0, 0, 10], 0)).toBeCloseTo(0.3, 12);
+    expect(obstacles.reads).toBe(2);
+  });
+
+  it('without autoUpdate, keeps a tree over the spheres of a scene with many meshes', () => {
+    const few = new Squares([square(5)]);
+    few.autoUpdate = false;
+    few.cast([0, 0, 0], [0, 0, 10], 0);
+    expect(few.table[sphereIndex]).toBeNull();
+
+    const many = new Squares(Array.from({ length: 64 }, (_, i) => square(5 + i)));
+    many.autoUpdate = false;
+    expect(many.cast([0, 0, 0], [0, 0, 10], 0)).toBeCloseTo(0.5, 12);
+    expect(many.table[sphereIndex]).not.toBeNull();
+    many.autoUpdate = true;
+    many.update();
+    many.cast([0, 0, 0], [0, 0, 10], 0);
+    expect(many.table[sphereIndex]).toBeNull();
   });
 
   it('reads the scene and prepares the caster for each of its meshes', () => {

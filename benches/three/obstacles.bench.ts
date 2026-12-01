@@ -165,7 +165,15 @@ for (const [name, create] of scenes) {
       'MeshObstaclesThree, cast',
       casting(create, (objects) => new MeshObstaclesThree(objects)),
     );
+    bench('MeshObstaclesThree, cast in a static scene', casting(create, staticScene));
   });
+}
+
+/** `MeshObstaclesThree` reading the scene once, with trees over its spheres. */
+function staticScene(objects: Object3D[]): Obstacles {
+  const obstacles = new MeshObstaclesThree(objects);
+  obstacles.autoUpdate = false;
+  return obstacles;
 }
 
 const geometries: [string, () => BufferGeometry][] = [
