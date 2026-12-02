@@ -433,8 +433,8 @@ export const categories: ExampleCategory[] = [
         title: 'Deoccluder',
         Scene: Deoccluder,
         description:
-          '`KlippControls` turns around the shape on its own, and the pillars and walls come between the camera and the shape. `Deoccluder` moves the camera in front of them, along the line to the shape, and back once the way is clear. The obstacles are a `MeshObstaclesThree` on `<Klipp obstacles>`. Drag to orbit, scroll to zoom.',
-        spectatorPosition: [0, 24, 20],
+          'The shape walks a loop past pillars, walls, a gate and crates, while `KlippControls` turns around it. `Deoccluder` moves the camera in front of whatever comes between them, along the line to the shape, and back once the way is clear. Over the low wall it sees the shape and stays put. The obstacles are a `MeshObstaclesThree` on `<Klipp obstacles>`, read once since nothing in them moves. Drag to orbit, scroll to zoom.',
+        spectatorPosition: [0, 26, 22],
         spectatorTarget: [0, 1, 0],
       },
       {
