@@ -18,6 +18,7 @@ export class DeoccluderExtension implements DeoccluderParams {
   declare minimumDistanceFromTarget: number;
   declare distanceLimit: number;
   declare minimumOcclusionTime: number;
+  declare smoothingTime: number;
   declare dampingWhenOccluded: DampingConstant;
   declare damping: DampingConstant;
 

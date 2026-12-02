@@ -18,6 +18,8 @@ export type DeoccluderParams = {
   distanceLimit: number;
   /** Seconds an obstacle has to stand in the way before the camera moves for it. Until then the way counts as clear. */
   minimumOcclusionTime: number;
+  /** Seconds the camera stays at least as near as obstacles last moved it, so obstacles in a row don't bounce it. */
+  smoothingTime: number;
   /** Response time for moving in front of an obstacle. */
   dampingWhenOccluded: DampingConstant;
   /** Response time for moving back once the way is clear. */
@@ -32,6 +34,7 @@ export const createParams = (settings?: Partial<DeoccluderParams>): DeoccluderPa
       minimumDistanceFromTarget: 0.3,
       distanceLimit: 0,
       minimumOcclusionTime: 0,
+      smoothingTime: 0,
       dampingWhenOccluded: 0.2,
       damping: 0.4,
     },
@@ -47,6 +50,10 @@ export type DeoccluderState = {
   displacement: number;
   /** Distance from the target to the camera this frame, once moved. */
   distance: number;
+  /** The nearest distance obstacles moved the camera to within the last `smoothingTime`. */
+  heldDistance: number;
+  /** Seconds since `heldDistance` was set. */
+  heldTime: number;
   damper: DamperState;
   hasPrevious: boolean;
 };
@@ -56,6 +63,8 @@ export const createState = (): DeoccluderState => ({
   occludedTime: 0,
   displacement: 0,
   distance: 0,
+  heldDistance: 0,
+  heldTime: Infinity,
   damper: damping.createState(),
   hasPrevious: false,
 });
@@ -81,6 +90,7 @@ const isInstant = (time: DampingConstant): boolean => typeof time === 'number' &
 function forget(state: DeoccluderState): boolean {
   state.hasPrevious = false;
   state.occludedTime = 0;
+  state.heldTime = Infinity;
   state.displacement = 0;
   damping.reset(state.damper);
   return false;
@@ -123,6 +133,12 @@ export function update(
   state.occludedTime = state.occluded
     ? state.occludedTime + dt
     : Math.max(Math.min(state.occludedTime, params.minimumOcclusionTime) - dt, 0);
+  if (goal < distance && (state.heldTime >= params.smoothingTime || goal < state.heldDistance)) {
+    state.heldDistance = goal;
+    state.heldTime = 0;
+  }
+  if (state.heldTime < params.smoothingTime) goal = Math.min(goal, state.heldDistance);
+  state.heldTime += dt;
 
   const displacement = distance - goal;
   const time = displacement > state.displacement ? params.dampingWhenOccluded : params.damping;

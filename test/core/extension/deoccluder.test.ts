@@ -200,6 +200,28 @@ describe('deoccluder.update', () => {
     expect(out.position[2]).toBeCloseTo(4.8, 2);
   });
 
+  it('holds the nearest distance obstacles moved it to for smoothingTime', () => {
+    const { out, frame } = setup({ smoothingTime: 0.3 });
+    frame(walls(5));
+    frame(walls(8));
+    expect(out.position[2]).toBeCloseTo(4.8, 2);
+    frame(walls(12));
+    expect(out.position[2]).toBeCloseTo(4.8, 2);
+    frame(walls(12));
+    expect(out.position[2]).toBe(10);
+  });
+
+  it('moves nearer at once for a nearer obstacle, and holds a new distance once the last hold ends', () => {
+    const { out, frame } = setup({ smoothingTime: 0.3 });
+    frame(walls(5));
+    frame(walls(3));
+    expect(out.position[2]).toBeCloseTo(2.8, 2);
+    for (let i = 0; i < 3; i++) frame(walls(5));
+    expect(out.position[2]).toBeCloseTo(4.8, 2);
+    frame(walls(8));
+    expect(out.position[2]).toBeCloseTo(4.8, 2);
+  });
+
   it('moves at once on activation, whatever minimumOcclusionTime', () => {
     const { out, frame } = setup({ minimumOcclusionTime: 1 });
     frame(walls(5), 10, true);
