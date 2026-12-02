@@ -17,6 +17,7 @@ export class DeoccluderExtension implements DeoccluderParams {
   declare cameraRadius: number;
   declare minimumDistanceFromTarget: number;
   declare distanceLimit: number;
+  declare minimumOcclusionTime: number;
   declare dampingWhenOccluded: DampingConstant;
   declare damping: DampingConstant;
 

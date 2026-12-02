@@ -150,6 +150,62 @@ describe('deoccluder.update', () => {
     expect(out.position[2]).toBeLessThan(10);
   });
 
+  it('moves for an obstacle only once it has stood in the way for minimumOcclusionTime', () => {
+    const { out, state, frame } = setup({ minimumOcclusionTime: 0.25 });
+    frame(walls(12));
+    for (let i = 0; i < 3; i++) {
+      frame(walls(5));
+      expect(out.position[2]).toBe(10);
+      expect(state.occluded).toBe(true);
+    }
+    frame(walls(5));
+    expect(out.position[2]).toBeCloseTo(4.8, 2);
+
+    frame(walls(12));
+    expect(out.position[2]).toBe(10);
+    frame(walls(5));
+    frame(walls(12));
+    expect(out.position[2]).toBe(10);
+  });
+
+  it('keeps moving back while a new obstacle waits for minimumOcclusionTime', () => {
+    const { out, frame } = setup({ minimumOcclusionTime: 0.25, dampingWhenOccluded: 0, damping: 0.4 });
+    frame(walls(12));
+    for (let i = 0; i < 4; i++) frame(walls(5));
+    expect(out.position[2]).toBeCloseTo(4.8, 2);
+    for (let i = 0; i < 3; i++) frame(walls(12));
+    const returning = out.position[2];
+    expect(returning).toBeLessThan(10);
+    frame(walls(5));
+    expect(out.position[2]).toBeGreaterThan(returning);
+  });
+
+  it('waits after a short break only as long as the break lasted', () => {
+    const { out, frame } = setup({ minimumOcclusionTime: 0.25 });
+    frame(walls(12));
+    for (let i = 0; i < 4; i++) frame(walls(5));
+    frame(walls(12));
+    frame(walls(5));
+    expect(out.position[2]).toBe(10);
+    frame(walls(5));
+    expect(out.position[2]).toBeCloseTo(4.8, 2);
+  });
+
+  it('keeps a long occlusion when minimumOcclusionTime grows past how long it has lasted so far', () => {
+    const { out, params, frame } = setup({ minimumOcclusionTime: 0.25 });
+    frame(walls(12));
+    for (let i = 0; i < 10; i++) frame(walls(5));
+    params.minimumOcclusionTime = 0.5;
+    frame(walls(5));
+    expect(out.position[2]).toBeCloseTo(4.8, 2);
+  });
+
+  it('moves at once on activation, whatever minimumOcclusionTime', () => {
+    const { out, frame } = setup({ minimumOcclusionTime: 1 });
+    frame(walls(5), 10, true);
+    expect(out.position[2]).toBeCloseTo(4.8, 2);
+  });
+
   it('keeps an occluded camera at the wall as its Body moves it back, without lagging', () => {
     const { out, frame } = setup({ dampingWhenOccluded: 0.2, damping: 0.4 });
     frame(walls(5));

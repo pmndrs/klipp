@@ -25,6 +25,7 @@ export function Deoccluder() {
     autoMove: true,
     cameraRadius: { value: 0.4, min: 0, max: 1, step: 0.05 },
     minimumDistanceFromTarget: { value: 0.3, min: 0, max: 3, step: 0.1 },
+    minimumOcclusionTime: { value: 0, min: 0, max: 2, step: 0.05 },
     dampingWhenOccluded: { value: 0.2, min: 0, max: 1, step: 0.05 },
     damping: { value: 0.4, min: 0, max: 2, step: 0.05 },
   });

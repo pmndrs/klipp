@@ -16,6 +16,8 @@ export type DeoccluderParams = {
   minimumDistanceFromTarget: number;
   /** How far to look for obstacles past `minimumDistanceFromTarget`, in world units. `0` looks up to the camera. */
   distanceLimit: number;
+  /** Seconds an obstacle has to stand in the way before the camera moves for it. Until then the way counts as clear. */
+  minimumOcclusionTime: number;
   /** Response time for moving in front of an obstacle. */
   dampingWhenOccluded: DampingConstant;
   /** Response time for moving back once the way is clear. */
@@ -25,13 +27,22 @@ export type DeoccluderParams = {
 /** Every setting from `settings`, or its default. */
 export const createParams = (settings?: Partial<DeoccluderParams>): DeoccluderParams =>
   withDefaults(
-    { cameraRadius: 0.4, minimumDistanceFromTarget: 0.3, distanceLimit: 0, dampingWhenOccluded: 0.2, damping: 0.4 },
+    {
+      cameraRadius: 0.4,
+      minimumDistanceFromTarget: 0.3,
+      distanceLimit: 0,
+      minimumOcclusionTime: 0,
+      dampingWhenOccluded: 0.2,
+      damping: 0.4,
+    },
     settings,
   );
 
 export type DeoccluderState = {
   /** Whether an obstacle stood between the target and the camera this frame. */
   occluded: boolean;
+  /** Seconds obstacles have stood in the way, counting down from `minimumOcclusionTime` while the way is clear. */
+  occludedTime: number;
   /** How far the camera was moved toward its target this frame. */
   displacement: number;
   /** Distance from the target to the camera this frame, once moved. */
@@ -42,6 +53,7 @@ export type DeoccluderState = {
 
 export const createState = (): DeoccluderState => ({
   occluded: false,
+  occludedTime: 0,
   displacement: 0,
   distance: 0,
   damper: damping.createState(),
@@ -68,6 +80,7 @@ const isInstant = (time: DampingConstant): boolean => typeof time === 'number' &
 
 function forget(state: DeoccluderState): boolean {
   state.hasPrevious = false;
+  state.occludedTime = 0;
   state.displacement = 0;
   damping.reset(state.damper);
   return false;
@@ -106,6 +119,10 @@ export function update(
       goal = Math.max(nearest, nearest + fraction * length - PRECISION);
     }
   }
+  if (state.occluded && state.hasPrevious && state.occludedTime < params.minimumOcclusionTime) goal = distance;
+  state.occludedTime = state.occluded
+    ? state.occludedTime + dt
+    : Math.max(Math.min(state.occludedTime, params.minimumOcclusionTime) - dt, 0);
 
   const displacement = distance - goal;
   const time = displacement > state.displacement ? params.dampingWhenOccluded : params.damping;
