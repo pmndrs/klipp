@@ -42,6 +42,19 @@ collisionLevel.visible = false;
 klipp.obstacles = new MeshObstaclesThree([collisionLevel]);
 ```
 
+In a large world where only a few things move, read the rest once:
+
+```ts
+const level = new MeshObstaclesThree([levelRoot], { ignore: [doors, platforms] });
+level.autoUpdate = false;
+const moving = new MeshObstaclesThree([doors, platforms]);
+
+klipp.obstacles = {
+  cast: (from, to, radius) => Math.min(level.cast(from, to, radius), moving.cast(from, to, radius)),
+  update: () => moving.update(),
+};
+```
+
 `caster` replaces how one mesh is tested: `cast(mesh, matrix, from, to, radius, max)` returns the share of the way to the first touch, like `Obstacles.cast`.
 
 ## A physics engine
