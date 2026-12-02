@@ -433,7 +433,7 @@ export const categories: ExampleCategory[] = [
         title: 'Deoccluder',
         Scene: Deoccluder,
         description:
-          'The shape walks a loop past pillars, walls, a gate and crates, while `KlippControls` turns around it. `Deoccluder` moves the camera in front of whatever comes between them, along the line to the shape, and back once the way is clear. Over the low wall it sees the shape and stays put. The obstacles are a `MeshObstaclesThree` on `<Klipp obstacles>`, read once since nothing in them moves. Drag to orbit, scroll to zoom.',
+          'The shape walks a loop past pillars, walls, a gate and crates, while `KlippControls` turns around it. `Deoccluder` moves the camera in front of whatever comes between them, along the line to the shape, and back once the way is clear. Over the low wall it sees the shape and stays put. The obstacles are a `MeshObstaclesThree` on `<Klipp obstacles>`, read once since nothing in them moves. A hidden floor among them keeps the camera above the ground. Drag to orbit, scroll to zoom.',
         spectatorPosition: [0, 26, 22],
         spectatorTarget: [0, 1, 0],
       },

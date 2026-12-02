@@ -78,6 +78,9 @@ export function Deoccluder() {
       <SpinningSubject ref={subjectRef} position={[0, 1.2, loop[1]]} />
 
       <group ref={obstaclesRef}>
+        <mesh visible={false} rotation-x={-Math.PI / 2}>
+          <planeGeometry args={[60, 60]} />
+        </mesh>
         {pillars.map((x) => (
           <mesh key={x} position={[x, 2, -6.5]}>
             <cylinderGeometry args={[0.35, 0.35, 4, 16]} />
