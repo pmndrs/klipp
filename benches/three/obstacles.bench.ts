@@ -57,13 +57,13 @@ function pillars(): Scene {
   return scene(group, [0, 1.5, 0], 8, 3.5);
 }
 
-/** Matrices of 841 buildings of seeded random size in a grid, with two streets through the middle. */
-function buildings(): Matrix4[] {
+/** Matrices of buildings of seeded random size in a grid `half` blocks each way, with two streets through the middle. */
+function buildings(half = 15): Matrix4[] {
   let seed = 1;
   const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const matrices: Matrix4[] = [];
-  for (let x = -15; x < 15; x++) {
-    for (let z = -15; z < 15; z++) {
+  for (let x = -half; x < half; x++) {
+    for (let z = -half; z < half; z++) {
       if (x === 0 || z === 0) continue;
       const height = 3 + random() * 17;
       const scale = new Matrix4().makeScale(2 + random() * 2, height, 2 + random() * 2);
@@ -73,10 +73,10 @@ function buildings(): Matrix4[] {
   return matrices;
 }
 
-function city(): Scene {
+function city(half = 15): Scene {
   const group = new Group();
   const box = new BoxGeometry();
-  for (const matrix of buildings()) {
+  for (const matrix of buildings(half)) {
     const mesh = new Mesh(box, material);
     mesh.applyMatrix4(matrix);
     group.add(mesh);
@@ -100,9 +100,9 @@ function instancedCity(): Scene {
   return scene(mesh, [0, 1.5, 3], 9, 4);
 }
 
-/** 200 by 200 units of rolling ground in 320k triangles. */
-function terrainGeometry(): BufferGeometry {
-  const geometry = new PlaneGeometry(200, 200, 400, 400).rotateX(-Math.PI / 2);
+/** 200 by 200 units of rolling ground in `segments` squared rows of two triangles. */
+function terrainGeometry(segments = 400): BufferGeometry {
+  const geometry = new PlaneGeometry(200, 200, segments, segments).rotateX(-Math.PI / 2);
   const position = geometry.attributes.position;
   for (let i = 0; i < position.count; i++) {
     position.setY(i, 2 * Math.sin(position.getX(i) * 0.3) * Math.cos(position.getZ(i) * 0.3));
@@ -125,23 +125,24 @@ function castsAround({ target, distance, height }: Scene): { from: Vec3; to: Vec
 }
 
 /** Casts around `create`'s scene one at a time, with its trees built in setup. */
-function casting(create: () => Scene, obstaclesOf: (objects: Object3D[]) => Obstacles) {
+function casting(create: () => Scene, obstaclesOf: (objects: Object3D[]) => Obstacles, radius = cameraRadius) {
   return function* () {
     const scene = create();
     const obstacles = obstaclesOf(scene.objects);
     const casts = castsAround(scene);
-    for (const { from, to } of casts) obstacles.cast(from, to, cameraRadius);
+    for (const { from, to } of casts) obstacles.cast(from, to, radius);
     let i = 0;
     yield () => {
       const cast = casts[i++ % casts.length];
-      return obstacles.cast(cast.from, cast.to, cameraRadius);
+      return obstacles.cast(cast.from, cast.to, radius);
     };
   };
 }
 
 const scenes: [string, () => Scene][] = [
   ['8 meshes, 400 triangles (example)', pillars],
-  ['841 meshes, 10k triangles (city)', city],
+  ['841 meshes, 10k triangles (city)', () => city()],
+  ['9801 meshes, 118k triangles (big city)', () => city(50)],
   ['1 mesh, 10k triangles (city merged)', mergedCity],
   ['841 instances, 10k triangles (city instanced)', instancedCity],
   ['1 mesh, 320k triangles (terrain)', terrain],
@@ -166,6 +167,10 @@ for (const [name, create] of scenes) {
       casting(create, (objects) => new MeshObstaclesThree(objects)),
     );
     bench('MeshObstaclesThree, cast in a static scene', casting(create, staticScene));
+    bench(
+      'MeshObstaclesThree, cast a ray',
+      casting(create, (objects) => new MeshObstaclesThree(objects), 0),
+    );
   });
 }
 
@@ -178,7 +183,8 @@ function staticScene(objects: Object3D[]): Obstacles {
 
 const geometries: [string, () => BufferGeometry][] = [
   ['10k triangles (city merged)', mergedCityGeometry],
-  ['320k triangles (terrain)', terrainGeometry],
+  ['320k triangles (terrain)', () => terrainGeometry()],
+  ['500k triangles (big terrain)', () => terrainGeometry(500)],
 ];
 
 group('Tree build @obstacles', () => {
