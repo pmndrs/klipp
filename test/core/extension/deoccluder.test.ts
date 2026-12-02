@@ -27,6 +27,19 @@ function walls(...depths: number[]): Obstacles {
   };
 }
 
+/** `obstacles` standing on a floor at height `y`, which a sphere can't pass either. */
+function onFloor(y: number, obstacles: Obstacles): Obstacles {
+  return {
+    cast(from, to, radius) {
+      const start = from[1] - y;
+      const end = to[1] - y;
+      if (start <= radius) return 0;
+      const fraction = end < radius ? (start - radius) / (start - end) : 1;
+      return Math.min(fraction, obstacles.cast(from, to, radius));
+    },
+  };
+}
+
 /** A camera at `[0, 0, z]` looking down `-z` at the origin, as a Body and Aim leave it. */
 function shot(out: CameraState, z = 10): CameraState {
   vec3.set(out.position, 0, 0, z);
@@ -91,6 +104,17 @@ describe('deoccluder.update', () => {
 
     frame(walls(0.6));
     expect(out.position[2]).toBeCloseTo(0.501, 6);
+  });
+
+  it('checks the line itself where a sphere would start on something, like the floor under the target', () => {
+    const { out, state, frame } = setup();
+    frame(onFloor(-0.1, walls()));
+    expect(out.position[2]).toBe(10);
+    expect(state.occluded).toBe(false);
+
+    frame(onFloor(-0.1, walls(5)));
+    expect(out.position[2]).toBeCloseTo(4.8, 2);
+    expect(state.occluded).toBe(true);
   });
 
   it('looks for obstacles only distanceLimit past the nearest point', () => {

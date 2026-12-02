@@ -123,10 +123,16 @@ export function update(
     const length = params.distanceLimit > 0 ? Math.min(distance - nearest, params.distanceLimit) : distance - nearest;
     vec3.scaleAndAdd(from, point, direction, nearest);
     vec3.scaleAndAdd(to, from, direction, length);
-    const fraction = clamp(obstacles.cast(from, to, radius), 0, 1);
+    let fraction = clamp(obstacles.cast(from, to, radius), 0, 1);
+    let clearance = 0;
+    if (fraction === 0 && radius > 0) {
+      // A sphere that starts on something, like the floor under the target, can't move at all, so the line decides.
+      fraction = clamp(obstacles.cast(from, to, 0), 0, 1);
+      clearance = radius;
+    }
     if (fraction < 1) {
       state.occluded = true;
-      goal = Math.max(nearest, nearest + fraction * length - PRECISION);
+      goal = Math.max(nearest, nearest + fraction * length - clearance - PRECISION);
     }
   }
   if (state.occluded && state.hasPrevious && state.occludedTime < params.minimumOcclusionTime) goal = distance;
