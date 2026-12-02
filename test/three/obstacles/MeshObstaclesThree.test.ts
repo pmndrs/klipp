@@ -75,6 +75,17 @@ describe('MeshObstaclesThree', () => {
     expect(obstacles.cast([0, 0, 0], [0, 0, 10], 0)).toBeCloseTo(0.49, 9);
   });
 
+  it('reads a scene read once where it stands, before three has set its world matrices', () => {
+    const parent = new Group();
+    const mesh = new Mesh(new BoxGeometry(10, 10, 0.2), new MeshBasicMaterial());
+    parent.add(mesh);
+    parent.position.set(0, 0, 2);
+    mesh.position.set(0, 0, 3);
+    const obstacles = new MeshObstaclesThree([parent]);
+    obstacles.autoUpdate = false;
+    expect(obstacles.cast([0, 0, 0], [0, 0, 10], 0)).toBeCloseTo(0.49, 9);
+  });
+
   it('blocks with hidden objects too, like a hidden, simplified collision world', () => {
     const collider = new Group();
     collider.add(wall());

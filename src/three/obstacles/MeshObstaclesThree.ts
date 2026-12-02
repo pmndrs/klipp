@@ -68,7 +68,11 @@ export class MeshObstaclesThree extends MeshObstacles<Mesh> {
   }
 
   protected override readScene(table: MeshTable<Mesh>): void {
-    for (let i = 0; i < this.objects.length; i++) this.readObject(table, this.objects[i]);
+    for (let i = 0; i < this.objects.length; i++) {
+      // A scene read once is often read before its first render, which is where three sets world matrices.
+      if (!this.autoUpdate) this.objects[i].updateWorldMatrix(true, true);
+      this.readObject(table, this.objects[i]);
+    }
   }
 
   private readObject(table: MeshTable<Mesh>, object: Object3D): void {
