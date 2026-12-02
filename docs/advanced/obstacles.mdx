@@ -17,6 +17,8 @@ type Obstacles = {
 
 A `radius` of `0` casts a ray. Set the obstacles on `klipp.obstacles`, or `<Klipp obstacles>`, for every camera, or on a piece's own `obstacles` for a different set, like one without the player.
 
+Klipp calls `update()` on `klipp.obstacles`. A piece's own obstacles get it from `klipp.registerUpdate(() => obstacles.update())`, which its React component does for you.
+
 ## Meshes in three.js
 
 `MeshObstaclesThree` is optional. It is a ready collision world, so you don't have to write your own when you don't need one, and it is built for speed, so it doesn't slow Klipp down. If you already have a physics engine, [cast against it](#a-physics-engine) instead.
