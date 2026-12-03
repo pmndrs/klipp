@@ -90,7 +90,7 @@ export class Klipp extends CameraMixer {
     else this.requestFrame();
   }
 
-  /** The last shot `update` wrote. Read it after `update` to put it on your camera. */
+  /** The shot of the last `update`. Read it after `update` to put it on your camera. */
   get shot(): CameraState {
     return this.previousResult;
   }
@@ -241,9 +241,9 @@ export class Klipp extends CameraMixer {
     const previous = this.previousResult;
     const transformChanged = !this.settled || !cameraState.transformEquals(output, previous);
     const lensChanged = !this.settled || !cameraState.lensEquals(output, previous);
+    cameraState.copy(previous, output);
     if (!transformChanged && !lensChanged) return stillInFlight;
 
-    cameraState.copy(previous, output);
     this.settled = true;
     this.write(previous, transformChanged, lensChanged);
     return true;
