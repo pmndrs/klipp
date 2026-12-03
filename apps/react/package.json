@@ -20,17 +20,17 @@
     "postprocessing": "^6.39.6",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "react-router": "^8.5.1",
+    "react-router": "^8.5.3",
     "three": "^0.187.0"
   },
   "devDependencies": {
     "@types/node": "^24.13.3",
-    "@types/react": "19.3.0",
+    "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
     "@types/three": "^0.187.0",
-    "@vitejs/plugin-react": "^6.3.0",
-    "oxlint": "^1.93.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "oxlint": "^1.96.0",
     "typescript": "7.0.2",
-    "vite": "^8.3.8"
+    "vite": "^8.4.1"
   }
 }
