@@ -44,14 +44,15 @@ export type AimPiece = CameraPiece & { primeFrom?: (rotation: Quat, referenceUp:
 
 /**
  * An Extension. `applyAfter` picks its slot: `'start'` before the Body, for the lens both frame with, `'body'` before
- * the Aim, for what depends on the Body's position, `'aim'` after both. `primeFrom` starts it from `initialState`.
+ * the Aim, for what depends on the Body's position, `'aim'` after both, `'finalize'` after the Noise, for what judges the
+ * finished shot. `primeFrom` starts it from `initialState`.
  */
 export type ExtensionPiece = CameraPiece & {
   primeFrom?: (initialState: Partial<CameraState>) => void;
   applyAfter?: ExtensionSlot;
 };
 
-export type ExtensionSlot = 'start' | 'body' | 'aim';
+export type ExtensionSlot = 'start' | 'body' | 'aim' | 'finalize';
 
 /** Warn when a second Body or Aim replaces an existing one. */
 function warnDoubleRegistration(slot: 'Body' | 'Aim', name: string): void {
@@ -77,7 +78,7 @@ function copyOwn(out: CameraState, source: CameraState): void {
   vec3.copy(out.referenceUp, source.referenceUp);
 }
 
-/** A shot built from pieces: one Body, one Aim, Extensions in their `applyAfter` slots, then Noises. */
+/** A shot built from pieces: one Body, one Aim, Noises, and Extensions in the `applyAfter` slots around them. */
 export class VirtualCamera<TEventMap extends CameraTransitionEventMap = CameraTransitionEventMap>
   extends VirtualCameraBase<TEventMap>
   implements InputAxisOwner
@@ -297,6 +298,7 @@ export class VirtualCamera<TEventMap extends CameraTransitionEventMap = CameraTr
     for (const noise of this.noises) {
       if (noise.update(out, dt, justActivated) === true) stillInFlight = true;
     }
+    if (this.runExtensions('finalize', out, dt, justActivated)) stillInFlight = true;
     return stillInFlight;
   };
 }
