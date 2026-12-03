@@ -6,6 +6,10 @@ export * as confiner from './confiner';
 export type { ConfinerBounds, ConfinerParams } from './confiner';
 export { ConfinerExtension, type ConfinerOptions } from './ConfinerExtension';
 
+export * as deoccluder from './deoccluder';
+export type { DeoccluderParams, DeoccluderState } from './deoccluder';
+export { DeoccluderExtension, type DeoccluderOptions } from './DeoccluderExtension';
+
 export * as followZoom from './followZoom';
 export type { FollowZoomParams, FollowZoomState } from './followZoom';
 export { FollowZoomExtension, type FollowZoomOptions } from './FollowZoomExtension';

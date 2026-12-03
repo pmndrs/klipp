@@ -769,6 +769,17 @@ describe('Klipp - update(dt): the frame loop', () => {
     expect(order).toEqual(['update', 'camera', 'camera']);
   });
 
+  it('updates its obstacles at the start of each frame, before the cameras', () => {
+    const { klipp, left } = twoShots();
+    const order: string[] = [];
+    klipp.obstacles = { cast: () => 1, update: () => void order.push('obstacles') };
+    left.addNoise({ update: () => void order.push('camera') });
+    klipp.update(0.1);
+    klipp.update(0.1);
+
+    expect(order).toEqual(['obstacles', 'camera', 'obstacles', 'camera']);
+  });
+
   it('requestFrame calls every subscribed listener until it unsubscribes', () => {
     const klipp = new Klipp();
     const first = vi.fn();
@@ -1046,19 +1057,22 @@ describe('Klipp - requestFrame', () => {
     expect(requested).not.toHaveBeenCalled();
   });
 
-  it('asks for a frame when the mode, the size or the projection change, and not when they stay', () => {
+  it('asks for a frame when the mode, the size, the projection or the obstacles change, and not when they stay', () => {
     const { klipp, requested } = watched();
+    const obstacles = { cast: () => 1 };
 
     klipp.mode = 'standby';
     klipp.mode = 'enabled';
     klipp.setSize(800, 600);
     klipp.orthographic = true;
-    expect(requested).toHaveBeenCalledTimes(4);
+    klipp.obstacles = obstacles;
+    expect(requested).toHaveBeenCalledTimes(5);
 
     klipp.mode = 'enabled';
     klipp.setSize(800, 600);
     klipp.orthographic = true;
-    expect(requested).toHaveBeenCalledTimes(4);
+    klipp.obstacles = obstacles;
+    expect(requested).toHaveBeenCalledTimes(5);
   });
 
   it('does not ask for frames while it runs frames', () => {

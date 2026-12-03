@@ -1,0 +1,65 @@
+import { describe, expect, it } from 'vitest';
+
+import type { DeoccluderExtension } from '../../../src/core/extension/DeoccluderExtension';
+import type { Obstacles } from '../../../src/core/Obstacles';
+
+import { Aim } from '../../../src/react/aim/Aim';
+import type { DeoccluderProps } from '../../../src/react/extension/Deoccluder';
+import { Extension } from '../../../src/react/extension/Extension';
+
+import { expectPropsReachInstance, mountInCamera } from '../wiring';
+
+/** A wall across `z` that blocks everything past it. */
+const wall = (z: number): Obstacles => ({
+  cast: (from, to, radius) => (to[2] + radius < z ? 1 : Math.max(0, (z - radius - from[2]) / (to[2] - from[2]))),
+});
+
+describe('Extension.Deoccluder', () => {
+  it('registers an extension that moves the camera in front of its obstacles every frame', async () => {
+    const mounted = await mountInCamera(
+      <>
+        <Aim.HardLookAt target={[0, 0, 0]} />
+        <Extension.Deoccluder obstacles={wall(5)} cameraRadius={0.2} damping={0} dampingWhenOccluded={0} />
+      </>,
+      { position: [0, 0, 10] },
+    );
+    await mounted.frame();
+    expect(mounted.state.position[2]).toBeCloseTo(4.8, 2);
+  });
+
+  it('updates its own obstacles every frame, which Klipp does not know', async () => {
+    let updates = 0;
+    const obstacles: Obstacles = { ...wall(5), update: () => void updates++ };
+    const mounted = await mountInCamera(<Extension.Deoccluder obstacles={obstacles} />);
+    const before = updates;
+    await mounted.frame();
+    await mounted.frame();
+    expect(updates - before).toBe(2);
+  });
+
+  it('passes every prop to the same extension, on mount and when props change', async () => {
+    await expectPropsReachInstance<DeoccluderProps, DeoccluderExtension>(
+      (props, ref) => <Extension.Deoccluder ref={ref} {...props} />,
+      {
+        obstacles: wall(5),
+        cameraRadius: 0.3,
+        minimumDistanceFromTarget: 0.5,
+        distanceLimit: 4,
+        minimumOcclusionTime: 0.3,
+        smoothingTime: 0.5,
+        dampingWhenOccluded: 0.1,
+        damping: 0.6,
+      },
+      {
+        obstacles: null,
+        cameraRadius: 0.1,
+        minimumDistanceFromTarget: 1,
+        distanceLimit: 0,
+        minimumOcclusionTime: 0,
+        smoothingTime: 0,
+        dampingWhenOccluded: { into: 0.2, from: 0.3 },
+        damping: 1,
+      },
+    );
+  });
+});

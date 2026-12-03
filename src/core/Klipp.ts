@@ -5,6 +5,7 @@ import { CameraMixer } from './CameraMixer';
 import type { CameraState } from './cameraState';
 import { advance, currentInsets, root, runCameras, subscribeFrameEnd } from './internal';
 import type { KlippParams } from './klippState';
+import type { Obstacles } from './Obstacles';
 
 import * as damping from './damping/damping';
 import type { DamperState, DampingConstant } from './damping/damping';
@@ -34,6 +35,8 @@ export type KlippOptions = Partial<KlippParams> & {
   insets?: Partial<Insets>;
   /** Response time for the shot to follow a change of the insets. */
   insetsDamping?: DampingConstant;
+  /** The scene's obstacles. See `obstacles`. */
+  obstacles?: Obstacles | null;
 };
 
 /** Runs virtual cameras, picks the winner by priority and blends between shots. */
@@ -53,6 +56,7 @@ export class Klipp extends CameraMixer {
   private _width = 0;
   private _height = 0;
   private _orthographic = false;
+  private _obstacles: Obstacles | null = null;
   private _mode: KlippMode = 'enabled';
   private readonly _up: Vec3 = [0, 1, 0];
   private readonly _insets: Insets = { top: 0, right: 0, bottom: 0, left: 0 };
@@ -69,6 +73,7 @@ export class Klipp extends CameraMixer {
     this.mode = options.mode ?? 'enabled';
     this.initialCameraState = options.initialCameraState ?? cameraState.create();
     this.insetsDamping = options.insetsDamping ?? 0;
+    this.obstacles = options.obstacles ?? null;
     if (options.up) this.up = options.up;
     if (options.insets) this.setInsets(options.insets);
   }
@@ -119,6 +124,16 @@ export class Klipp extends CameraMixer {
   set orthographic(orthographic: boolean) {
     if (orthographic !== this._orthographic) this.requestWrite();
     this._orthographic = orthographic;
+  }
+
+  /** The scene's obstacles, which pieces like `Deoccluder` keep the camera clear of. `null` without any. */
+  get obstacles(): Obstacles | null {
+    return this._obstacles;
+  }
+
+  set obstacles(obstacles: Obstacles | null) {
+    if (obstacles !== this._obstacles) this.requestFrame();
+    this._obstacles = obstacles;
   }
 
   /**
@@ -205,6 +220,7 @@ export class Klipp extends CameraMixer {
 
   private runFrame(dt: number): boolean {
     this.prepareFrame();
+    this.obstacles?.update?.();
     // Keep `=== true` semantics: some writers return a real boolean value even when typed as void.
     let stillInFlight = false;
     for (const update of this.updates) {

@@ -1,5 +1,6 @@
 import { CameraOffset } from './CameraOffset';
 import { Confiner } from './Confiner';
+import { Deoccluder } from './Deoccluder';
 import { FollowZoom } from './FollowZoom';
 import { GroupFraming } from './GroupFraming';
 import { Lens } from './Lens';
@@ -10,6 +11,7 @@ import { SplineRoll } from './SplineRoll';
 export const Extension = {
   CameraOffset,
   Confiner,
+  Deoccluder,
   FollowZoom,
   GroupFraming,
   Lens,

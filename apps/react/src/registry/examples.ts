@@ -35,6 +35,7 @@ import { PointerDrift } from '../scenes/custom/PointerDrift';
 import { CameraOffset } from '../scenes/extension/CameraOffset';
 import { CameraOffsetPreserveComposition } from '../scenes/extension/CameraOffsetPreserveComposition';
 import { Confiner } from '../scenes/extension/Confiner';
+import { Deoccluder } from '../scenes/extension/Deoccluder';
 import { FollowZoom } from '../scenes/extension/FollowZoom';
 import { GroupFraming } from '../scenes/extension/GroupFraming';
 import { Lens } from '../scenes/extension/Lens';
@@ -426,6 +427,15 @@ export const categories: ExampleCategory[] = [
           '`OrbitFollow` keeps the camera around the ball, and on parts of its loop that would take the camera out of the green box. `Confiner` keeps it inside, sliding along the walls, and `slowingDistance` makes it slow down before it reaches them. Drag to orbit, scroll to zoom into a wall.',
         spectatorPosition: [0, 30, 26],
         spectatorTarget: [0, 0, 2],
+      },
+      {
+        slug: 'deoccluder',
+        title: 'Deoccluder',
+        Scene: Deoccluder,
+        description:
+          'The shape walks a loop past pillars, walls, a gate and crates, while `KlippControls` turns around it. `Deoccluder` moves the camera in front of whatever comes between them, along the line to the shape, and back once the way is clear. Over the low wall it sees the shape and stays put. The obstacles are a `MeshObstaclesThree` on `<Klipp obstacles>`, read once since nothing in them moves. A hidden floor among them keeps the camera above the ground. Drag to orbit, scroll to zoom.',
+        spectatorPosition: [0, 26, 22],
+        spectatorTarget: [0, 1, 0],
       },
       {
         slug: 'follow-zoom',

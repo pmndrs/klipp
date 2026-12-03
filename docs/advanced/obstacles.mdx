@@ -1,0 +1,129 @@
+---
+title: Obstacles
+description: The collision world that pieces like Deoccluder cast against.
+nav: 92
+---
+
+Klipp keeps no collision world of its own. Pieces like [`Deoccluder`](/extension/deoccluder) ask yours through one function:
+
+```ts
+type Obstacles = {
+  /** How far a sphere of `radius` gets from `from` to `to` before touching an obstacle: `1` all the way, `0` not at all. */
+  cast(from: Vec3, to: Vec3, radius: number): number;
+  /** Called at the start of each frame of the Klipp they belong to. */
+  update?(): void;
+};
+```
+
+A `radius` of `0` casts a ray. Set the obstacles on `klipp.obstacles`, or `<Klipp obstacles>`, for every camera, or on a piece's own `obstacles` for a different set, like one without the player.
+
+Klipp calls `update()` on `klipp.obstacles`. A piece's own obstacles get it from `klipp.registerUpdate(() => obstacles.update())`, which its React component does for you.
+
+## Meshes in three.js
+
+`MeshObstaclesThree` is optional. It is a ready collision world, so you don't have to write your own when you don't need one, and it is built for speed, so it doesn't slow Klipp down. If you already have a physics engine, [cast against it](#a-physics-engine) instead.
+
+It casts against the meshes under the objects you give it:
+
+```ts
+const obstacles = new MeshObstaclesThree([level], { ignore: [player] });
+obstacles.layers.set(1);
+```
+
+- `Mesh`, every instance of an `InstancedMesh`, and `SkinnedMesh` in its rest shape block.
+- As with three's `Raycaster`, hidden objects block too. `ignore` leaves objects out with their children, and `layers` leaves out what it doesn't share.
+- The sphere sweeps exactly against both sides of the triangles, through a tree of each geometry, built the first time a cast reaches it. `prepare()` builds them all up front.
+- The scene is read once a frame. For a scene that stays put, set `autoUpdate` to `false`: it is read once, and with many meshes casts go through a tree over them. Set `needsUpdate` to `true` after changing it.
+
+A simpler stand-in makes a detailed level cheaper to cast against. Hide it and give only it:
+
+```ts
+collisionLevel.visible = false;
+klipp.obstacles = new MeshObstaclesThree([collisionLevel]);
+```
+
+In a large world where only a few things move, read the rest once:
+
+```ts
+const level = new MeshObstaclesThree([levelRoot], { ignore: [doors, platforms] });
+level.autoUpdate = false;
+const moving = new MeshObstaclesThree([doors, platforms]);
+
+klipp.obstacles = {
+  cast: (from, to, radius) => Math.min(level.cast(from, to, radius), moving.cast(from, to, radius)),
+  update: () => moving.update(),
+};
+```
+
+`caster` replaces how one mesh is tested: `cast(mesh, matrix, from, to, radius, max)` returns the share of the way to the first touch, like `Obstacles.cast`.
+
+## A physics engine
+
+Any engine that casts a sphere works. With [Rapier](https://rapier.rs):
+
+```ts
+const ball = new RAPIER.Ball(0.4);
+const position = { x: 0, y: 0, z: 0 };
+const velocity = { x: 0, y: 0, z: 0 };
+const rotation = { x: 0, y: 0, z: 0, w: 1 };
+
+const obstacles: Obstacles = {
+  cast(from, to, radius) {
+    ball.radius = radius;
+    position.x = from[0];
+    position.y = from[1];
+    position.z = from[2];
+    velocity.x = to[0] - from[0];
+    velocity.y = to[1] - from[1];
+    velocity.z = to[2] - from[2];
+    // With a velocity of the whole way and a maximum time of 1, the time of impact is the share of the way.
+    const hit = world.castShape(position, rotation, velocity, ball, 0, 1, true, undefined, undefined, undefined, playerBody);
+    return hit ? hit.time_of_impact : 1;
+  },
+};
+```
+
+With [crashcat](https://github.com/isaac-mason/crashcat):
+
+```ts
+import { castShape, CastShapeStatus, createClosestCastShapeCollector, createDefaultCastShapeSettings, sphere } from 'crashcat';
+import { quat, vec3 } from 'math';
+
+const collector = createClosestCastShapeCollector();
+const settings = createDefaultCastShapeSettings();
+const rotation = quat.create();
+const scale = vec3.fromValues(1, 1, 1);
+const displacement = vec3.create();
+let ball = sphere.create({ radius: 0.4 });
+
+const obstacles: Obstacles = {
+  cast(from, to, radius) {
+    if (ball.radius !== radius) ball = sphere.create({ radius });
+    collector.reset();
+    castShape(world, collector, settings, ball, from, rotation, scale, vec3.subtract(displacement, to, from), queryFilter);
+    return collector.hit.status === CastShapeStatus.COLLIDING ? collector.hit.fraction : 1;
+  },
+};
+```
+
+`playerBody` and `queryFilter` leave the player out, so the camera doesn't stop at the character it follows.
+
+## Other renderers
+
+`MeshObstacles` in the core does the work for any renderer: it reads the scene into a table, keeps the meshes' spheres side by side, and casts only against the meshes in reach. An integration only adds its meshes in `readScene`:
+
+```ts
+import { MeshObstacles, meshTable, triangleTree, type MeshTable } from '@pmndrs/klipp';
+
+class MyObstacles extends MeshObstacles<MyMesh> {
+  constructor() {
+    super(meshTable.createTreeCaster((mesh) => (mesh.tree ??= triangleTree.create(mesh.positions, mesh.indices))));
+  }
+
+  protected override readScene(table: MeshTable<MyMesh>) {
+    for (const mesh of scene.meshes) meshTable.add(table, mesh, mesh.worldMatrix, mesh.boundingSphere);
+  }
+}
+```
+
+`meshTable.add` takes the array the mesh keeps its world matrix in (16 numbers, column by column) and a sphere around the mesh in its own space (x, y, z, radius). `meshTable.addInstances` adds a mesh drawn many times, with `meshTable.placeInstances` to place them.
