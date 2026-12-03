@@ -71,6 +71,8 @@ export const createState = (): DeoccluderState => ({
 
 /** Gap left before the surface the camera stops at, so the next cast doesn't start on it. */
 const PRECISION = 1e-3;
+/** Share of the shot quality left while an obstacle stands between the target and the camera. */
+const OCCLUDED_SHOT_QUALITY = 0.8;
 
 const direction: Vec3 = [0, 0, 0];
 const from: Vec3 = [0, 0, 0];
@@ -97,8 +99,9 @@ function forget(state: DeoccluderState): boolean {
 }
 
 /**
- * Moves `out` toward its target until no obstacle stands between them, keeping the target where it was on screen.
- * Without `obstacles` or a target it leaves `out` as is. Returns `true` while the camera moves or a timer will move it.
+ * Moves `out` toward its target until no obstacle stands between them, keeping the target where it was on screen, and
+ * lowers its shot quality while an obstacle stands in the way. Without `obstacles` or a target it leaves `out` as is.
+ * Returns `true` while the camera moves or a timer will move it.
  */
 export function update(
   out: CameraState,
@@ -135,6 +138,7 @@ export function update(
       goal = Math.max(nearest, nearest + fraction * length - clearance - PRECISION);
     }
   }
+  if (state.occluded) out.shotQuality *= OCCLUDED_SHOT_QUALITY;
   const waiting = state.occluded && state.hasPrevious && state.occludedTime < params.minimumOcclusionTime;
   if (waiting) goal = distance;
   state.occludedTime = state.occluded
