@@ -97,6 +97,7 @@ export function pointerDrift(pointer: { x: number; y: number }, strength = 0.1, 
 | `lookAtTarget`, `hasLookAtTarget` | `Vec3`, `boolean` | The point the Aim looks at, if any. |
 | `referenceUp` | `Vec3` | Which way is up for the Body and Aim. Each frame starts from the camera's own, set in `initialState`, or the [`up`](/api/klipp#up) of its `Klipp`. |
 | `rotationDampingBypass` | `Quat` | How far a Body turned the camera this frame, for example around an orbit. Aims with damping follow this turn right away. Reset to identity every frame. |
+| `shotQuality` | `number` | How good the shot is. Each frame starts at `1`, and pieces that judge the shot scale it. Groups pass on the quality of their children. |
 
 Vectors are plain arrays (`[x, y, z]`, quaternions `[x, y, z, w]`) from [`math`](https://github.com/pmndrs/math), which Klipp depends on. Use its `vec3` and `quat` functions to work with them, or copy to three.js with `vector.fromArray(out.position)`.
 

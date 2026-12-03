@@ -263,5 +263,6 @@ export function lerpCameraState(
   out.near = lerpNumber(a.near, b.near, clamped);
   out.far = lerpNumber(a.far, b.far, clamped);
   vec2.lerp(out.viewOffset, a.viewOffset, b.viewOffset, clamped);
+  out.shotQuality = lerpNumber(a.shotQuality, b.shotQuality, clamped);
   return out;
 }

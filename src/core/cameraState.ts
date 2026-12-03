@@ -21,6 +21,8 @@ export type CameraState = {
   referenceUp: Vec3;
   /** World rotation the Body turned the camera by this frame, which damped Aims follow without damping. */
   rotationDampingBypass: Quat;
+  /** How good the shot is: each frame starts at `1`, and pieces that judge the shot scale it. */
+  shotQuality: number;
 };
 
 export function create(): CameraState {
@@ -38,6 +40,7 @@ export function create(): CameraState {
     hasLookAtTarget: false,
     referenceUp: [0, 1, 0],
     rotationDampingBypass: [0, 0, 0, 1],
+    shotQuality: 1,
   };
 }
 
@@ -56,6 +59,7 @@ export function copy(out: CameraState, source: CameraState): CameraState {
   out.hasLookAtTarget = source.hasLookAtTarget;
   vec3.copy(out.referenceUp, source.referenceUp);
   vec4.copy(out.rotationDampingBypass, source.rotationDampingBypass);
+  out.shotQuality = source.shotQuality;
   return out;
 }
 
@@ -74,6 +78,7 @@ export function merge(out: CameraState, partial: Partial<CameraState>): CameraSt
   if (partial.hasLookAtTarget !== undefined) out.hasLookAtTarget = partial.hasLookAtTarget;
   if (partial.referenceUp) vec3.copy(out.referenceUp, partial.referenceUp);
   if (partial.rotationDampingBypass) vec4.copy(out.rotationDampingBypass, partial.rotationDampingBypass);
+  if (partial.shotQuality !== undefined) out.shotQuality = partial.shotQuality;
   return out;
 }
 

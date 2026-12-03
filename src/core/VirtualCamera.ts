@@ -286,6 +286,7 @@ export class VirtualCamera<TEventMap extends CameraTransitionEventMap = CameraTr
     if (this.sceneUp && !this.initialState?.referenceUp) vec3.copy(out.referenceUp, this.sceneUp);
     copyOwn(this.rawOwn, out);
     quat.identity(out.rotationDampingBypass);
+    out.shotQuality = 1;
     if (this.runExtensions('start', out, dt, justActivated)) stillInFlight = true;
     if (this._body?.update(out, dt, justActivated) === true) stillInFlight = true;
     if (this.runExtensions('body', out, dt, justActivated)) stillInFlight = true;

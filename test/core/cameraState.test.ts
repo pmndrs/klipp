@@ -20,6 +20,7 @@ describe('cameraState.copy', () => {
       hasLookAtTarget: true,
       referenceUp: vec3.normalize(vec3.create(), [0.1, 0.9, 0.2]),
       rotationDampingBypass: quat.normalize(quat.create(), [0, 0.3, 0, 0.9]),
+      shotQuality: 0.5,
     };
     const out = cameraState.create();
     const outPosition = out.position;
@@ -43,6 +44,7 @@ describe('cameraState.copy', () => {
     expect(out.hasLookAtTarget).toBe(true);
     expect(vec3.exactEquals(out.referenceUp, source.referenceUp)).toBe(true);
     expect(vec4.exactEquals(out.rotationDampingBypass, source.rotationDampingBypass)).toBe(true);
+    expect(out.shotQuality).toBe(0.5);
   });
 
   it('stays unchanged after the source is mutated - the actual "freeze" guarantee', () => {
@@ -60,6 +62,7 @@ describe('cameraState.copy', () => {
       hasLookAtTarget: true,
       referenceUp: [0, 1, 0],
       rotationDampingBypass: [0, 0, 0, 1],
+      shotQuality: 1,
     };
     const out = cameraState.create();
     cameraState.copy(out, source);
@@ -100,6 +103,7 @@ describe('cameraState.merge', () => {
       lookAtTarget: [4, 5, 6] as [number, number, number],
       hasLookAtTarget: true,
       referenceUp: [1, 0, 0] as [number, number, number],
+      shotQuality: 0.2,
     };
     expect(cameraState.merge(out, partial)).toBe(out);
 

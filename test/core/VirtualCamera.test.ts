@@ -528,6 +528,23 @@ describe('VirtualCamera - pieces and registration', () => {
     expect(camera.state.fov).toBe(fov * 2);
   });
 
+  it('starts every frame from a shot quality of 1, whatever its pieces scaled it to', () => {
+    const { klipp, camera } = setup();
+    const seen: number[] = [];
+    camera.setBody({
+      update: (out) => {
+        seen.push(out.shotQuality);
+        out.shotQuality *= 0.5;
+      },
+    });
+    camera.addExtension({ update: (out) => void (out.shotQuality *= 0.8) });
+    klipp.update(1 / 60);
+    klipp.update(1 / 60);
+
+    expect(seen).toEqual([1, 1]);
+    expect(klipp.shot.shotQuality).toBeCloseTo(0.4, 12);
+  });
+
   it('starts every frame from its own referenceUp, whatever a piece turned it to, and keeps it once the piece is gone', () => {
     const klipp = new Klipp();
     const camera = addCamera(klipp, 'a', { initialState: { referenceUp: [0, 0, 1] } });

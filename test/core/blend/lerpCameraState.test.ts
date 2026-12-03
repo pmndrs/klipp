@@ -22,6 +22,7 @@ function makeState(overrides: Partial<CameraState> = {}): CameraState {
     hasLookAtTarget: false,
     referenceUp: [0, 1, 0],
     rotationDampingBypass: [0, 0, 0, 1],
+    shotQuality: 1,
     ...overrides,
   };
 }
@@ -68,6 +69,12 @@ describe('cameraState.lerp', () => {
     expect(out.far).toBeCloseTo(300, 10);
     expect(out.viewOffset[0]).toBeCloseTo(50, 10);
     expect(out.viewOffset[1]).toBeCloseTo(-20, 10);
+  });
+
+  it('interpolates the shot quality in a straight line', () => {
+    const out = cameraState.create();
+    cameraState.lerp(out, makeState({ shotQuality: 0.2 }), makeState({ shotQuality: 1.2 }), 0.25);
+    expect(out.shotQuality).toBeCloseTo(0.45, 12);
   });
 
   it('interpolates referenceUp and re-normalizes it', () => {
