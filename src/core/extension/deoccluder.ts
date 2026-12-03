@@ -1,4 +1,4 @@
-import { clamp, vec3, type Quat, type Vec3 } from 'math';
+import { vec3, type Quat, type Vec3 } from 'math';
 
 import type { CameraState } from '../cameraState';
 import type { Obstacles } from '../Obstacles';
@@ -8,6 +8,8 @@ import * as cameraSpace from '../aim/cameraSpace';
 import * as damping from '../damping/damping';
 import { lookRotation } from '../aim/lookRotation';
 import type { DamperState, DampingConstant } from '../damping/damping';
+
+import * as lineOfSight from './lineOfSight';
 
 export type DeoccluderParams = {
   /** Distance the camera keeps from obstacles, in world units. */
@@ -80,13 +82,6 @@ const to: Vec3 = [0, 0, 0];
 const local: Vec3 = [0, 0, 0];
 const look: Quat = [0, 0, 0, 1];
 
-/** The point the camera has to see: the Aim's target, or the Body's when the camera doesn't stand on it. */
-function viewPoint(out: CameraState): Vec3 | null {
-  if (out.hasLookAtTarget) return out.lookAtTarget;
-  if (out.hasTarget && vec3.squaredDistance(out.target, out.position) > PRECISION * PRECISION) return out.target;
-  return null;
-}
-
 const isInstant = (time: DampingConstant): boolean => typeof time === 'number' && time <= 0;
 
 function forget(state: DeoccluderState): boolean {
@@ -113,7 +108,7 @@ export function update(
 ): boolean {
   if (justActivated) forget(state);
   state.occluded = false;
-  const point = viewPoint(out);
+  const point = lineOfSight.target(out);
   if (!obstacles || !point) return forget(state);
   const distance = vec3.length(vec3.subtract(direction, out.position, point));
   if (distance < PRECISION) return forget(state);
@@ -126,16 +121,10 @@ export function update(
     const length = params.distanceLimit > 0 ? Math.min(distance - nearest, params.distanceLimit) : distance - nearest;
     vec3.scaleAndAdd(from, point, direction, nearest);
     vec3.scaleAndAdd(to, from, direction, length);
-    let fraction = clamp(obstacles.cast(from, to, radius), 0, 1);
-    let clearance = 0;
-    if (fraction === 0 && radius > 0) {
-      // A sphere that starts on something, like the floor under the target, can't move at all, so the line decides.
-      fraction = clamp(obstacles.cast(from, to, 0), 0, 1);
-      clearance = radius;
-    }
+    const fraction = lineOfSight.cast(obstacles, from, to, radius);
     if (fraction < 1) {
       state.occluded = true;
-      goal = Math.max(nearest, nearest + fraction * length - clearance - PRECISION);
+      goal = Math.max(nearest, nearest + fraction * length - PRECISION);
     }
   }
   if (state.occluded) out.shotQuality *= OCCLUDED_SHOT_QUALITY;
