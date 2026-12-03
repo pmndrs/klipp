@@ -98,7 +98,7 @@ function forget(state: DeoccluderState): boolean {
 
 /**
  * Moves `out` toward its target until no obstacle stands between them, keeping the target where it was on screen.
- * Without `obstacles` or a target it leaves `out` as is. Returns `true` while the camera is still moving.
+ * Without `obstacles` or a target it leaves `out` as is. Returns `true` while the camera moves or a timer will move it.
  */
 export function update(
   out: CameraState,
@@ -135,7 +135,8 @@ export function update(
       goal = Math.max(nearest, nearest + fraction * length - clearance - PRECISION);
     }
   }
-  if (state.occluded && state.hasPrevious && state.occludedTime < params.minimumOcclusionTime) goal = distance;
+  const waiting = state.occluded && state.hasPrevious && state.occludedTime < params.minimumOcclusionTime;
+  if (waiting) goal = distance;
   state.occludedTime = state.occluded
     ? state.occludedTime + dt
     : Math.max(Math.min(state.occludedTime, params.minimumOcclusionTime) - dt, 0);
@@ -143,7 +144,8 @@ export function update(
     state.heldDistance = goal;
     state.heldTime = 0;
   }
-  if (state.heldTime < params.smoothingTime) goal = Math.min(goal, state.heldDistance);
+  const holding = state.heldTime < params.smoothingTime && state.heldDistance < goal;
+  if (holding) goal = state.heldDistance;
   state.heldTime += dt;
 
   const displacement = distance - goal;
@@ -175,5 +177,5 @@ export function update(
       cameraSpace.rotateToDirection(out.quaternion, look, local);
     }
   }
-  return next !== goal;
+  return next !== goal || waiting || holding;
 }

@@ -40,7 +40,6 @@ export function Deoccluder() {
   const obstaclesRef = useCallback((group: Group | null) => {
     if (!group) return setObstacles(null);
     const created = new MeshObstaclesThree([group]);
-    // Nothing here moves, so the obstacles are read once.
     created.autoUpdate = false;
     setObstacles(created);
   }, []);

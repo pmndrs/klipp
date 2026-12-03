@@ -1057,19 +1057,22 @@ describe('Klipp - requestFrame', () => {
     expect(requested).not.toHaveBeenCalled();
   });
 
-  it('asks for a frame when the mode, the size or the projection change, and not when they stay', () => {
+  it('asks for a frame when the mode, the size, the projection or the obstacles change, and not when they stay', () => {
     const { klipp, requested } = watched();
+    const obstacles = { cast: () => 1 };
 
     klipp.mode = 'standby';
     klipp.mode = 'enabled';
     klipp.setSize(800, 600);
     klipp.orthographic = true;
-    expect(requested).toHaveBeenCalledTimes(4);
+    klipp.obstacles = obstacles;
+    expect(requested).toHaveBeenCalledTimes(5);
 
     klipp.mode = 'enabled';
     klipp.setSize(800, 600);
     klipp.orthographic = true;
-    expect(requested).toHaveBeenCalledTimes(4);
+    klipp.obstacles = obstacles;
+    expect(requested).toHaveBeenCalledTimes(5);
   });
 
   it('does not ask for frames while it runs frames', () => {

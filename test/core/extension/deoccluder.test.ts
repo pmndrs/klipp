@@ -174,15 +174,15 @@ describe('deoccluder.update', () => {
     expect(out.position[2]).toBeLessThan(10);
   });
 
-  it('moves for an obstacle only once it has stood in the way for minimumOcclusionTime', () => {
+  it('moves for an obstacle only once it has stood in the way for minimumOcclusionTime, asking for frames until then', () => {
     const { out, state, frame } = setup({ minimumOcclusionTime: 0.25 });
     frame(walls(12));
     for (let i = 0; i < 3; i++) {
-      frame(walls(5));
+      expect(frame(walls(5))).toBe(true);
       expect(out.position[2]).toBe(10);
       expect(state.occluded).toBe(true);
     }
-    frame(walls(5));
+    expect(frame(walls(5))).toBe(false);
     expect(out.position[2]).toBeCloseTo(4.8, 2);
 
     frame(walls(12));
@@ -224,14 +224,14 @@ describe('deoccluder.update', () => {
     expect(out.position[2]).toBeCloseTo(4.8, 2);
   });
 
-  it('holds the nearest distance obstacles moved it to for smoothingTime', () => {
+  it('holds the nearest distance obstacles moved it to for smoothingTime, asking for frames until it lets go', () => {
     const { out, frame } = setup({ smoothingTime: 0.3 });
     frame(walls(5));
-    frame(walls(8));
+    expect(frame(walls(8))).toBe(true);
     expect(out.position[2]).toBeCloseTo(4.8, 2);
-    frame(walls(12));
+    expect(frame(walls(12))).toBe(true);
     expect(out.position[2]).toBeCloseTo(4.8, 2);
-    frame(walls(12));
+    expect(frame(walls(12))).toBe(false);
     expect(out.position[2]).toBe(10);
   });
 

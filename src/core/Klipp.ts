@@ -45,8 +45,6 @@ export class Klipp extends CameraMixer {
   readonly initialCameraState: CameraState;
   /** Response time for the shot to follow a change of the insets. */
   insetsDamping: DampingConstant;
-  /** The scene's obstacles, which pieces like `Deoccluder` keep the camera clear of. `null` without any. */
-  obstacles: Obstacles | null;
 
   private readonly updates = new Set<FrameUpdate>();
   private readonly frameRequestListeners = new Set<() => void>();
@@ -58,6 +56,7 @@ export class Klipp extends CameraMixer {
   private _width = 0;
   private _height = 0;
   private _orthographic = false;
+  private _obstacles: Obstacles | null = null;
   private _mode: KlippMode = 'enabled';
   private readonly _up: Vec3 = [0, 1, 0];
   private readonly _insets: Insets = { top: 0, right: 0, bottom: 0, left: 0 };
@@ -125,6 +124,16 @@ export class Klipp extends CameraMixer {
   set orthographic(orthographic: boolean) {
     if (orthographic !== this._orthographic) this.requestWrite();
     this._orthographic = orthographic;
+  }
+
+  /** The scene's obstacles, which pieces like `Deoccluder` keep the camera clear of. `null` without any. */
+  get obstacles(): Obstacles | null {
+    return this._obstacles;
+  }
+
+  set obstacles(obstacles: Obstacles | null) {
+    if (obstacles !== this._obstacles) this.requestFrame();
+    this._obstacles = obstacles;
   }
 
   /**
