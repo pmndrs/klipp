@@ -54,6 +54,7 @@ Use `'standby'` to hand the camera to something else for a while (an editor, a p
 | `fov`, `near`, `far` | Lens settings, `fov` in degrees. |
 | `orthographicSize` | Half the view's height in world units, used by an orthographic camera instead of `fov`. |
 | `viewOffset` | Shifts the view without moving the camera, as a fraction of half the viewport, [insets](#insets) included. `[0, 0]` is centered. |
+| `shotQuality` | How good the shot is, `1` for a plain one. See [ShotQualityEvaluator](/extension/shot-quality-evaluator). |
 
 To react only when `shot` changes, override `write`, see [Building on the core](/getting-started/building-on-the-core#your-own-integration).
 

@@ -5,9 +5,10 @@ import { FollowZoom } from './FollowZoom';
 import { GroupFraming } from './GroupFraming';
 import { Lens } from './Lens';
 import { Recomposer } from './Recomposer';
+import { ShotQualityEvaluator } from './ShotQualityEvaluator';
 import { SplineRoll } from './SplineRoll';
 
-/** Extensions adjust the shot around the Body and Aim, before Noise; one camera can have several. */
+/** Extensions adjust the shot around the Body, Aim and Noise; one camera can have several. */
 export const Extension = {
   CameraOffset,
   Confiner,
@@ -16,5 +17,6 @@ export const Extension = {
   GroupFraming,
   Lens,
   Recomposer,
+  ShotQualityEvaluator,
   SplineRoll,
 };
