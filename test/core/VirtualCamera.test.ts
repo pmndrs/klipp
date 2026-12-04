@@ -54,17 +54,19 @@ describe('VirtualCamera', () => {
     expect(out.fov).toBe(121); // ((10 * 2) + 100) + 1
   });
 
-  it("runs an Extension with applyAfter: 'start' before the Body, and with 'body' between the Body and the Aim", () => {
+  it("runs an Extension with applyAfter: 'start' before the Body, 'body' between the Body and the Aim, 'finalize' after the Noise", () => {
     const camera = new VirtualCamera('a');
     const order: string[] = [];
     camera.setBody({ update: () => void order.push('body') });
     camera.setAim({ update: () => void order.push('aim') });
     camera.addExtension({ update: () => void order.push('extension') });
     camera.addExtension({ applyAfter: 'body', update: () => void order.push('confiner') });
+    camera.addExtension({ applyAfter: 'finalize', update: () => void order.push('evaluator') });
     camera.addExtension({ applyAfter: 'start', update: () => void order.push('lens') });
+    camera.addNoise({ update: () => void order.push('noise') });
     camera.update(cameraState.create(), 0.1, false);
 
-    expect(order).toEqual(['lens', 'body', 'confiner', 'aim', 'extension']);
+    expect(order).toEqual(['lens', 'body', 'confiner', 'aim', 'extension', 'noise', 'evaluator']);
   });
 
   it("keeps the lens from an Extension with applyAfter: 'body' out of the next frame, and drops it once removed", () => {
@@ -111,6 +113,10 @@ describe('VirtualCamera', () => {
     noiseActive.addNoise({ update: () => false });
     noiseActive.addNoise({ update: () => true }); // second one reports active - must not be short-circuited away
     expect(noiseActive.update(cameraState.create(), 0.1, false)).toBe(true);
+
+    const finalizeActive = new VirtualCamera('finalize');
+    finalizeActive.addExtension({ applyAfter: 'finalize', update: () => true });
+    expect(finalizeActive.update(cameraState.create(), 0.1, false)).toBe(true);
   });
 
   describe('justActivated', () => {
@@ -526,6 +532,23 @@ describe('VirtualCamera - pieces and registration', () => {
 
     expect(camera.state.lookAtTarget[0]).toBe(1);
     expect(camera.state.fov).toBe(fov * 2);
+  });
+
+  it('starts every frame from a shot quality of 1, whatever its pieces scaled it to', () => {
+    const { klipp, camera } = setup();
+    const seen: number[] = [];
+    camera.setBody({
+      update: (out) => {
+        seen.push(out.shotQuality);
+        out.shotQuality *= 0.5;
+      },
+    });
+    camera.addExtension({ update: (out) => void (out.shotQuality *= 0.8) });
+    klipp.update(1 / 60);
+    klipp.update(1 / 60);
+
+    expect(seen).toEqual([1, 1]);
+    expect(klipp.shot.shotQuality).toBeCloseTo(0.4, 12);
   });
 
   it('starts every frame from its own referenceUp, whatever a piece turned it to, and keeps it once the piece is gone', () => {

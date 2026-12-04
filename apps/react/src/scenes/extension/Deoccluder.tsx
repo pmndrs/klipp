@@ -1,6 +1,6 @@
 import type { DeoccluderExtension } from '@pmndrs/klipp';
 import { Extension, Klipp, KlippControls } from '@pmndrs/klipp/react';
-import { MeshObstaclesThree } from '@pmndrs/klipp/three';
+import { MeshObstaclesThree, type KlippControlsThree } from '@pmndrs/klipp/three';
 import { useFrame } from '@react-three/fiber';
 import { useControls } from 'leva';
 import { useCallback, useRef, useState } from 'react';
@@ -33,6 +33,7 @@ function placeCrates(mesh: InstancedMesh | null) {
 
 export function Deoccluder() {
   const subjectRef = useRef<Mesh>(null);
+  const controlsRef = useRef<KlippControlsThree>(null);
   const deoccluderRef = useRef<DeoccluderExtension>(null);
   const hudRef = useRef<HTMLDivElement>(null);
   const walked = useRef(0);
@@ -66,10 +67,12 @@ export function Deoccluder() {
   useFrame(() => {
     const hud = hudRef.current;
     const state = deoccluderRef.current?.state;
-    if (!hud) return;
-    hud.textContent = state
+    const controls = controlsRef.current;
+    if (!hud || !controls) return;
+    const deoccluded = state
       ? `occluded: ${state.occluded ? 'yes' : 'no'}  moved in: ${state.displacement.toFixed(2)}`
       : 'deoccluder off';
+    hud.textContent = `${deoccluded}  shot quality: ${controls.state.shotQuality.toFixed(2)}`;
   });
 
   return (
@@ -118,6 +121,7 @@ export function Deoccluder() {
 
       <Klipp obstacles={obstacles}>
         <KlippControls
+          ref={controlsRef}
           name="deoccluder-demo"
           priority={10}
           target={subjectRef}

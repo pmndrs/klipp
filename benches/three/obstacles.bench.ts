@@ -14,9 +14,13 @@ import {
 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
+import * as cameraState from '../../src/core/cameraState';
 import * as deoccluder from '../../src/core/extension/deoccluder';
 import * as triangleTree from '../../src/core/obstacles/triangleTree';
+import { DeoccluderExtension } from '../../src/core/extension/DeoccluderExtension';
+import { ShotQualityEvaluatorExtension } from '../../src/core/extension/ShotQualityEvaluatorExtension';
 import type { Obstacles } from '../../src/core/Obstacles';
+import { VirtualCamera } from '../../src/core/VirtualCamera';
 
 import { MeshObstaclesThree } from '../../src/three/obstacles/MeshObstaclesThree';
 
@@ -179,6 +183,63 @@ function staticScene(objects: Object3D[]): Obstacles {
   const obstacles = new MeshObstaclesThree(objects);
   obstacles.autoUpdate = false;
   return obstacles;
+}
+
+/** One camera frame circling the target of `create`'s static scene, with the Extensions `extend` adds. */
+function cameraFrames(create: () => Scene, extend: (camera: VirtualCamera, obstacles: Obstacles) => void) {
+  return function* () {
+    const { objects, target, distance, height } = create();
+    const camera = new VirtualCamera('circling');
+    let angle = 0;
+    camera.body = {
+      update: (out) => {
+        angle += 0.01;
+        vec3.set(out.position, target[0] + Math.sin(angle) * distance, height, target[2] + Math.cos(angle) * distance);
+      },
+    };
+    camera.aim = {
+      update: (out) => {
+        vec3.copy(out.lookAtTarget, target);
+        out.hasLookAtTarget = true;
+      },
+    };
+    extend(camera, staticScene(objects));
+    const out = cameraState.create();
+    for (let i = 0; i < 64; i++) camera.update(out, 1 / 60, false);
+    yield () => {
+      camera.update(out, 1 / 60, false);
+      return out.shotQuality;
+    };
+  };
+}
+
+const frameScenes: [string, () => Scene][] = [
+  ['example', pillars],
+  ['city', () => city()],
+];
+
+for (const [name, create] of frameScenes) {
+  group(`Camera frame with obstacles, ${name} @obstacles`, () => {
+    bench(
+      'Deoccluder',
+      cameraFrames(create, (camera, obstacles) => {
+        camera.addExtension(new DeoccluderExtension({ obstacles }));
+      }),
+    );
+    bench(
+      'ShotQualityEvaluator',
+      cameraFrames(create, (camera, obstacles) => {
+        camera.addExtension(new ShotQualityEvaluatorExtension({ obstacles, optimalDistance: 8 }));
+      }),
+    );
+    bench(
+      'Deoccluder and ShotQualityEvaluator',
+      cameraFrames(create, (camera, obstacles) => {
+        camera.addExtension(new DeoccluderExtension({ obstacles }));
+        camera.addExtension(new ShotQualityEvaluatorExtension({ obstacles, optimalDistance: 8 }));
+      }),
+    );
+  });
 }
 
 const geometries: [string, () => BufferGeometry][] = [

@@ -21,7 +21,7 @@ It keeps the Aim's target in view, or the Body's without one, and runs after the
 | `dampingWhenOccluded` | Seconds to move in front of an obstacle. See [Damping](/getting-started/core-concepts#damping). | `0.2` |
 | `damping` | Seconds to move back once the way is clear. | `0.4` |
 
-`state.occluded` tells whether an obstacle stands in the way, and `state.displacement` how far the camera moved toward the target.
+`state.occluded` tells whether an obstacle stands in the way, and `state.displacement` how far the camera moved toward the target. While an obstacle stands in the way, the shot's `shotQuality` is scaled by `0.8`.
 
 ## Usage
 

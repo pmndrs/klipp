@@ -1,0 +1,72 @@
+---
+title: ShotQualityEvaluator
+description: Judges whether the camera sees its target and how far it is.
+nav: 48
+---
+
+`ShotQualityEvaluator` judges the finished shot without moving the camera. While the target is out of view or behind an obstacle, the shot's `shotQuality` is scaled by `0.2`. With `optimalDistance`, it grows near that distance from the target, up to `1 + maxQualityBoost` times.
+
+It judges the Aim's target, or the Body's without one. It runs after the Noise and casts against [`klipp.obstacles`](/advanced/obstacles), or against its own `obstacles`.
+
+## Settings
+
+| Setting | Description | Default |
+| ------- | ----------- | ------- |
+| `obstacles` | Obstacles of its own, in place of `klipp.obstacles`. See [Obstacles](/advanced/obstacles). | |
+| `minimumDistanceFromTarget` | Obstacles nearer the target than this don't count. | `0.2` |
+| `cameraRadius` | Radius of the sphere cast from the target to the camera, in world units. `0` casts a ray. | `0` |
+| `optimalDistance` | Distance from the target that gets the whole `maxQualityBoost`. `0` boosts no distance. | `0` |
+| `nearLimit` | Distance from the target under which the shot gets no boost. | `5` |
+| `farLimit` | Distance from the target past which the shot gets no boost. | `30` |
+| `maxQualityBoost` | Share the quality grows by at `optimalDistance`, less and less toward `nearLimit` and `farLimit`. | `0.2` |
+
+`state.offScreen` tells whether the target is out of view, and `state.occluded` whether an obstacle hides it in view. The camera's `state.shotQuality` holds the result.
+
+## Usage
+
+<Tabs defaultValue="core" syncKey="integration">
+  <TabsList>
+    <TabsTrigger value="core">Core</TabsTrigger>
+    <TabsTrigger value="three">three.js</TabsTrigger>
+    <TabsTrigger value="r3f">React Three Fiber</TabsTrigger>
+  </TabsList>
+  <TabsContent value="core">
+
+```ts
+import { ShotQualityEvaluatorExtension } from '@pmndrs/klipp';
+
+klipp.obstacles = obstacles; // anything with cast(from, to, radius), see Obstacles
+camera.addExtension(new ShotQualityEvaluatorExtension({ optimalDistance: 8 }));
+
+klipp.update(dt);
+camera.state.shotQuality; // 0.2 while the target is hidden
+```
+
+  </TabsContent>
+  <TabsContent value="three">
+
+```ts
+import { ShotQualityEvaluatorExtension } from '@pmndrs/klipp';
+import { MeshObstaclesThree } from '@pmndrs/klipp/three';
+
+klipp.obstacles = new MeshObstaclesThree([level], { ignore: [player] });
+camera.addExtension(new ShotQualityEvaluatorExtension({ optimalDistance: 8 }));
+```
+
+  </TabsContent>
+  <TabsContent value="r3f">
+
+```tsx
+<Klipp obstacles={obstacles}>
+  <VirtualCamera name="follow" priority={10}>
+    <Body.Follow target={playerRef} offset={[0, 2, 6]} />
+    <Aim.HardLookAt target={playerRef} />
+    <Extension.ShotQualityEvaluator optimalDistance={8} />
+  </VirtualCamera>
+</Klipp>
+```
+
+`ref` gives you the `ShotQualityEvaluatorExtension`.
+
+  </TabsContent>
+</Tabs>

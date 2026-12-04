@@ -56,6 +56,27 @@ describe('CameraManager', () => {
     expect(group.children.liveCameraName).toBe('b');
   });
 
+  it("passes its children's shot quality on, blended like the rest of the shot", () => {
+    const klipp = new Klipp({ defaultBlend: { curve: BlendCurves.cut, time: 0 } });
+    const group = new PickedCamera('group', { defaultBlend: { curve: BlendCurves.linear, time: 1 } });
+    const hidden = fixedAt('a', 1);
+    hidden.addExtension({ update: (out) => void (out.shotQuality *= 0.2) });
+    group.children.add(hidden);
+    group.children.add(fixedAt('b', 2));
+    klipp.add(group);
+    group.pick = 'a';
+    klipp.update(0.1);
+    expect(klipp.shot.shotQuality).toBeCloseTo(0.2, 12);
+
+    group.pick = 'b';
+    klipp.update(0.5);
+    expect(klipp.shot.shotQuality).toBeGreaterThan(0.2);
+    expect(klipp.shot.shotQuality).toBeLessThan(1);
+
+    klipp.update(0.6);
+    expect(klipp.shot.shotQuality).toBe(1);
+  });
+
   it('gives its children the Klipp on top and its initial state, also when they join the group first', () => {
     const initialCameraState = cameraState.create();
     initialCameraState.fov = 33;

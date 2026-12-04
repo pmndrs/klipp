@@ -28,10 +28,11 @@ function scene(obstacles: Obstacles | null) {
 }
 
 describe('DeoccluderExtension', () => {
-  it("moves the camera in front of klipp's obstacles, after the Aim", () => {
+  it("moves the camera in front of klipp's obstacles, after the Aim, with a lower shot quality on screen", () => {
     const { klipp, camera } = scene(wall(5));
     klipp.update(0.1);
     expect(camera.state.position[2]).toBeCloseTo(4.8, 2);
+    expect(klipp.shot.shotQuality).toBeCloseTo(0.8, 12);
   });
 
   it("uses obstacles of its own in place of klipp's", () => {

@@ -46,6 +46,7 @@ function shot(out: CameraState, z = 10): CameraState {
   quat.identity(out.quaternion);
   vec3.set(out.lookAtTarget, 0, 0, 0);
   out.hasLookAtTarget = true;
+  out.shotQuality = 1;
   return out;
 }
 
@@ -66,6 +67,25 @@ describe('deoccluder.update', () => {
     expect(out.position[0]).toBe(0);
     expect(state.occluded).toBe(true);
     expect(state.displacement).toBeCloseTo(5.2, 2);
+  });
+
+  it('lowers the shot quality while an obstacle stands in the way, also before it moves, but not on the way back', () => {
+    const { out, frame } = setup({ damping: 1, minimumOcclusionTime: 0.15 });
+    frame(walls(12));
+    expect(out.shotQuality).toBe(1);
+
+    frame(walls(5));
+    expect(out.position[2]).toBe(10);
+    expect(out.shotQuality).toBeCloseTo(0.8, 12);
+
+    frame(walls(5));
+    frame(walls(5));
+    expect(out.position[2]).toBeCloseTo(4.8, 2);
+    expect(out.shotQuality).toBeCloseTo(0.8, 12);
+
+    frame(walls(12));
+    expect(out.position[2]).toBeLessThan(10);
+    expect(out.shotQuality).toBe(1);
   });
 
   it('leaves the camera alone with a clear way, without obstacles or without a target', () => {

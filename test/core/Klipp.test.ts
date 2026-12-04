@@ -675,6 +675,17 @@ describe('Klipp - update(dt): the frame loop', () => {
     expect(klipp.shot.position[0]).toBe(0);
   });
 
+  it('shot holds the whole last frame, also one with nothing new to write, like a new shot quality', () => {
+    const { klipp, left } = twoShots();
+    let quality = 1;
+    left.addExtension({ update: (out) => void (out.shotQuality = quality) });
+    klipp.update(0.1);
+    quality = 0.2;
+    klipp.update(0.1);
+    expect(klipp.writes).toHaveLength(1);
+    expect(klipp.shot.shotQuality).toBe(0.2);
+  });
+
   it('returns true only while something moves or the output changed', () => {
     const { klipp, right } = twoShots();
     expect(klipp.update(0.1)).toBe(true);
