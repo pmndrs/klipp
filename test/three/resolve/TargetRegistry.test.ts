@@ -1,7 +1,7 @@
 import { Object3D, Quaternion, Vector3 } from 'three';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
-import { TargetRegistry } from '../../../src/three/resolve/TargetRegistry';
+import { readSlot, TargetRegistry } from '../../../src/three/resolve/TargetRegistry';
 
 function nestedTarget(): Object3D {
   const root = new Object3D();
@@ -34,7 +34,7 @@ describe('TargetRegistry', () => {
 
     registry.refresh();
 
-    expect(slot.valid).toBe(true);
+    expect(readSlot(slot).valid).toBe(true);
     expect(slot.position).toEqual(target.getWorldPosition(new Vector3()).toArray());
     expect(slot.rotation).toEqual(target.getWorldQuaternion(new Quaternion()).toArray());
     expect(slot.scale).toEqual(target.getWorldScale(new Vector3()).toArray());
@@ -49,7 +49,22 @@ describe('TargetRegistry', () => {
     target.position.set(4, 5, 6);
     registry.refresh();
 
-    expect(slot.position).toEqual([4, 5, 6]);
+    expect(readSlot(slot).position).toEqual([4, 5, 6]);
+  });
+
+  it('reads a target on its first use in a frame, and not at all when nothing uses it', () => {
+    const registry = new TargetRegistry();
+    const target = new Object3D();
+    const read = vi.spyOn(target, 'updateWorldMatrix');
+    const slot = registry.acquire(target);
+
+    registry.refresh();
+    expect(read).not.toHaveBeenCalled();
+
+    readSlot(slot);
+    target.position.set(4, 5, 6);
+    expect(readSlot(slot).position).toEqual([0, 0, 0]);
+    expect(read).toHaveBeenCalledTimes(1);
   });
 
   it('keeps an entry while any reader holds it and drops it on the next refresh after the last release', () => {
@@ -85,18 +100,18 @@ describe('TargetRegistry', () => {
     const slot = registry.acquire(ref);
 
     registry.refresh();
-    expect(slot.valid).toBe(false);
+    expect(readSlot(slot).valid).toBe(false);
 
     const object = new Object3D();
     object.position.set(7, 8, 9);
     ref.current = object;
     registry.refresh();
-    expect(slot.valid).toBe(true);
+    expect(readSlot(slot).valid).toBe(true);
     expect(slot.position).toEqual([7, 8, 9]);
 
     ref.current = null;
     registry.refresh();
-    expect(slot.valid).toBe(false);
+    expect(readSlot(slot).valid).toBe(false);
   });
 
   it('ignores a release without a matching acquire', () => {

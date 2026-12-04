@@ -1,7 +1,7 @@
 import { Quaternion, Vector3, type Line, type Mesh, type Object3D, type Points } from 'three';
 
 import { isVector3Like, resolveVector3, type Vector3Like } from './resolveVector3';
-import type { TargetSlot } from './TargetRegistry';
+import { readSlot, type TargetSlot } from './TargetRegistry';
 
 /** A React-style ref, without depending on React. */
 export type RefLike<T> = { current: T };
@@ -42,7 +42,7 @@ export function resolveTargetSize(
   if (dynamicSize || !object.geometry.boundingBox) object.geometry.computeBoundingBox();
   if (!object.geometry.boundingBox) return false;
   object.geometry.boundingBox.getSize(outSize);
-  if (slot?.valid) scratchWorldScale.fromArray(slot.scale);
+  if (slot && readSlot(slot).valid) scratchWorldScale.fromArray(slot.scale);
   else object.getWorldScale(scratchWorldScale);
   outSize.multiply(scratchWorldScale);
   return true;
@@ -50,7 +50,7 @@ export function resolveTargetSize(
 
 /** Resolve a target to a world position, from `slot` when it holds this frame's value. */
 export function resolveTargetPosition(out: Vector3, target: Target, slot?: TargetSlot | null): boolean {
-  if (slot?.valid) {
+  if (slot && readSlot(slot).valid) {
     out.fromArray(slot.position);
     return true;
   }
@@ -70,7 +70,7 @@ export function resolveTargetPosition(out: Vector3, target: Target, slot?: Targe
 
 /** Resolve a target to a world rotation. Fixed points return `false`. */
 export function resolveTargetRotation(out: Quaternion, target: Target, slot?: TargetSlot | null): boolean {
-  if (slot?.valid) {
+  if (slot && readSlot(slot).valid) {
     out.fromArray(slot.rotation);
     return true;
   }
