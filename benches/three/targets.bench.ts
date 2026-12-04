@@ -47,3 +47,29 @@ group('Target reads, two cameras on one target @targets', () => {
     yield twoCamerasOnSharedTarget(10, true);
   });
 });
+
+/** One running camera among `count` registered targets, like the active camera of a scene whose others stand by. */
+function oneReaderAmong(count: number) {
+  const registry = new TargetRegistry();
+  const targets = Array.from({ length: count }, () => makeNestedTarget(2));
+  for (const { object } of targets) registry.acquire(object);
+  const follow = new FollowBodyThree(targets[0].object, { offset: [0, 3, 8], damping: 0.5 });
+  follow.targetSlot = registry.acquire(targets[0].object);
+  const out = cameraState.create();
+  return () => {
+    for (const { step } of targets) step();
+    registry.refresh();
+    follow.update(out, 0.016, false);
+    return out.position[0];
+  };
+}
+
+group('Target reads, one reader among registered targets @targets', () => {
+  bench('10 targets', function* () {
+    yield oneReaderAmong(10);
+  });
+
+  bench('50 targets', function* () {
+    yield oneReaderAmong(50);
+  });
+});

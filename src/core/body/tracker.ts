@@ -150,6 +150,9 @@ export function trackTarget(
   }
   vec3.copy(state.previousOffset, offset);
   state.hasPrevious = true;
+  if (typeof params.damping === 'number' && params.damping <= 0) {
+    return vec3.copy(out, vec3.copy(state.trackedPoint, scratchGoal));
+  }
 
   vec3.cross(scratchDelta, scratchWorldOffset, state.up);
   if (vec3.squaredLength(scratchDelta) < 1e-10) quat.copy(scratchFrame, outOrientation);

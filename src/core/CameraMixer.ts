@@ -221,9 +221,9 @@ export class CameraMixer extends EventDispatcher<CameraTransitionEventMap> imple
 
   /** Notify subscribers and listeners of buffered events, including ones raised while notifying. */
   private drainEvents(): void {
-    if (this.draining) return;
-    this.draining = true;
     const events = this.state.events;
+    if (this.draining || events.length === 0) return;
+    this.draining = true;
     let i = 0;
     try {
       for (; i < events.length; i++) {
