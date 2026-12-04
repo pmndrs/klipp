@@ -33,6 +33,17 @@ group('Body.update @body', () => {
     };
   });
 
+  bench('Follow (no damping)', function* () {
+    const { object, step } = makeMovingTarget();
+    const body = new FollowBodyThree(object, { offset: [0, 3, 8] });
+    const out = cameraState.create();
+    yield () => {
+      step();
+      body.update(out, 0.016, false);
+      return out.position[0];
+    };
+  });
+
   bench('OrbitFollow (damping, axis moving)', function* () {
     const { object, step } = makeMovingTarget();
     const body = new OrbitFollowBodyThree(object, { damping: 0.5 });
