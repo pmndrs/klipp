@@ -192,9 +192,9 @@ export function update(
 
   const { extent } = targetPose;
   const target = vec3.copy(scratchTarget, targetPose.position);
-  if (activating) predictor.reset(state.predictor);
-  predictor.addPosition(state.predictor, target, dt, params.lookaheadSmoothing);
+  if (activating || params.lookaheadTime <= 0) predictor.reset(state.predictor);
   if (params.lookaheadTime > 0) {
+    predictor.addPosition(state.predictor, target, dt, params.lookaheadSmoothing);
     predictor.predictDelta(scratchLookaheadDelta, state.predictor, params.lookaheadTime);
     if (params.lookaheadIgnoreY) scratchLookaheadDelta[1] = 0;
     vec3.add(target, target, scratchLookaheadDelta);

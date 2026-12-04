@@ -746,6 +746,20 @@ describe('PositionComposerBodyThree', () => {
       expect(out.target).toEqual(target.toArray());
     });
 
+    it('leads in full from the second frame when turned on while the target moves', () => {
+      const { target, body, out } = moving((body) => (body.lookaheadTime = 0));
+      for (let i = 0; i < 60; i++) {
+        target.x += 10 * dt;
+        body.update(out, dt, false);
+      }
+      body.lookaheadTime = 0.5;
+      for (let i = 0; i < 2; i++) {
+        target.x += 10 * dt;
+        body.update(out, dt, false);
+      }
+      expect(out.target[0] - target.x).toBeCloseTo(5, 1);
+    });
+
     it('starts over on activation and when the target changes', () => {
       const { target, body, out } = moving(() => {});
       for (let i = 0; i < 60; i++) {

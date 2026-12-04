@@ -698,6 +698,20 @@ describe('RotationComposerAimThree', () => {
       expect(out.lookAtTarget[0]).toBeCloseTo(target.x, 4);
     });
 
+    it('leads in full from the second frame when turned on while the target moves', () => {
+      const { target, aim, out } = moving((aim) => (aim.lookaheadTime = 0));
+      for (let i = 0; i < 60; i++) {
+        target.x += 10 * dt;
+        aim.update(out, dt, false);
+      }
+      aim.lookaheadTime = 0.5;
+      for (let i = 0; i < 2; i++) {
+        target.x += 10 * dt;
+        aim.update(out, dt, false);
+      }
+      expect(out.lookAtTarget[0] - target.x).toBeCloseTo(5, 1);
+    });
+
     it('starts over on activation and when the target changes', () => {
       const { target, aim, out } = moving(() => {});
       for (let i = 0; i < 60; i++) {
