@@ -59,6 +59,12 @@ export function damp(
     typeof damping === 'number' ? damping : distance > state.previousDistance ? damping.into : damping.from;
   state.previousDistance = distance;
 
+  if (smoothTime <= 0 && dt > 0 && maxSpeed === Infinity) {
+    state.value = target;
+    state.velocity = 0;
+    return state;
+  }
+
   const time = Math.max(0.0001, smoothTime);
 
   const maxChange = maxSpeed * Math.max(time, dt);
