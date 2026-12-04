@@ -53,3 +53,8 @@ pnpm run build
 
 [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `docs:`, `refactor:`, `test:`,
 `chore:`) with a one-line message.
+
+## Changelog
+
+A PR with a change users will notice adds an entry to [CHANGELOG.md](CHANGELOG.md): in the matching section of the
+`Unreleased` version at the top, ending with a link to the PR. An entry for a breaking change also says how to migrate.
