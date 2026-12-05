@@ -5,11 +5,13 @@ import type { Camera } from 'three';
 
 import * as klippState from '../core/klippState';
 import type { Insets, KlippMode, KlippOptions } from '../core/Klipp';
+import type { Obstacles } from '../core/Obstacles';
+import { combineObstacles } from '../core/obstacles/combineObstacles';
 
 import { KlippThree } from '../three/KlippThree';
 
 import { CameraMixerContext, type CameraMixerScope } from './CameraMixerContext';
-import { KlippContext, useKlipp } from './KlippContext';
+import { KlippContext, ObstaclesContext, useKlipp } from './KlippContext';
 import { useCameraEvent, type CameraTransitionEventProps } from './useCameraEvent';
 
 /** Bound `dt` under `frameloop="demand"` so an idle gap does not jump the blend forward in one frame. */
@@ -25,6 +27,17 @@ export type KlippProps = Pick<
 };
 
 const noInsets: Partial<Insets> = {};
+
+/** The `obstacles` prop and every `<MeshObstacles>` inside, combined into `klipp.obstacles`. */
+type ObstacleSources = { own: Obstacles | null; added: Obstacles[]; all: Obstacles[]; combined: Obstacles };
+
+function applyObstacles(klipp: KlippThree, sources: ObstacleSources): void {
+  const { all } = sources;
+  all.length = 0;
+  if (sources.own) all.push(sources.own);
+  all.push(...sources.added);
+  klipp.obstacles = all.length > 1 ? sources.combined : (all[0] ?? null);
+}
 
 /** Provides the camera driver and writes its output to the active camera. */
 export function Klipp({
@@ -44,13 +57,27 @@ export function Klipp({
   const camera = cameraProp ?? defaultCamera;
   const [klipp] = useState(() => new KlippThree(camera, { defaultBlend, customBlends }));
   const [scope] = useState<CameraMixerScope>(() => ({ mixer: klipp, active: true, live: true }));
+  const [sources] = useState<ObstacleSources>(() => {
+    const all: Obstacles[] = [];
+    return { own: null, added: [], all, combined: combineObstacles(all) };
+  });
+  const [addObstacles] = useState(() => (obstacles: Obstacles) => {
+    sources.added.push(obstacles);
+    applyObstacles(klipp, sources);
+    return () => {
+      const index = sources.added.indexOf(obstacles);
+      if (index !== -1) sources.added.splice(index, 1);
+      applyObstacles(klipp, sources);
+    };
+  });
   klipp.camera = camera;
   klipp.mode = mode;
   klipp.up = up ?? (camera.up.toArray() as Vec3);
   klipp.setSize(size.width, size.height);
   klipp.setInsets(insets);
   klipp.insetsDamping = insetsDamping;
-  klipp.obstacles = obstacles;
+  sources.own = obstacles;
+  applyObstacles(klipp, sources);
   Object.assign(klipp, klippState.createParams({ defaultBlend, customBlends }));
 
   // Children register their cameras before this runs, so it also asks for the first frame itself.
@@ -67,7 +94,9 @@ export function Klipp({
 
   return (
     <KlippContext.Provider value={klipp}>
-      <CameraMixerContext.Provider value={scope}>{children}</CameraMixerContext.Provider>
+      <ObstaclesContext.Provider value={addObstacles}>
+        <CameraMixerContext.Provider value={scope}>{children}</CameraMixerContext.Provider>
+      </ObstaclesContext.Provider>
     </KlippContext.Provider>
   );
 }

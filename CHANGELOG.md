@@ -30,6 +30,12 @@ All notable changes to `@pmndrs/klipp` are listed here. Versions follow [semver]
   - Or use `MeshObstaclesThree`, which casts against the meshes of a three.js scene, every instance of an
     `InstancedMesh` and skinned meshes included. With `autoUpdate = false`, a scene that stays put is read once.
   - `MeshObstacles` in the core does the same for any renderer.
+  - In React Three Fiber, `<MeshObstacles>` casts against the meshes of its children and adds them to the
+    obstacles of the `<Klipp>` around it. The `obstacles` of `Deoccluder` and `ShotQualityEvaluator` take a ref
+    too. ([#191](https://github.com/pmndrs/klipp/pull/191))
+  - `combineObstacles` makes one of several: the nearest hit of all, and every `update`.
+    ([#191](https://github.com/pmndrs/klipp/pull/191))
+  - `ignore` of `MeshObstaclesThree` takes refs too. ([#191](https://github.com/pmndrs/klipp/pull/191))
 
 ### ⚡ Performance
 

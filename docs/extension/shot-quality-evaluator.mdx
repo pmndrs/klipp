@@ -57,7 +57,8 @@ camera.addExtension(new ShotQualityEvaluatorExtension({ optimalDistance: 8 }));
   <TabsContent value="r3f">
 
 ```tsx
-<Klipp obstacles={obstacles}>
+<Klipp>
+  <MeshObstacles>{/* walls, pillars */}</MeshObstacles>
   <VirtualCamera name="follow" priority={10}>
     <Body.Follow target={playerRef} offset={[0, 2, 6]} />
     <Aim.HardLookAt target={playerRef} />

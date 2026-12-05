@@ -1,10 +1,10 @@
 import type { ShotQualityEvaluatorExtension } from '@pmndrs/klipp';
-import { Aim, Body, Extension, Klipp, VirtualCamera } from '@pmndrs/klipp/react';
-import { MeshObstaclesThree, type VirtualCameraThree } from '@pmndrs/klipp/three';
+import { Aim, Body, Extension, Klipp, MeshObstacles, VirtualCamera } from '@pmndrs/klipp/react';
+import type { VirtualCameraThree } from '@pmndrs/klipp/three';
 import { useFrame } from '@react-three/fiber';
 import { useControls } from 'leva';
-import { useCallback, useRef, useState } from 'react';
-import { Vector3, type Group, type Mesh } from 'three';
+import { useRef } from 'react';
+import { Vector3, type Mesh } from 'three';
 
 import { CanvasOverlay } from '../../scene/CanvasOverlay';
 import { framingSize, useOrthographicSize } from '../../scene/projection';
@@ -23,13 +23,6 @@ export function ShotQualityEvaluator() {
   const evaluatorRef = useRef<ShotQualityEvaluatorExtension>(null);
   const hudRef = useRef<HTMLDivElement>(null);
   const walked = useRef(0);
-  const [obstacles, setObstacles] = useState<MeshObstaclesThree | null>(null);
-  const obstaclesRef = useCallback((group: Group | null) => {
-    if (!group) return setObstacles(null);
-    const created = new MeshObstaclesThree([group]);
-    created.autoUpdate = false;
-    setObstacles(created);
-  }, []);
   const { walk, lookAway, ...settings } = useControls('ShotQualityEvaluator', {
     walk: true,
     lookAway: { value: 0, min: -60, max: 60, step: 1 },
@@ -67,16 +60,16 @@ export function ShotQualityEvaluator() {
     <>
       <SpinningSubject ref={subjectRef} position={[0, 1.2, loop[1] + loop[2]]} />
 
-      <group ref={obstaclesRef}>
-        {pillars.map((x) => (
-          <mesh key={x} position={[x, 2, 0]}>
-            <cylinderGeometry args={[0.5, 0.5, 4, 16]} />
-            <meshStandardMaterial color="#8a8f9c" />
-          </mesh>
-        ))}
-      </group>
+      <Klipp>
+        <MeshObstacles autoUpdate={false}>
+          {pillars.map((x) => (
+            <mesh key={x} position={[x, 2, 0]}>
+              <cylinderGeometry args={[0.5, 0.5, 4, 16]} />
+              <meshStandardMaterial color="#8a8f9c" />
+            </mesh>
+          ))}
+        </MeshObstacles>
 
-      <Klipp obstacles={obstacles}>
         <VirtualCamera ref={cameraRef} name="shot-quality-evaluator-demo" priority={10}>
           <Body.HardLockToTarget target={tripod} />
           <Aim.HardLookAt target={subjectRef} />

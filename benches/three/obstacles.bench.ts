@@ -20,6 +20,7 @@ import * as triangleTree from '../../src/core/obstacles/triangleTree';
 import { DeoccluderExtension } from '../../src/core/extension/DeoccluderExtension';
 import { ShotQualityEvaluatorExtension } from '../../src/core/extension/ShotQualityEvaluatorExtension';
 import type { Obstacles } from '../../src/core/Obstacles';
+import { combineObstacles } from '../../src/core/obstacles/combineObstacles';
 import { VirtualCamera } from '../../src/core/VirtualCamera';
 
 import { MeshObstaclesThree } from '../../src/three/obstacles/MeshObstaclesThree';
@@ -184,6 +185,33 @@ function staticScene(objects: Object3D[]): Obstacles {
   obstacles.autoUpdate = false;
   return obstacles;
 }
+
+/** Cars in the two streets of the city, as a world before the city's. */
+function carsAndCity(): Scene {
+  const cars = new Group();
+  const car = new BoxGeometry(1.8, 1.5, 4);
+  for (let i = -12; i <= 12; i++) {
+    const along = new Mesh(car, material);
+    along.position.set(1.5, 0.75, i * 5 + 2);
+    const across = new Mesh(car, material);
+    across.position.set(i * 5 - 2, 0.75, -1.5);
+    across.rotation.y = Math.PI / 2;
+    cars.add(along, across);
+  }
+  cars.updateMatrixWorld(true);
+  const town = city();
+  return { ...town, objects: [cars, ...town.objects] };
+}
+
+/** Each of `objects` as its own static world. */
+const worlds = (objects: Object3D[]): Obstacles[] => objects.map((object) => staticScene([object]));
+
+group('Two worlds, 841 meshes and 50 cars @obstacles', () => {
+  bench(
+    'combineObstacles, cars first',
+    casting(carsAndCity, (objects) => combineObstacles(worlds(objects))),
+  );
+});
 
 /** One camera frame circling the target of `create`'s static scene, with the Extensions `extend` adds. */
 function cameraFrames(create: () => Scene, extend: (camera: VirtualCamera, obstacles: Obstacles) => void) {

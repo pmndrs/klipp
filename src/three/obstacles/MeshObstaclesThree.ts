@@ -16,9 +16,11 @@ import { MeshObstacles } from '../../core/obstacles/MeshObstacles';
 import type { MeshCaster, MeshInstances, MeshTable } from '../../core/obstacles/meshTable';
 import type { TriangleTree } from '../../core/obstacles/triangleTree';
 
+import type { RefLike } from '../resolve/Target';
+
 export type MeshObstaclesThreeOptions = {
-  /** Objects that never block, with their children, like the target itself. */
-  ignore?: Object3D[];
+  /** Objects or refs that never block, with their children, like the target itself. */
+  ignore?: (Object3D | RefLike<Object3D | null>)[];
   /** Casts against each mesh in reach. By default an exact sweep through a tree of the geometry's triangles. */
   caster?: MeshCaster<Mesh>;
 };
@@ -56,8 +58,8 @@ const geometryTrees = meshTable.createTreeCaster<Mesh>((mesh) =>
 export class MeshObstaclesThree extends MeshObstacles<Mesh> {
   /** Objects whose meshes block, with their children, hidden ones too. */
   objects: Object3D[];
-  /** Objects that never block, with their children. */
-  ignore: Object3D[];
+  /** Objects or refs that never block, with their children. */
+  ignore: (Object3D | RefLike<Object3D | null>)[];
   /** Layers an object shares to block. Its children are checked on their own. */
   readonly layers = new Layers();
 
@@ -76,7 +78,7 @@ export class MeshObstaclesThree extends MeshObstacles<Mesh> {
   }
 
   private readObject(table: MeshTable<Mesh>, object: Object3D): void {
-    if (this.ignore.length > 0 && this.ignore.includes(object)) return;
+    if (this.ignore.length > 0 && ignores(this.ignore, object)) return;
     if (object.layers.test(this.layers) && isSolid(object)) {
       if ((object as InstancedMesh).isInstancedMesh) {
         const instances = instancesOf(object as InstancedMesh);
@@ -88,6 +90,14 @@ export class MeshObstaclesThree extends MeshObstacles<Mesh> {
     const { children } = object;
     for (let i = 0; i < children.length; i++) this.readObject(table, children[i]);
   }
+}
+
+function ignores(ignore: (Object3D | RefLike<Object3D | null>)[], object: Object3D): boolean {
+  for (let i = 0; i < ignore.length; i++) {
+    const entry = ignore[i];
+    if (('current' in entry ? entry.current : entry) === object) return true;
+  }
+  return false;
 }
 
 function isSolid(object: Object3D): object is Mesh {
