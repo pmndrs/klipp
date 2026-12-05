@@ -42,3 +42,5 @@ export { InputController, type InputControllerProps } from './input/InputControl
 
 export { Noise } from './noise/Noise';
 export { BasicMultiChannelPerlin, type BasicMultiChannelPerlinProps } from './noise/BasicMultiChannelPerlin';
+
+export { MeshObstacles, type MeshObstaclesProps } from './obstacles/MeshObstacles';

@@ -66,6 +66,7 @@ describe('MeshObstaclesThree', () => {
     parent.updateMatrixWorld(true);
     expect(new MeshObstaclesThree([parent]).cast([0, 0, 0], [0, 0, 10], 0)).toBeCloseTo(0.49, 9);
     expect(new MeshObstaclesThree([parent], { ignore: [parent] }).cast([0, 0, 0], [0, 0, 10], 0)).toBe(1);
+    expect(new MeshObstaclesThree([parent], { ignore: [{ current: parent }] }).cast([0, 0, 0], [0, 0, 10], 0)).toBe(1);
 
     const obstacles = new MeshObstaclesThree([parent]);
     obstacles.layers.set(1);
