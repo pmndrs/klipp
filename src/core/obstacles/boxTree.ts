@@ -17,36 +17,48 @@ const FLOAT32_MARGIN = 2 ** -20;
 
 /** A tree over `count` boxes in `bounds` (min x, y, z, then max x, y, z each), split by `centers` (x, y, z each). */
 export function create(bounds: Float32Array, centers: Float32Array, count: number): BoxTree {
-  // Centers move with `order`, so every pass over a node reads them in sequence.
-  const order = new Uint32Array(count);
-  for (let i = 0; i < count; i++) order[i] = i;
-  const nodes = new Int32Array(Math.max(2 * count - 1, 0) * 2);
-  const size = count > 0 ? build(nodes, order, centers, 0, 0, count, 0) : 0;
-
-  // Children come after their parent, so going backwards every node finds its children's boxes ready.
-  const boxes = new Float32Array(size * 6);
-  for (let node = size - 1; node >= 0; node--) {
+  const { nodes, order } = split(centers, count);
+  const boxes = new Float32Array(nodes.length * 3);
+  for (let node = 0; node < nodes.length / 2; node++) {
     const first = nodes[node * 2];
     const end = first + nodes[node * 2 + 1];
+    if (end === first) continue;
     for (let axis = 0; axis < 3; axis++) {
-      let low: number;
-      let high: number;
-      if (end > first) {
-        low = Infinity;
-        high = -Infinity;
-        for (let i = first; i < end; i++) {
-          low = Math.min(low, bounds[order[i] * 6 + axis]);
-          high = Math.max(high, bounds[order[i] * 6 + 3 + axis]);
-        }
-      } else {
-        low = Math.min(boxes[(node + 1) * 6 + axis], boxes[first * 6 + axis]);
-        high = Math.max(boxes[(node + 1) * 6 + 3 + axis], boxes[first * 6 + 3 + axis]);
+      let low = Infinity;
+      let high = -Infinity;
+      for (let i = first; i < end; i++) {
+        low = Math.min(low, bounds[order[i] * 6 + axis]);
+        high = Math.max(high, bounds[order[i] * 6 + 3 + axis]);
       }
       boxes[node * 6 + axis] = low;
       boxes[node * 6 + 3 + axis] = high;
     }
   }
-  return { boxes, nodes: nodes.slice(0, size * 2), order };
+  enclose(boxes, nodes);
+  return { boxes, nodes, order };
+}
+
+/** The nodes of a tree over `count` items split by `centers` (x, y, z each), and the items leaf by leaf. */
+export function split(centers: Float32Array, count: number): { nodes: Int32Array; order: Uint32Array } {
+  // Centers move with `order`, so every pass over a node reads them in sequence.
+  const order = new Uint32Array(count);
+  for (let i = 0; i < count; i++) order[i] = i;
+  const nodes = new Int32Array(Math.max(2 * count - 1, 0) * 2);
+  const size = count > 0 ? build(nodes, order, centers, 0, 0, count, 0) : 0;
+  return { nodes: nodes.slice(0, size * 2), order };
+}
+
+/** Fills the box of every node that isn't a leaf with its children's, once the leaves' are in `boxes`. */
+export function enclose(boxes: Float32Array, nodes: Int32Array): void {
+  // Children come after their parent, so going backwards every node finds its children's boxes ready.
+  for (let node = nodes.length / 2 - 1; node >= 0; node--) {
+    if (nodes[node * 2 + 1] > 0) continue;
+    const second = nodes[node * 2];
+    for (let axis = 0; axis < 3; axis++) {
+      boxes[node * 6 + axis] = Math.min(boxes[(node + 1) * 6 + axis], boxes[second * 6 + axis]);
+      boxes[node * 6 + 3 + axis] = Math.max(boxes[(node + 1) * 6 + 3 + axis], boxes[second * 6 + 3 + axis]);
+    }
+  }
 }
 
 /** A tree over `count` spheres in `spheres` (x, y, z, radius), each box rounded outward to hold its sphere. */

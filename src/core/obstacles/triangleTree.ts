@@ -20,7 +20,6 @@ const EVEN_SCALE_TOLERANCE = 1e-6;
 /** A tree over `triangles`, three vertex indices each into `positions`. */
 export function create(positions: Float32Array, triangles: Uint32Array): TriangleTree {
   const count = Math.floor(triangles.length / 3);
-  const bounds = new Float32Array(count * 6);
   const centers = new Float32Array(count * 3);
   for (let i = 0; i < count; i++) {
     const a = triangles[i * 3] * 3;
@@ -29,16 +28,33 @@ export function create(positions: Float32Array, triangles: Uint32Array): Triangl
     for (let axis = 0; axis < 3; axis++) {
       const low = Math.min(positions[a + axis], positions[b + axis], positions[c + axis]);
       const high = Math.max(positions[a + axis], positions[b + axis], positions[c + axis]);
-      bounds[i * 6 + axis] = low;
-      bounds[i * 6 + 3 + axis] = high;
       centers[i * 3 + axis] = (low + high) / 2;
     }
   }
-  const { boxes, nodes, order } = boxTree.create(bounds, centers, count);
+  const { nodes, order } = boxTree.split(centers, count);
   const sorted = new Uint32Array(count * 3);
   for (let i = 0; i < count; i++) {
     for (let k = 0; k < 3; k++) sorted[i * 3 + k] = triangles[order[i] * 3 + k];
   }
+  // A leaf's triangles lie side by side in `sorted`, so their vertices are read near each other.
+  const boxes = new Float32Array(nodes.length * 3);
+  for (let node = 0; node < nodes.length / 2; node++) {
+    const first = nodes[node * 2];
+    const end = first + nodes[node * 2 + 1];
+    if (end === first) continue;
+    for (let axis = 0; axis < 3; axis++) {
+      let low = Infinity;
+      let high = -Infinity;
+      for (let i = first * 3; i < end * 3; i++) {
+        const value = positions[sorted[i] * 3 + axis];
+        if (value < low) low = value;
+        if (value > high) high = value;
+      }
+      boxes[node * 6 + axis] = low;
+      boxes[node * 6 + 3 + axis] = high;
+    }
+  }
+  boxTree.enclose(boxes, nodes);
   return { positions, triangles: sorted, boxes, nodes };
 }
 
