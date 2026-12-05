@@ -3,14 +3,18 @@ import { vec3 } from 'math';
 import { Vector3 } from 'three';
 
 import * as cameraState from '../../src/core/cameraState';
+import { ConfinerExtension } from '../../src/core/extension/ConfinerExtension';
+import { LensExtension } from '../../src/core/extension/LensExtension';
+import { RecomposerExtension } from '../../src/core/extension/RecomposerExtension';
 import { SplineRollExtension } from '../../src/core/extension/SplineRollExtension';
 import { BasicMultiChannelPerlinNoise } from '../../src/core/noise/BasicMultiChannelPerlinNoise';
 
 import { SplineDollyBodyThree } from '../../src/three/body/SplineDollyBodyThree';
+import { FollowZoomExtensionThree } from '../../src/three/extension/FollowZoomExtensionThree';
 import { GroupFramingExtensionThree } from '../../src/three/extension/GroupFramingExtensionThree';
 import { TargetGroup } from '../../src/three/extension/TargetGroup';
 
-import { makeTrack } from '../targets';
+import { makeMovingTarget, makeTrack } from '../targets';
 
 group('Noise/Extension.update @noise', () => {
   bench('BasicMultiChannelPerlin', function* () {
@@ -28,6 +32,49 @@ group('Noise/Extension.update @noise', () => {
     yield () => {
       perlin.update(out, 0.016, false);
       return out.position[0];
+    };
+  });
+
+  bench('Confiner (box, slowing near the edge)', function* () {
+    const confiner = new ConfinerExtension([-5, 0, -5, 5, 5, 5], { slowingDistance: 1 });
+    const out = cameraState.create();
+    let time = 0;
+    yield () => {
+      time += 0.016;
+      vec3.set(out.position, Math.sin(time) * 8, 3, Math.cos(time) * 8);
+      confiner.update(out);
+      return out.position[0];
+    };
+  });
+
+  bench('FollowZoom (damped)', function* () {
+    const { object, step } = makeMovingTarget();
+    const zoom = new FollowZoomExtensionThree(object, { width: 4, damping: 0.5 });
+    const out = cameraState.create();
+    vec3.set(out.position, 0, 2, 15);
+    yield () => {
+      step();
+      zoom.update(out, 0.016, false);
+      return out.fov;
+    };
+  });
+
+  bench('Lens (damped, zoom axis moving)', function* () {
+    const lens = new LensExtension({ fov: 40, fovDamping: 0.5, zoom: { damping: 0.2 } });
+    const out = cameraState.create();
+    yield () => {
+      lens.zoom.applyDelta(0.01);
+      lens.update(out, 0.016, false);
+      return out.fov;
+    };
+  });
+
+  bench('Recomposer (tilt, pan, dutch and zoom)', function* () {
+    const recomposer = new RecomposerExtension({ tilt: 5, pan: 10, dutch: 3, zoomScale: 0.9 });
+    const out = cameraState.create();
+    yield () => {
+      recomposer.update(out);
+      return out.quaternion[0];
     };
   });
 
