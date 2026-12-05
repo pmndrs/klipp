@@ -309,3 +309,15 @@ group('Tree build @obstacles', () => {
     });
   }
 });
+
+group('Prepare @obstacles', () => {
+  bench('MeshObstaclesThree.prepare, 1M triangles (terrain) changed', function* () {
+    const mesh = new Mesh(terrainGeometry(707), material);
+    const obstacles = new MeshObstaclesThree([mesh]);
+    yield () => {
+      mesh.geometry.index!.needsUpdate = true;
+      obstacles.prepare();
+      return obstacles.table.count;
+    };
+  });
+});

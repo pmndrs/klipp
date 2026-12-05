@@ -18,7 +18,7 @@ export type TriangleTree = {
 const EVEN_SCALE_TOLERANCE = 1e-6;
 
 /** A tree over `triangles`, three vertex indices each into `positions`. */
-export function create(positions: Float32Array, triangles: Uint32Array): TriangleTree {
+export function create(positions: Float32Array, triangles: Uint16Array | Uint32Array): TriangleTree {
   const count = Math.floor(triangles.length / 3);
   const centers = new Float32Array(count * 3);
   for (let i = 0; i < count; i++) {
