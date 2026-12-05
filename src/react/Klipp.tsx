@@ -1,6 +1,6 @@
 import { useFrame, useThree } from '@react-three/fiber';
 import type { Vec3 } from 'math';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { Camera } from 'three';
 
 import * as klippState from '../core/klippState';
@@ -9,18 +9,19 @@ import type { Obstacles } from '../core/Obstacles';
 import { combineObstacles } from '../core/obstacles/combineObstacles';
 
 import { KlippThree } from '../three/KlippThree';
+import type { RefLike } from '../three/resolve/Target';
 
 import { CameraMixerContext, type CameraMixerScope } from './CameraMixerContext';
 import { KlippContext, ObstaclesContext, useKlipp } from './KlippContext';
 import { useCameraEvent, type CameraTransitionEventProps } from './useCameraEvent';
+import { refObstacles } from './useObstacles';
 
 /** Bound `dt` under `frameloop="demand"` so an idle gap does not jump the blend forward in one frame. */
 const DEMAND_MODE_MAX_DELTA = 1 / 30;
 
-export type KlippProps = Pick<
-  KlippOptions,
-  'defaultBlend' | 'customBlends' | 'up' | 'insets' | 'insetsDamping' | 'obstacles'
-> & {
+export type KlippProps = Pick<KlippOptions, 'defaultBlend' | 'customBlends' | 'up' | 'insets' | 'insetsDamping'> & {
+  /** The collision world pieces cast against, or a ref to it, combined with every `<MeshObstacles>` inside. */
+  obstacles?: Obstacles | RefLike<Obstacles | null> | null;
   children?: ReactNode;
   camera?: Camera;
   mode?: KlippMode;
@@ -76,7 +77,7 @@ export function Klipp({
   klipp.setSize(size.width, size.height);
   klipp.setInsets(insets);
   klipp.insetsDamping = insetsDamping;
-  sources.own = obstacles;
+  sources.own = useMemo(() => (obstacles && 'current' in obstacles ? refObstacles(obstacles) : obstacles), [obstacles]);
   applyObstacles(klipp, sources);
   Object.assign(klipp, klippState.createParams({ defaultBlend, customBlends }));
 

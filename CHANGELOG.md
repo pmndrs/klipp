@@ -20,8 +20,8 @@ All notable changes to `@pmndrs/klipp` are listed here. Versions follow [semver]
   go, and `smoothingTime` keeps a row of obstacles from bouncing the camera.
   ([#186](https://github.com/pmndrs/klipp/pull/186))
 - [`ShotQualityEvaluator`](https://pmndrs.github.io/klipp/docs/extension/shot-quality-evaluator) judges the finished
-  shot: the camera's `shotQuality` drops to `0.2` while its target is hidden or out of view, and grows near
-  `optimalDistance`. `Deoccluder` lowers it to `0.8` while an obstacle stands in the way. Extensions with
+  shot: the camera's `shotQuality` is scaled by `0.2` while its target is hidden or out of view, and grows near
+  `optimalDistance`. `Deoccluder` scales it by `0.8` while an obstacle stands in the way. Extensions with
   `applyAfter: 'finalize'` run after the Noise. ([#188](https://github.com/pmndrs/klipp/pull/188))
 - [Obstacles](https://pmndrs.github.io/klipp/docs/advanced/obstacles): `klipp.obstacles`, or `<Klipp obstacles>`, is the
   collision world pieces cast against, through one `cast(from, to, radius)`.
@@ -36,6 +36,8 @@ All notable changes to `@pmndrs/klipp` are listed here. Versions follow [semver]
   - `combineObstacles` makes one of several: the nearest hit of all, and every `update`.
     ([#191](https://github.com/pmndrs/klipp/pull/191))
   - `ignore` of `MeshObstaclesThree` takes refs too. ([#191](https://github.com/pmndrs/klipp/pull/191))
+  - `<Klipp obstacles>` takes a ref too, so one `<MeshObstacles register={false}>` can serve several `<Klipp>`.
+    ([#192](https://github.com/pmndrs/klipp/pull/192))
 
 ### ⚡ Performance
 

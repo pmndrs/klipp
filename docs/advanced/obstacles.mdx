@@ -69,7 +69,7 @@ klipp.obstacles = combineObstacles([moving, level]);
 </Klipp>
 ```
 
-Only its children block, so the player next to it doesn't. Several combine as with `combineObstacles`, the `obstacles` of `<Klipp>` first. With `register={false}` it stays out of `<Klipp>`, for a piece's own `obstacles`, which take a ref too:
+Only its children block, so the player next to it doesn't. Several combine as with `combineObstacles`, the `obstacles` of `<Klipp>` first. With `register={false}` it stays out of `<Klipp>`, for the `obstacles` of a piece or of several `<Klipp>`, which take a ref too:
 
 ```tsx
 <MeshObstacles ref={wallsRef} register={false}>

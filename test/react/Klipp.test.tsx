@@ -7,6 +7,7 @@ import type { Object3D } from 'three';
 import { describe, expect, it, vi } from 'vitest';
 
 import { BlendCurves } from '../../src/core/blend/BlendCurves';
+import type { Obstacles } from '../../src/core/Obstacles';
 
 import { KlippThree } from '../../src/three/KlippThree';
 import { MeshObstaclesThree } from '../../src/three/obstacles/MeshObstaclesThree';
@@ -183,6 +184,23 @@ describe('Klipp / useKlipp', () => {
     expect(klipp!.obstacles).toBe(obstacles);
     await renderer.update(scene(false));
     expect(klipp!.obstacles).toBeNull();
+  });
+
+  it('casts against and updates what an obstacles ref points to, once it is set', async () => {
+    let klipp: KlippThree | undefined;
+    let updates = 0;
+    const ref: { current: Obstacles | null } = { current: null };
+    await create(
+      <Klipp obstacles={ref}>
+        <Reader onRead={(c) => (klipp = c)} />
+      </Klipp>,
+    );
+    expect(klipp!.obstacles!.cast([0, 0, 0], [0, 0, 1], 0)).toBe(1);
+
+    ref.current = { cast: () => 0.3, update: () => void updates++ };
+    klipp!.obstacles!.update?.();
+    expect(klipp!.obstacles!.cast([0, 0, 0], [0, 0, 1], 0)).toBe(0.3);
+    expect(updates).toBe(1);
   });
 
   it('drives an externally-supplied `camera` prop instead of the default r3f camera', async () => {
