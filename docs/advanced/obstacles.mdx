@@ -19,6 +19,8 @@ A `radius` of `0` casts a ray. Set the obstacles on `klipp.obstacles`, or `<Klip
 
 Klipp calls `update()` on `klipp.obstacles`. A piece's own obstacles get it from `klipp.registerUpdate(() => obstacles.update())`, which its React component does for you.
 
+`combineObstacles` makes one of several: the nearest hit of all, and every `update`. Each one casts only up to the nearest hit before it, so the one that most often blocks near the target goes first.
+
 ## Meshes in three.js
 
 `MeshObstaclesThree` is optional. It is a ready collision world, so you don't have to write your own when you don't need one, and it is built for speed, so it doesn't slow Klipp down. If you already have a physics engine, [cast against it](#a-physics-engine) instead.
@@ -31,7 +33,7 @@ obstacles.layers.set(1);
 ```
 
 - `Mesh`, every instance of an `InstancedMesh`, and `SkinnedMesh` in its rest shape block.
-- As with three's `Raycaster`, hidden objects block too. `ignore` leaves objects out with their children, and `layers` leaves out what it doesn't share.
+- As with three's `Raycaster`, hidden objects block too. `ignore` leaves objects or refs to them out with their children, and `layers` leaves out what it doesn't share.
 - The sphere sweeps exactly against both sides of the triangles, through a tree of each geometry, built the first time a cast reaches it. `prepare()` builds them all up front.
 - The scene is read once a frame. For a scene that stays put, set `autoUpdate` to `false`: it is read once, and with many meshes casts go through a tree over them. Set `needsUpdate` to `true` after changing it.
 
@@ -49,13 +51,32 @@ const level = new MeshObstaclesThree([levelRoot], { ignore: [doors, platforms] }
 level.autoUpdate = false;
 const moving = new MeshObstaclesThree([doors, platforms]);
 
-klipp.obstacles = {
-  cast: (from, to, radius) => Math.min(level.cast(from, to, radius), moving.cast(from, to, radius)),
-  update: () => moving.update(),
-};
+klipp.obstacles = combineObstacles([moving, level]);
 ```
 
 `caster` replaces how one mesh is tested: `cast(mesh, matrix, from, to, radius, max)` returns the share of the way to the first touch, like `Obstacles.cast`.
+
+## Meshes in React Three Fiber
+
+`<MeshObstacles>` casts against the meshes of its children and adds them to the obstacles of the `<Klipp>` around it. It takes the settings of `MeshObstaclesThree`, which `ref` gives you.
+
+```tsx
+<Klipp>
+  <MeshObstacles autoUpdate={false}>
+    <Level />
+  </MeshObstacles>
+  <Player />
+</Klipp>
+```
+
+Only its children block, so the player next to it doesn't. Several combine as with `combineObstacles`, the `obstacles` of `<Klipp>` first. With `register={false}` it stays out of `<Klipp>`, for a piece's own `obstacles`, which take a ref too:
+
+```tsx
+<MeshObstacles ref={wallsRef} register={false}>
+  <Walls />
+</MeshObstacles>
+<Extension.Deoccluder obstacles={wallsRef} />
+```
 
 ## A physics engine
 

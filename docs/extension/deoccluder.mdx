@@ -55,11 +55,8 @@ camera.addExtension(new DeoccluderExtension());
   <TabsContent value="r3f">
 
 ```tsx
-const [obstacles, setObstacles] = useState<MeshObstaclesThree | null>(null);
-const levelRef = useCallback((level: Group | null) => setObstacles(level && new MeshObstaclesThree([level])), []);
-
-<group ref={levelRef}>{/* walls, pillars */}</group>
-<Klipp obstacles={obstacles}>
+<Klipp>
+  <MeshObstacles>{/* walls, pillars */}</MeshObstacles>
   <VirtualCamera name="follow" priority={10}>
     <Body.Follow target={playerRef} offset={[0, 2, 6]} />
     <Aim.HardLookAt target={playerRef} />
