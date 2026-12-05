@@ -195,11 +195,19 @@ function positionsOf(position: Position): Float32Array {
   return positions;
 }
 
-function trianglesOf(position: Position, index: BufferAttribute | null, start: number, count: number): Uint32Array {
+function trianglesOf(
+  position: Position,
+  index: BufferAttribute | null,
+  start: number,
+  count: number,
+): Uint16Array | Uint32Array {
   const first = Math.max(0, start);
   const end = Math.min(index ? index.count : position.count, start + count);
-  const triangles = new Uint32Array(Math.max(0, Math.floor((end - first) / 3) * 3));
-  if (index) triangles.set(index.array.subarray(first, first + triangles.length));
-  else for (let i = 0; i < triangles.length; i++) triangles[i] = first + i;
+  const length = Math.max(0, Math.floor((end - first) / 3) * 3);
+  const array = index?.array;
+  if (array instanceof Uint16Array || array instanceof Uint32Array) return array.subarray(first, first + length);
+  const triangles = new Uint32Array(length);
+  if (array) triangles.set(array.subarray(first, first + length));
+  else for (let i = 0; i < length; i++) triangles[i] = first + i;
   return triangles;
 }
