@@ -1,10 +1,10 @@
 import type { DeoccluderExtension } from '@pmndrs/klipp';
-import { Extension, Klipp, KlippControls } from '@pmndrs/klipp/react';
-import { MeshObstaclesThree, type KlippControlsThree } from '@pmndrs/klipp/three';
+import { Extension, Klipp, KlippControls, MeshObstacles } from '@pmndrs/klipp/react';
+import type { KlippControlsThree } from '@pmndrs/klipp/three';
 import { useFrame } from '@react-three/fiber';
 import { useControls } from 'leva';
-import { useCallback, useRef, useState } from 'react';
-import { Matrix4, type Group, type InstancedMesh, type Mesh } from 'three';
+import { useRef } from 'react';
+import { Matrix4, type InstancedMesh, type Mesh } from 'three';
 
 import { CanvasOverlay } from '../../scene/CanvasOverlay';
 import { SpectatorFrustum } from '../../scene/SpectatorFrustum';
@@ -37,13 +37,6 @@ export function Deoccluder() {
   const deoccluderRef = useRef<DeoccluderExtension>(null);
   const hudRef = useRef<HTMLDivElement>(null);
   const walked = useRef(0);
-  const [obstacles, setObstacles] = useState<MeshObstaclesThree | null>(null);
-  const obstaclesRef = useCallback((group: Group | null) => {
-    if (!group) return setObstacles(null);
-    const created = new MeshObstaclesThree([group]);
-    created.autoUpdate = false;
-    setObstacles(created);
-  }, []);
   const settings = useControls('Deoccluder', {
     deoccluder: true,
     walk: true,
@@ -79,47 +72,47 @@ export function Deoccluder() {
     <>
       <SpinningSubject ref={subjectRef} position={[0, 1.2, loop[1]]} />
 
-      <group ref={obstaclesRef}>
-        <mesh visible={false} rotation-x={-Math.PI / 2}>
-          <planeGeometry args={[60, 60]} />
-        </mesh>
-        {pillars.map((x) => (
-          <mesh key={x} position={[x, 2, -6.5]}>
-            <cylinderGeometry args={[0.35, 0.35, 4, 16]} />
+      <Klipp>
+        <MeshObstacles autoUpdate={false}>
+          <mesh visible={false} rotation-x={-Math.PI / 2}>
+            <planeGeometry args={[60, 60]} />
+          </mesh>
+          {pillars.map((x) => (
+            <mesh key={x} position={[x, 2, -6.5]}>
+              <cylinderGeometry args={[0.35, 0.35, 4, 16]} />
+              <meshStandardMaterial color={stone} />
+            </mesh>
+          ))}
+          <mesh position={[0, 1.5, 7.5]}>
+            <boxGeometry args={[6, 3, 0.3]} />
+            <meshStandardMaterial color={darkStone} />
+          </mesh>
+          <mesh position={[7, 1.5, 6]} rotation={[0, Math.PI / 4, 0]}>
+            <boxGeometry args={[4, 3, 0.3]} />
+            <meshStandardMaterial color={darkStone} />
+          </mesh>
+          <mesh position={[9, 0.4, 0]} rotation={[0, Math.PI / 2, 0]}>
+            <boxGeometry args={[6, 0.8, 0.3]} />
             <meshStandardMaterial color={stone} />
           </mesh>
-        ))}
-        <mesh position={[0, 1.5, 7.5]}>
-          <boxGeometry args={[6, 3, 0.3]} />
-          <meshStandardMaterial color={darkStone} />
-        </mesh>
-        <mesh position={[7, 1.5, 6]} rotation={[0, Math.PI / 4, 0]}>
-          <boxGeometry args={[4, 3, 0.3]} />
-          <meshStandardMaterial color={darkStone} />
-        </mesh>
-        <mesh position={[9, 0.4, 0]} rotation={[0, Math.PI / 2, 0]}>
-          <boxGeometry args={[6, 0.8, 0.3]} />
-          <meshStandardMaterial color={stone} />
-        </mesh>
-        <mesh position={[3.4, 1.5, 0]}>
-          <boxGeometry args={[0.4, 3, 0.4]} />
-          <meshStandardMaterial color={darkStone} />
-        </mesh>
-        <mesh position={[6.6, 1.5, 0]}>
-          <boxGeometry args={[0.4, 3, 0.4]} />
-          <meshStandardMaterial color={darkStone} />
-        </mesh>
-        <mesh position={[5, 3.2, 0]}>
-          <boxGeometry args={[3.6, 0.4, 0.4]} />
-          <meshStandardMaterial color={darkStone} />
-        </mesh>
-        <instancedMesh ref={placeCrates} args={[undefined, undefined, crates.length]}>
-          <boxGeometry />
-          <meshStandardMaterial color="#a0886a" />
-        </instancedMesh>
-      </group>
+          <mesh position={[3.4, 1.5, 0]}>
+            <boxGeometry args={[0.4, 3, 0.4]} />
+            <meshStandardMaterial color={darkStone} />
+          </mesh>
+          <mesh position={[6.6, 1.5, 0]}>
+            <boxGeometry args={[0.4, 3, 0.4]} />
+            <meshStandardMaterial color={darkStone} />
+          </mesh>
+          <mesh position={[5, 3.2, 0]}>
+            <boxGeometry args={[3.6, 0.4, 0.4]} />
+            <meshStandardMaterial color={darkStone} />
+          </mesh>
+          <instancedMesh ref={placeCrates} args={[undefined, undefined, crates.length]}>
+            <boxGeometry />
+            <meshStandardMaterial color="#a0886a" />
+          </instancedMesh>
+        </MeshObstacles>
 
-      <Klipp obstacles={obstacles}>
         <KlippControls
           ref={controlsRef}
           name="deoccluder-demo"
