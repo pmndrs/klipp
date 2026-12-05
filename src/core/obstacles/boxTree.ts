@@ -123,11 +123,12 @@ function partition(
 ): number {
   let i = start;
   let j = end - 1;
-  while (i <= j) {
-    if (centers[i * 3 + axis] < split) i++;
-    else swap(order, centers, i, j--);
+  while (true) {
+    while (i <= j && centers[i * 3 + axis] < split) i++;
+    while (i <= j && centers[j * 3 + axis] >= split) j--;
+    if (i >= j) return i;
+    swap(order, centers, i++, j--);
   }
-  return i;
 }
 
 /** Puts the item with the `nth` center along `axis` at `nth`, nearer ones before it and farther ones after. */
