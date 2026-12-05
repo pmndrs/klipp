@@ -8,7 +8,7 @@ Run from the repo root:
 
 ```sh
 pnpm bench                 # run all benches, save results with an automatic name
-pnpm bench "@aim"          # filter by tag (@body, @aim, @noise, @impulse, @controller, @controls, @core, @blend, @targets, @obstacles, @input, @scene)
+pnpm bench "@aim"          # filter by tag (@body, @aim, @noise, @impulse, @controller, @controls, @core, @blend, @groups, @targets, @obstacles, @input, @scene)
 pnpm bench -n "v1.0.0" -b  # save with a name and set it as the baseline
 pnpm bench compare         # compare the latest run against the baseline
 pnpm bench --no-save       # run without saving
@@ -18,8 +18,8 @@ pnpm bench --no-save       # run without saving
 
 The folders follow `src`:
 
-- `core/`: one piece or core step at a time (`@body`, `@aim`, `@noise`, `@impulse`, `@controller`, `@core`, `@blend`), and
-  one `KlippControls` frame (`@controls`)
+- `core/`: one piece or core step at a time (`@body`, `@aim`, `@noise`, `@impulse`, `@controller`, `@core`, `@blend`),
+  one `KlippControls` frame (`@controls`), and whole frames of group cameras (`@groups`)
 - `three/`: target reads through the registry (`@targets`), and obstacle casts in five scenes with `MeshObstaclesThree`,
   reading the scene for each cast and not, the tree builds, and camera frames with `Deoccluder` and
   `ShotQualityEvaluator` (`@obstacles`)

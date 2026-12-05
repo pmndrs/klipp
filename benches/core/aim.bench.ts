@@ -5,6 +5,7 @@ import { Vector3 } from 'three';
 import * as cameraState from '../../src/core/cameraState';
 
 import { HardLookAtAimThree } from '../../src/three/aim/HardLookAtAimThree';
+import { PanTiltAimThree } from '../../src/three/aim/PanTiltAimThree';
 import { RotationComposerAimThree } from '../../src/three/aim/RotationComposerAimThree';
 import { SplineDollyLookAtTargetsAimThree } from '../../src/three/aim/SplineDollyLookAtTargetsAimThree';
 import { SplineDollyBodyThree } from '../../src/three/body/SplineDollyBodyThree';
@@ -20,6 +21,19 @@ group('Aim.update @aim', () => {
     yield () => {
       step();
       aim.update(out);
+      return out.quaternion[0];
+    };
+  });
+
+  bench('PanTilt (relative to the target, both axes moving)', function* () {
+    const { object, step } = makeMovingTarget();
+    const aim = new PanTiltAimThree(object, { pan: { damping: 0.2 }, tilt: { damping: 0.2 } });
+    const out = cameraState.create();
+    yield () => {
+      step();
+      aim.pan.applyDelta(0.5);
+      aim.tilt.applyDelta(0.2);
+      aim.update(out, 0.016);
       return out.quaternion[0];
     };
   });
