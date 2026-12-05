@@ -6,6 +6,7 @@ import type { Obstacles } from '../../../src/core/Obstacles';
 import { Aim } from '../../../src/react/aim/Aim';
 import type { DeoccluderProps } from '../../../src/react/extension/Deoccluder';
 import { Extension } from '../../../src/react/extension/Extension';
+import { MeshObstacles } from '../../../src/react/obstacles/MeshObstacles';
 
 import { expectPropsReachInstance, mountInCamera } from '../wiring';
 
@@ -35,6 +36,42 @@ describe('Extension.Deoccluder', () => {
     await mounted.frame();
     await mounted.frame();
     expect(updates - before).toBe(2);
+  });
+
+  it('casts against and updates what a ref points to, once it is set', async () => {
+    let updates = 0;
+    const ref: { current: Obstacles | null } = { current: null };
+    const mounted = await mountInCamera(
+      <>
+        <Aim.HardLookAt target={[0, 0, 0]} />
+        <Extension.Deoccluder obstacles={ref} cameraRadius={0.2} damping={0} dampingWhenOccluded={0} />
+      </>,
+      { position: [0, 0, 10] },
+    );
+    await mounted.frame();
+    expect(mounted.state.position[2]).toBeCloseTo(10, 2);
+
+    ref.current = { ...wall(5), update: () => void updates++ };
+    await mounted.frame();
+    expect(mounted.state.position[2]).toBeCloseTo(4.8, 2);
+    expect(updates).toBe(1);
+  });
+
+  it('casts against the obstacles of <Klipp> while the ref is empty', async () => {
+    const mounted = await mountInCamera(
+      <>
+        <Aim.HardLookAt target={[0, 0, 0]} />
+        <Extension.Deoccluder obstacles={{ current: null }} cameraRadius={0.2} damping={0} dampingWhenOccluded={0} />
+        <MeshObstacles>
+          <mesh position={[0, 0, 5]}>
+            <boxGeometry args={[2, 2, 0.5]} />
+          </mesh>
+        </MeshObstacles>
+      </>,
+      { position: [0, 0, 10] },
+    );
+    await mounted.frame();
+    expect(mounted.state.position[2]).toBeCloseTo(4.55, 2);
   });
 
   it('passes every prop to the same extension, on mount and when props change', async () => {

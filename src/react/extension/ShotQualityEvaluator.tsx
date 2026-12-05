@@ -5,32 +5,36 @@ import {
   ShotQualityEvaluatorExtension,
   type ShotQualityEvaluatorOptions,
 } from '../../core/extension/ShotQualityEvaluatorExtension';
+import type { Obstacles } from '../../core/Obstacles';
 
-import { useKlipp } from '../KlippContext';
+import type { RefLike } from '../../three/resolve/Target';
+
 import { useInvalidateOnRender } from '../useInvalidateOnRender';
+import { useObstacles } from '../useObstacles';
 import { useVirtualCamera } from '../VirtualCameraContext';
 import { withoutCameraFields } from '../withoutCameraFields';
 
-export type ShotQualityEvaluatorProps = Omit<ShotQualityEvaluatorOptions, 'aspect' | 'freeHeight' | 'orthographic'> & {
+export type ShotQualityEvaluatorProps = Omit<
+  ShotQualityEvaluatorOptions,
+  'aspect' | 'freeHeight' | 'orthographic' | 'obstacles'
+> & {
+  /** Obstacles of its own, or a ref to them, in place of the `obstacles` of `<Klipp>`. */
+  obstacles?: Obstacles | RefLike<Obstacles | null> | null;
   ref?: Ref<ShotQualityEvaluatorExtension>;
 };
 
 /** Judges the finished shot by whether the camera sees its target and how far it is, with the `obstacles` of `<Klipp>`. */
 export function ShotQualityEvaluator({ obstacles = null, ref, ...settings }: ShotQualityEvaluatorProps) {
-  const klipp = useKlipp();
   const camera = useVirtualCamera();
+  const own = useObstacles(obstacles);
   const params = withoutCameraFields(shotQualityEvaluator.createParams(settings));
-  const [extension] = useState(() => new ShotQualityEvaluatorExtension({ ...params, obstacles }));
-  extension.obstacles = obstacles;
+  const [extension] = useState(() => new ShotQualityEvaluatorExtension({ ...params, obstacles: own }));
+  extension.obstacles = own;
   Object.assign(extension, params);
 
   useImperativeHandle(ref, () => extension, [extension]);
   useInvalidateOnRender();
   useEffect(() => camera.addExtension(extension), [camera, extension]);
-  useEffect(() => {
-    if (!obstacles?.update) return;
-    return klipp.registerUpdate(() => obstacles.update?.());
-  }, [klipp, obstacles]);
 
   return null;
 }

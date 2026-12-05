@@ -37,6 +37,25 @@ describe('Extension.ShotQualityEvaluator', () => {
     expect(updates - before).toBe(2);
   });
 
+  it('casts against and updates what a ref points to, once it is set', async () => {
+    let updates = 0;
+    const ref: { current: Obstacles | null } = { current: null };
+    const mounted = await mountInCamera(
+      <>
+        <Aim.HardLookAt target={[0, 0, 0]} />
+        <Extension.ShotQualityEvaluator obstacles={ref} />
+      </>,
+      { position: [0, 0, 10] },
+    );
+    await mounted.frame();
+    expect(mounted.state.shotQuality).toBe(1);
+
+    ref.current = { ...wall(5), update: () => void updates++ };
+    await mounted.frame();
+    expect(mounted.state.shotQuality).toBeCloseTo(0.2, 12);
+    expect(updates).toBe(1);
+  });
+
   it('passes every prop to the same extension, on mount and when props change', async () => {
     await expectPropsReachInstance<ShotQualityEvaluatorProps, ShotQualityEvaluatorExtension>(
       (props, ref) => <Extension.ShotQualityEvaluator ref={ref} {...props} />,
