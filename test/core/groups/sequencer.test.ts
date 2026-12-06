@@ -51,6 +51,20 @@ describe('sequencer', () => {
     expect(sequencer.isFinished(state, params(true))).toBe(false);
   });
 
+  it('plays from restart until it is finished, and not while paused', () => {
+    const state = sequencer.createState();
+    expect(sequencer.isPlaying(state, params())).toBe(false);
+
+    sequencer.restart(state);
+    expect(sequencer.isPlaying(state, params())).toBe(true);
+    expect(sequencer.isPlaying(state, { ...params(), paused: true })).toBe(false);
+
+    sequencer.update(state, params(), 1, false);
+    sequencer.update(state, params(), 1, false);
+    expect(sequencer.isPlaying(state, params())).toBe(false);
+    expect(sequencer.isPlaying(state, params(true))).toBe(true);
+  });
+
   it('stays in range when instructions are removed', () => {
     const state = sequencer.createState();
     sequencer.restart(state);

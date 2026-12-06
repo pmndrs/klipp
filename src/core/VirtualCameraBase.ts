@@ -191,7 +191,7 @@ export class VirtualCameraBase<
   }
 
   /** Whether this camera wins the arbitration of every mixer up to its `Klipp`. */
-  private isActiveOnScreen(): boolean {
+  protected isActiveOnScreen(): boolean {
     let name = this._name;
     for (let mixer = this._parent; mixer;) {
       if (!mixer.isActive(name)) return false;

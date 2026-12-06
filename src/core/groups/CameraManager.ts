@@ -82,10 +82,15 @@ export abstract class CameraManager extends VirtualCameraBase {
     this.children[rootChanged]();
   }
 
+  /** Heads to the child `chooseCamera` names and runs the children. Returns `true` while one of them moves. */
+  protected runChildren(dt: number, _justActivated: boolean): boolean {
+    this.children[setActive](this.chooseCamera(dt));
+    return this.children[runCameras](dt);
+  }
+
   override update = (out: CameraState, dt: number, justActivated: boolean): boolean => {
     if (justActivated) this.children[startFresh]();
-    this.children[setActive](this.chooseCamera(dt));
-    const stillInFlight = this.children[runCameras](dt);
+    const stillInFlight = this.runChildren(dt, justActivated);
     this.writeShot(out, this.children[advance](dt));
     return stillInFlight || this.children.isBlending;
   };
