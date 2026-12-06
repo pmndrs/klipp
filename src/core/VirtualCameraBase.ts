@@ -18,6 +18,7 @@ import {
   setPriority,
   skip,
   startFresh,
+  started,
   subscribeFrameEnd,
 } from './internal';
 import type { Insets, Klipp } from './Klipp';
@@ -269,6 +270,10 @@ export class VirtualCameraBase<
   [startFresh](): void {
     this.justActivated = true;
     this.skippedTime = 0;
+  }
+
+  get [started](): boolean {
+    return !this.justActivated;
   }
 
   /** Start from `shot`, the output of the mixer this camera just became active in. A group ignores it. */

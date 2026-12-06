@@ -34,6 +34,10 @@ export const run = Symbol('run');
 export const skip = Symbol('skip');
 /** Start a camera, or every camera in a mixer, fresh on the next run, like a first activation. */
 export const startFresh = Symbol('startFresh');
+/** Whether a camera has run since it last started fresh, so its state holds a shot of its own. */
+export const started = Symbol('started');
+/** The cameras a mixer holds, taking part or not. */
+export const members = Symbol('members');
 /** Start a camera fresh from a shot, for `BlendHints.inheritPosition`. */
 export const inherit = Symbol('inherit');
 /** A mesh table's working data for the cast in progress. */

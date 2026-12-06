@@ -33,6 +33,7 @@ export { Recomposer, type RecomposerProps } from './extension/Recomposer';
 export { ShotQualityEvaluator, type ShotQualityEvaluatorProps } from './extension/ShotQualityEvaluator';
 export { SplineRoll, type SplineRollProps } from './extension/SplineRoll';
 
+export { ClearShot, type ClearShotProps } from './groups/ClearShot';
 export { MixingCamera, type MixingCameraProps } from './groups/MixingCamera';
 export { SequencerCamera, type SequencerCameraProps } from './groups/SequencerCamera';
 
