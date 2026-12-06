@@ -63,6 +63,13 @@ export class SequencerCamera extends CameraManager implements SequencerParams {
     this.restarted = true;
   }
 
+  // A hold still counting needs frames, but only on screen: activation starts the sequence over.
+  protected override runChildren(dt: number, justActivated: boolean): boolean {
+    return (
+      super.runChildren(dt, justActivated) || (sequencer.isPlaying(this.sequence, this) && this.isActiveOnScreen())
+    );
+  }
+
   protected chooseCamera(dt: number): string | null {
     const instruction = sequencer.update(this.sequence, this, dt, this.children.isBlending);
     if (!instruction) return null;

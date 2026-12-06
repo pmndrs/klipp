@@ -177,6 +177,29 @@ describe('SequencerCamera', () => {
     expect(klipp.shot.position[0]).toBe(1);
   });
 
+  it('asks for frames while it plays on screen, until it is finished', () => {
+    const { klipp, sequence } = setup();
+    klipp.add(sequence);
+    klipp.update(0);
+    expect(Array.from({ length: 5 }, () => klipp.update(0.5))).toEqual([true, true, true, true, false]);
+    expect(sequence.isFinished).toBe(true);
+  });
+
+  it('asks for no frames to play while another camera is on screen', () => {
+    const { klipp, sequence } = setup();
+    const other = fixedAt('other', 9);
+    other.priority = -10;
+    sequence.standbyUpdate = 'always';
+    klipp.add(other);
+    klipp.add(sequence);
+    klipp.update(0);
+
+    other.priority = 10;
+    klipp.update(0);
+    expect(klipp.update(0.1)).toBe(false);
+    expect(sequence.sequence.index).toBe(0);
+  });
+
   it('asks for a frame from goTo, next, previous and restart', () => {
     const { klipp, sequence } = setup();
     klipp.add(sequence);

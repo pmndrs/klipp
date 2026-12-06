@@ -8,6 +8,7 @@ import {
   attachTo,
   checkName,
   currentInsets,
+  members,
   owner,
   parent,
   prepare,
@@ -173,6 +174,10 @@ export class CameraMixer extends EventDispatcher<CameraTransitionEventMap> imple
 
   [startFresh](): void {
     for (const camera of this.cameras) camera[startFresh]();
+  }
+
+  get [members](): ReadonlySet<VirtualCameraBase> {
+    return this.cameras;
   }
 
   /** Returns `true` while one of the cameras moves. */

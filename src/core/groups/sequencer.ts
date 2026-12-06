@@ -92,6 +92,11 @@ export function isFinished(state: SequencerState, params: SequencerParams): bool
   return !params.loop && last >= 0 && state.index === last && state.held >= params.instructions[last].hold;
 }
 
+/** Whether the sequence moves on with time: started, not `paused` and not finished. */
+export function isPlaying(state: SequencerState, params: SequencerParams): boolean {
+  return state.index >= 0 && params.instructions.length > 0 && !params.paused && !isFinished(state, params);
+}
+
 /** The blend into `instruction`'s camera. */
 export const blendInto = (params: SequencerParams, instruction: SequencerInstruction): BlendDefinition =>
   instruction.blend ?? params.defaultBlend;

@@ -1,0 +1,79 @@
+---
+title: ClearShot
+description: Shows the camera with the best shot, like one with a clear view of its target.
+nav: 78
+---
+
+Shows the child camera with the best `shotQuality`, which each child rates with a [`ShotQualityEvaluator`](/extension/shot-quality-evaluator). A child has to stay the best for `activateAfter` before the group heads to it, and the shot stays on a child for at least `minDuration`.
+
+Every time the group becomes the active camera, it cuts to the best child.
+
+## Settings
+
+| Setting | Description | Default |
+| ------- | ----------- | ------- |
+| `activateAfter` | Seconds a child has to stay the best before the group heads to it. | `0` |
+| `minDuration` | Seconds the shot stays on a child before the group may head to another. | `0` |
+| `defaultBlend` | Blend between children that has no `customBlends` entry. See [Blending](/blending/introduction). | 2 s ease-in-out |
+| `customBlends` | Blends between particular children. | `[]` |
+
+## Usage
+
+<Tabs defaultValue="core" syncKey="integration">
+  <TabsList>
+    <TabsTrigger value="core">Core</TabsTrigger>
+    <TabsTrigger value="three">three.js</TabsTrigger>
+    <TabsTrigger value="r3f">React Three Fiber</TabsTrigger>
+  </TabsList>
+  <TabsContent value="core">
+
+```ts
+import { ClearShot, ShotQualityEvaluatorExtension, VirtualCamera } from '@pmndrs/klipp';
+
+const coverage = new ClearShot('coverage', { activateAfter: 0.2, minDuration: 1 });
+for (const name of ['left', 'right']) {
+  const camera = new VirtualCamera(name);
+  camera.addExtension(new ShotQualityEvaluatorExtension({ optimalDistance: 15 }));
+  coverage.children.add(camera);
+}
+klipp.add(coverage);
+```
+
+  </TabsContent>
+  <TabsContent value="three">
+
+```ts
+import { ClearShot, ShotQualityEvaluatorExtension } from '@pmndrs/klipp';
+import { VirtualCameraThree } from '@pmndrs/klipp/three';
+
+const coverage = new ClearShot('coverage', { activateAfter: 0.2, minDuration: 1 });
+for (const name of ['left', 'right']) {
+  const camera = new VirtualCameraThree(name);
+  camera.addExtension(new ShotQualityEvaluatorExtension({ optimalDistance: 15 }));
+  coverage.children.add(camera);
+}
+klipp.add(coverage);
+```
+
+  </TabsContent>
+  <TabsContent value="r3f">
+
+```tsx
+import { ClearShot, Extension, VirtualCamera } from '@pmndrs/klipp/react';
+
+<ClearShot name="coverage" activateAfter={0.2} minDuration={1}>
+  <VirtualCamera name="left">
+    ...
+    <Extension.ShotQualityEvaluator optimalDistance={15} />
+  </VirtualCamera>
+  <VirtualCamera name="right">
+    ...
+    <Extension.ShotQualityEvaluator optimalDistance={15} />
+  </VirtualCamera>
+</ClearShot>;
+```
+
+`ref` gives you the `ClearShot`.
+
+  </TabsContent>
+</Tabs>

@@ -42,6 +42,7 @@ import { Lens } from '../scenes/extension/Lens';
 import { Recomposer } from '../scenes/extension/Recomposer';
 import { ShotQualityEvaluator } from '../scenes/extension/ShotQualityEvaluator';
 import { SplineRoll } from '../scenes/extension/SplineRoll';
+import { ClearShot } from '../scenes/groups/ClearShot';
 import { MixingCamera } from '../scenes/groups/MixingCamera';
 import { MixingCameraSpeed } from '../scenes/groups/MixingCameraSpeed';
 import { SequencerCamera } from '../scenes/groups/SequencerCamera';
@@ -644,6 +645,15 @@ export const categories: ExampleCategory[] = [
         Scene: MixingCameraSpeed,
         description:
           'A chase camera that changes with speed: the faster the car, the more of the low, close `fast` shot with a wider `fov` is mixed in over the `calm` one. Above 25 m/s a third camera, `shake`, the same shot with noise, mixes in and takes over by top speed. The speed changes on its own, or turn off `autoSpeed` and set it.',
+        spectatorPosition: [0, 110, 95],
+        spectatorTarget: [0, 0, 0],
+      },
+      {
+        slug: 'clear-shot',
+        title: 'ClearShot',
+        Scene: ClearShot,
+        description:
+          'Eight trackside cameras in a `ClearShot`, each rating its shot with a `ShotQualityEvaluator`: highest with the car about 15 m away, and down to a fifth with a billboard between the car and the camera. The group heads to the camera with the best rating once it has stayed the best for `activateAfter`, and no sooner than `minDuration` after the last switch. Turn off the billboards, or set `blendTime` to blend instead of cutting.',
         spectatorPosition: [0, 110, 95],
         spectatorTarget: [0, 0, 0],
       },
