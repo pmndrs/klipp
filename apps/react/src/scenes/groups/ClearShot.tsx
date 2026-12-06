@@ -9,7 +9,7 @@ import { CanvasOverlay } from '../../scene/CanvasOverlay';
 import { SpectatorFrustum } from '../../scene/SpectatorFrustum';
 
 import { Car, Pylons, Road } from './RaceTrack';
-import { edgeAt, lapLength, placeOnTrack, roadHalfWidth, trackAt, yaw } from './track';
+import { edgeAt, lapLength, placeOnTrack, roadHalfWidth, yaw } from './track';
 
 const cameraCount = 8;
 /** How far from the middle of the road the cameras stand, on either side in turn. */
@@ -26,7 +26,6 @@ const cameras = Array.from({ length: cameraCount }, (_, i) => {
 const billboards = [1, 4, 6].map((i) => {
   const { distance, side } = cameras[i];
   const [x, , z] = edgeAt(distance, Math.sign(side) * (roadHalfWidth + 2.5));
-  trackAt(distance);
   return { position: [x, 1.5, z] as [number, number, number], rotation: yaw() };
 });
 

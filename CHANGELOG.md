@@ -25,7 +25,7 @@ All notable changes to `@pmndrs/klipp` are listed here. Versions follow [semver]
   `applyAfter: 'finalize'` run after the Noise. ([#188](https://github.com/pmndrs/klipp/pull/188))
 - [`ClearShot`](https://pmndrs.github.io/klipp/docs/groups/clear-shot) shows the child camera with the best
   `shotQuality`, like one with a clear view of its target. `activateAfter` and `minDuration` keep it from switching
-  back and forth.
+  back and forth. ([#196](https://github.com/pmndrs/klipp/pull/196))
 - [Obstacles](https://pmndrs.github.io/klipp/docs/advanced/obstacles): `klipp.obstacles`, or `<Klipp obstacles>`, is the
   collision world pieces cast against, through one `cast(from, to, radius)`.
   ([#186](https://github.com/pmndrs/klipp/pull/186))
@@ -54,8 +54,9 @@ All notable changes to `@pmndrs/klipp` are listed here. Versions follow [semver]
   ([#189](https://github.com/pmndrs/klipp/pull/189))
 - `RotationComposer` and `PositionComposer` track the target's speed only with `lookaheadTime`, about 15-25% less
   time without it. ([#189](https://github.com/pmndrs/klipp/pull/189))
-- `MeshObstacles` builds the tree of a geometry 2 to 2.5 times as fast and with less memory, so `prepare()` and the
-  first cast against a large mesh take less than half as long. ([#194](https://github.com/pmndrs/klipp/pull/194))
+- `MeshObstacles` builds the tree of a geometry 2 to 2.5 times as fast and with fewer temporary allocations, so
+  `prepare()` and the first cast against a large mesh take less than half as long.
+  ([#194](https://github.com/pmndrs/klipp/pull/194))
 
 ### 🐛 Bug Fixes
 
@@ -64,7 +65,7 @@ All notable changes to `@pmndrs/klipp` are listed here. Versions follow [semver]
 - In three.js, a target moved in a `klipp.registerUpdate` callback is followed in the same frame, not one frame late.
   ([#189](https://github.com/pmndrs/klipp/pull/189))
 - With on-demand rendering, a `SequencerCamera` asks for frames while it plays, so it moves on to its next step
-  also when nothing else in the scene moves.
+  also when nothing else in the scene moves. ([#196](https://github.com/pmndrs/klipp/pull/196))
 
 ## [0.19.0](https://github.com/pmndrs/klipp/releases/tag/v0.19.0) - 2026-11-25 - Full Control
 
