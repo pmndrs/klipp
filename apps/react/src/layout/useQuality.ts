@@ -1,4 +1,4 @@
-import { getGPUTier } from 'detect-gpu';
+import { getGPUTier } from '@pmndrs/detect-gpu';
 import { useCallback, useEffect, useState } from 'react';
 
 export type Quality = 'hd' | 'sd';

@@ -11,11 +11,11 @@
   },
   "dependencies": {
     "@leva-ui/plugin-bezier": "^0.10.0",
+    "@pmndrs/detect-gpu": "^6.0.33",
     "@pmndrs/klipp": "workspace:*",
     "@react-three/drei": "^10.7.9",
     "@react-three/fiber": "^9.8.2",
     "@react-three/postprocessing": "^3.2.2",
-    "detect-gpu": "^5.0.70",
     "leva": "^0.10.1",
     "postprocessing": "^6.39.6",
     "react": "19.3.1",
