@@ -185,6 +185,9 @@ importers:
       '@leva-ui/plugin-bezier':
         specifier: ^0.10.0
         version: 0.10.0(leva@0.10.1(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@pmndrs/detect-gpu':
+        specifier: ^6.0.33
+        version: 6.0.33
       '@pmndrs/klipp':
         specifier: workspace:*
         version: link:../..
@@ -197,9 +200,6 @@ importers:
       '@react-three/postprocessing':
         specifier: ^3.2.2
         version: 3.2.2(@react-three/fiber@9.8.2(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(three@0.187.0))(@types/three@0.187.0)(postprocessing@6.39.6(three@0.187.0))(react@19.3.1)(three@0.187.0)
-      detect-gpu:
-        specifier: ^5.0.70
-        version: 5.0.70
       leva:
         specifier: ^0.10.1
         version: 0.10.1(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -674,6 +674,9 @@ packages:
     engines: {node: ^20.19.0 || >=22.12.0}
     cpu: [x64]
     os: [win32]
+
+  '@pmndrs/detect-gpu@6.0.33':
+    resolution: {integrity: sha512-MOpnFsSTEM5hE8V9v5YNLcUIINRe317iPLAkjXsmDop781ziTkeO6xEY95LWEKry65FLZSRl2njH9H6usfL09A==}
 
   '@pmndrs/labs@0.14.0':
     resolution: {integrity: sha512-tEBXdYlmWSgkI+Mo4ZYfDtNHd+RZgg/VLMCuZBtHR6jJJqubuAEp1TWrQ5hqNzbguUQ9DarIMFl9qaKYCnumxw==}
@@ -2634,6 +2637,8 @@ snapshots:
 
   '@oxlint/binding-win32-x64-msvc@1.96.0':
     optional: true
+
+  '@pmndrs/detect-gpu@6.0.33': {}
 
   '@pmndrs/labs@0.14.0':
     dependencies:
