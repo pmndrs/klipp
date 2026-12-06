@@ -54,7 +54,7 @@
   "publishConfig": {
     "access": "public"
   },
-  "packageManager": "pnpm@12.3.4",
+  "packageManager": "pnpm@12.26.0",
   "scripts": {
     "clean": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\"",
     "prebuild": "pnpm run clean",
