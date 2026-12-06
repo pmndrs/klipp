@@ -23,6 +23,9 @@ All notable changes to `@pmndrs/klipp` are listed here. Versions follow [semver]
   shot: the camera's `shotQuality` is scaled by `0.2` while its target is hidden or out of view, and grows near
   `optimalDistance`. `Deoccluder` scales it by `0.8` while an obstacle stands in the way. Extensions with
   `applyAfter: 'finalize'` run after the Noise. ([#188](https://github.com/pmndrs/klipp/pull/188))
+- [`ClearShot`](https://pmndrs.github.io/klipp/docs/groups/clear-shot) shows the child camera with the best
+  `shotQuality`, like one with a clear view of its target. `activateAfter` and `minDuration` keep it from switching
+  back and forth.
 - [Obstacles](https://pmndrs.github.io/klipp/docs/advanced/obstacles): `klipp.obstacles`, or `<Klipp obstacles>`, is the
   collision world pieces cast against, through one `cast(from, to, radius)`.
   ([#186](https://github.com/pmndrs/klipp/pull/186))
@@ -60,6 +63,8 @@ All notable changes to `@pmndrs/klipp` are listed here. Versions follow [semver]
   quality are up to date. ([#188](https://github.com/pmndrs/klipp/pull/188))
 - In three.js, a target moved in a `klipp.registerUpdate` callback is followed in the same frame, not one frame late.
   ([#189](https://github.com/pmndrs/klipp/pull/189))
+- With on-demand rendering, a `SequencerCamera` asks for frames while it plays, so it moves on to its next step
+  also when nothing else in the scene moves.
 
 ## [0.19.0](https://github.com/pmndrs/klipp/releases/tag/v0.19.0) - 2026-11-25 - Full Control
 
