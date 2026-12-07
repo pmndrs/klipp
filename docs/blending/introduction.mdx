@@ -4,20 +4,18 @@ description: Control how Klipp moves from one camera to the next.
 nav: 70
 ---
 
-When a different camera wins, Klipp blends from the old shot to the new one. By default that takes 2 seconds with an ease-in-out curve. Set `defaultBlend` when creating Klipp, or change it later on `klipp.defaultBlend`.
+When a different camera wins, Klipp blends from the old shot to the new one, by default in 2 seconds with an ease-in-out curve. Set `defaultBlend` when creating Klipp, or later on `klipp.defaultBlend`.
 
 ## Curve or damping
 
-A blend is one of two kinds:
+A blend either follows a curve or eases in with damping:
 
 ```ts
 { curve: BlendCurves.easeInOut, time: 1 } // takes exactly `time` seconds
 { damping: 0.5, maxSpeed: 20 }           // eases in like a spring, see Damping
 ```
 
-Use a curve for scripted, predictable transitions. Use [damping](/getting-started/core-concepts#damping) for transitions that should feel physical, especially when the target camera is moving.
-
-Set `time: 0` for an instant cut.
+A curve suits scripted transitions, [damping](/getting-started/core-concepts#damping) ones that should feel physical, especially toward a moving camera. `time: 0` is an instant cut.
 
 ## Curves
 
@@ -39,13 +37,11 @@ Any `(t) => number` function works as a curve too:
 
 ## Custom blends
 
-`customBlends` gives specific camera pairs their own blend. `from` and `to` are camera `name`s; leave one out to match any camera.
-
-When several entries match, the most specific one wins: `from` and `to` together, then `to` only, then `from` only, then `defaultBlend`. Change them later on `klipp.customBlends`.
+`customBlends` gives specific camera pairs their own blend. `from` and `to` are camera `name`s, and leaving one out matches any camera. The most specific match wins: `from` and `to` together, then `to` alone, then `from` alone, then `defaultBlend`.
 
 ## Blend hints
 
-By default the camera moves in a straight line between the two shots. If both shots follow the same target from different sides, that line can pass right through it. Blend hints change the path:
+A blend moves the camera in a straight line, which can pass through a target that both shots follow from different sides. Blend hints change the path:
 
 | Hint | Effect |
 | ---- | ------ |
@@ -54,9 +50,7 @@ By default the camera moves in a straight line between the two shots. If both sh
 | `BlendHints.ignoreTarget` | Rotates directly between the two shots instead of keeping the target in view during the blend. |
 | `BlendHints.inheritPosition` | The camera starts from the shot on screen each time it becomes the active one. |
 
-A hint is a setting of the camera, and applies to every blend into or out of it. Combine hints with `|`.
-
-The arc goes around the point a camera's Body follows. When only one of the cameras has one, the blend arcs around it, and with none the camera moves straight. Unless both cameras look at the same point, the camera turns along the arc.
+A hint is a setting of the camera, for every blend into or out of it. Combine hints with `|`. The arc goes around the point a camera's Body follows. With only one camera that has such a point, like next to a `HardLockToTarget` camera standing on its target, the blend arcs around that one.
 
 ## Usage
 

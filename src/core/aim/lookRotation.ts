@@ -1,7 +1,7 @@
 import { quat, vec3, type Quat, type Vec3 } from 'math';
 
-const yAxis: Vec3 = [0, 1, 0];
-const forwardAxis: Vec3 = [0, 0, -1];
+import * as basis from '../basis';
+
 const scratchDirection: Vec3 = [0, 0, 0];
 const scratchCross: Vec3 = [0, 0, 0];
 const scratchUp: Vec3 = [0, 0, 0];
@@ -17,8 +17,8 @@ export function lookRotation(out: Quat, position: Vec3, target: Vec3, up: Vec3, 
   vec3.subtract(scratchDirection, target, position);
   let screenUp = up;
   if (isParallel(scratchDirection, up)) {
-    vec3.transformQuat(scratchUp, yAxis, previous);
-    if (isParallel(scratchDirection, scratchUp)) vec3.transformQuat(scratchUp, forwardAxis, previous);
+    vec3.transformQuat(scratchUp, basis.up, previous);
+    if (isParallel(scratchDirection, scratchUp)) vec3.transformQuat(scratchUp, basis.forward, previous);
     screenUp = scratchUp;
   }
   return quat.targetTo(out, position, target, screenUp);

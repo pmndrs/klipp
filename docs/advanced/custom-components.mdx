@@ -4,7 +4,7 @@ description: Write your own Body, Aim, Extension or Noise.
 nav: 91
 ---
 
-A piece is any object with an `update` function that runs every frame. Add your own to a camera and it runs alongside the built-in ones:
+A piece is any object with an `update` function that runs every frame:
 
 ```ts
 camera.body = { update };        // replaces any other Body
@@ -13,9 +13,7 @@ camera.addExtension({ update }); // stacks
 camera.addNoise({ update });     // stacks
 ```
 
-`addExtension` and `addNoise` return a function that removes the piece. For a Body or Aim, `setBody` and `setAim` do the same, and warn if the camera already has one.
-
-A class with an `update` field works just as well as an object.
+`addExtension` and `addNoise` return a function that removes the piece, and so do `setBody` and `setAim`, which also warn if the camera already has one. A class with an `update` field works too.
 
 ## The update function
 
@@ -23,28 +21,28 @@ A class with an `update` field works just as well as an object.
 (out: CameraState, dt: number, justActivated: boolean) => boolean | void
 ```
 
-- `out` is the camera's state. Change it in place. Each frame starts from the state the Body and Aim left the frame before, with the camera's own lens and `referenceUp`: what Extensions and Noise change doesn't carry over to the next frame.
+- `out` is the camera's state: change it in place. Each frame starts from where the Body and Aim left it the frame before, so what Extensions and Noise change doesn't carry over.
 - `dt` is the frame time in seconds.
-- `justActivated` is `true` on the camera's first frame, and again when it turns back on. Reset any smoothing here so the camera starts from the right place.
-- Return `true` while your piece is still moving, so [on-demand rendering](/advanced/on-demand-rendering) keeps going.
+- `justActivated` is `true` on the camera's first frame and when it turns back on. Reset any smoothing then.
+- Return `true` while the piece is still moving, so [on-demand rendering](/advanced/on-demand-rendering) keeps going.
 
 ## Optional members
 
 | Member | What it does |
 | ------ | ------------ |
-| `primeFrom` | Starts the piece from the camera's `initialState` on its first activation: `(position)` on a Body, `(rotation, referenceUp)` on an Aim, `(initialState)` on an Extension. |
-| `aspect` | Kept up to date with the width divided by the height of the part of the viewport the [insets](/api/klipp#insets) leave free, the whole viewport without them. |
-| `freeHeight` | Kept up to date with the share of the viewport's height the insets leave free, `1` without them. Multiply the view's height by it to frame in that part. |
-| `orthographic` | Kept up to date with whether the camera being driven is [orthographic](/api/klipp#orthographic-cameras). |
-| `cameraBody` | Kept up to date with the camera's Body, for a piece that follows what the Body does, like an Aim that reads where a spline dolly is. |
+| `primeFrom` | Starts the piece from the camera's `initialState`: `(position)` on a Body, `(rotation, referenceUp)` on an Aim, `(initialState)` on an Extension. |
+| `aspect` | Kept up to date with the aspect ratio of the part of the viewport the [insets](/api/klipp#insets) leave free. |
+| `freeHeight` | Kept up to date with the share of the viewport's height the insets leave free. Multiply the view's height by it to frame in that part. |
+| `orthographic` | Kept up to date with whether the camera is [orthographic](/api/klipp#orthographic-cameras). |
+| `cameraBody` | Kept up to date with the camera's Body, for a piece that follows what the Body does. |
 | `inputAxes` | Axes an [input controller](/input/input-controller) can drive, by name. |
-| `camera` | Set to the camera the piece is on, for a method that asks for a frame: `this.camera?.klipp?.requestFrame()`. |
-| `onActivated` | Called each time the camera becomes the active one among its siblings, also on a cut in a [SequencerCamera](/groups/sequencer-camera), before its next update. For a move that starts over with every shot. |
-| `applyAfter` | `'start'` runs an Extension before the Body, for the lens the Body and Aim frame with. `'body'` runs it right after the Body, before the Aim, for what depends on where the Body put the camera, like a limit on where it can go. In both, only set the lens or limit the position: an offset would carry over to the next frame. `'aim'`, the default, runs it after the Aim. `'finalize'` runs it last, after the Noise, for what judges the finished shot, like its `shotQuality`. |
+| `camera` | Set to the camera the piece is on, to ask for a frame: `this.camera?.klipp?.requestFrame()`. |
+| `onActivated` | Called each time the camera becomes the active one among its siblings, before its next update. For a move that starts over with every shot. |
+| `applyAfter` | When an Extension runs: `'start'` before the Body, to set the lens; `'body'` right after the Body, to limit where it put the camera; `'aim'`, the default, after the Aim; `'finalize'` last, after the Noise, to judge the finished shot. With `'start'` and `'body'`, only set the lens or limit the position: an offset would carry over to the next frame. |
 
 ## Example: drift toward the pointer
 
-An Extension that turns the shot slightly toward the pointer, on top of any Body and Aim. It's plain core code, so it works with every integration. `pointer` is `{ x, y }` from `-1` to `1`:
+An Extension that turns the shot slightly toward the pointer, on top of any Body and Aim, in every integration. `pointer` is `{ x, y }` from `-1` to `1`:
 
 ```ts title="pointerDrift.ts"
 import { quat, type Euler, type Quat } from 'math';
@@ -91,36 +89,36 @@ export function pointerDrift(pointer: { x: number; y: number }, strength = 0.1, 
 | `position` | `Vec3` | Camera position. |
 | `quaternion` | `Quat` | Camera rotation. |
 | `fov`, `near`, `far` | `number` | Lens settings. |
-| `orthographicSize` | `number` | Half the view's height in world units, used by an orthographic camera instead of `fov`. |
+| `orthographicSize` | `number` | Half the view's height in world units, for an orthographic camera. |
 | `viewOffset` | `[number, number]` | Shifts the view without moving the camera. `[0, 0]` is centered. |
 | `target`, `hasTarget` | `Vec3`, `boolean` | The point the Body follows, if any. Used by [blend hints](/blending/introduction#blend-hints). |
 | `lookAtTarget`, `hasLookAtTarget` | `Vec3`, `boolean` | The point the Aim looks at, if any. |
-| `referenceUp` | `Vec3` | Which way is up for the Body and Aim. Each frame starts from the camera's own, set in `initialState`, or the [`up`](/api/klipp#up) of its `Klipp`. |
-| `rotationDampingBypass` | `Quat` | How far a Body turned the camera this frame, for example around an orbit. Aims with damping follow this turn right away. Reset to identity every frame. |
-| `shotQuality` | `number` | How good the shot is. Each frame starts at `1`, and pieces that judge the shot scale it. Groups pass on the quality of their children. |
+| `referenceUp` | `Vec3` | Which way is up for the Body and Aim: the camera's own, set in `initialState`, or the [`up`](/api/klipp#up) of its `Klipp`. |
+| `rotationDampingBypass` | `Quat` | How far a Body turned the camera this frame, like around an orbit, reset every frame. Aims with damping follow this turn right away. |
+| `shotQuality` | `number` | How good the shot is. Starts at `1` each frame, and pieces that judge the shot scale it. |
 
-Vectors are plain arrays (`[x, y, z]`, quaternions `[x, y, z, w]`) from [`math`](https://github.com/pmndrs/math), which Klipp depends on. Use its `vec3` and `quat` functions to work with them, or copy to three.js with `vector.fromArray(out.position)`.
+Vectors are plain arrays from [`math`](https://github.com/pmndrs/math). Work with them through its `vec3` and `quat`, or copy them to three.js with `vector.fromArray(out.position)`.
 
 ## Helpers
 
-These let your pieces behave like the built-in ones. From `@pmndrs/klipp`:
+These make your pieces behave like the built-in ones. From `@pmndrs/klipp`:
 
 | Helper | What it does |
 | ------ | ------------ |
-| `Damper` | Smooths a number with a `damping` value. Call `reset()` to snap on the next update. |
-| `damping.damp`, `damping.dampVector3`, `damping.dampQuaternion` | The same as functions over state you keep yourself (`damping.createState()`, ...). |
-| `BlendDriver` | Blends between camera states you look up by name, for a piece that switches between shots: `new BlendDriver((name) => states[name])`, then `setTarget(name, { curve, time })` to start a blend and `tick(dt)` for the result. |
-| `blend.setTarget`, `blend.tick` | The same as functions over state you keep yourself (`blend.create()`). |
+| `Damper` | Smooths a number with a `damping` value. `reset()` snaps on the next update. |
+| `damping.damp`, `damping.dampVector3`, `damping.dampQuaternion` | The same as functions, over state from `damping.createState()`. |
+| `BlendDriver` | Blends between camera states you look up by name: `new BlendDriver((name) => states[name])`, then `setTarget(name, { curve, time })` to start a blend and `tick(dt)` for the result. |
+| `blend.setTarget`, `blend.tick` | The same as functions, over state from `blend.create()`. |
 | `predictor.addPosition`, `predictor.predictDelta` | Track a target's velocity and predict how far it moves in the next `time` seconds, over state from `predictor.create()`. |
 
 From `@pmndrs/klipp/three`:
 
 | Helper | What it does |
 | ------ | ------------ |
-| `Vector3Damper`, `QuaternionDamper` | `Damper` for a three.js `Vector3` or `Quaternion`. |
-| `Predictor` | The `predictor` functions for a three.js `Vector3`: `addPosition(position, dt, smoothing)` every frame, then `predictDelta(out, time)`. |
-| `readTargetPose(out, target, withRotation)` | Reads the world position, and optionally rotation, of any [target](/getting-started/core-concepts#targets) into a `TargetPose`. Returns `false` if there isn't one. |
-| `resolveTargetPosition(out, target)`, `resolveTargetRotation(out, target)` | The same into a three.js `Vector3` or `Quaternion`. |
+| `Vector3Damper`, `QuaternionDamper` | `Damper` for a `Vector3` or a `Quaternion`. |
+| `Predictor` | The `predictor` functions for a `Vector3`: `addPosition(position, dt, smoothing)` every frame, then `predictDelta(out, time)`. |
+| `readTargetPose(out, target, withRotation)` | Reads the world position, and optionally rotation, of any [target](/getting-started/core-concepts#targets) into a `TargetPose`. Returns `false` without one. |
+| `resolveTargetPosition(out, target)`, `resolveTargetRotation(out, target)` | The same into a `Vector3` or a `Quaternion`. |
 | `resolveVector3(out, value)` | Turns `[x, y, z]`, a number or a `Vector3` into a `Vector3`. |
 
 ## Usage

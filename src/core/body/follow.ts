@@ -1,5 +1,6 @@
 import { vec3, type Quat, type Vec3 } from 'math';
 
+import * as basis from '../basis';
 import type { CameraState } from '../cameraState';
 import { withDefaults } from '../params';
 import type { TargetPose } from '../targetPose';
@@ -47,7 +48,6 @@ export const createState = (): FollowState => ({
 export const needsTargetRotation = (state: FollowState, params: FollowParams): boolean =>
   tracker.needsTargetRotation(state.tracker, params.bindingMode);
 
-const frameUp: Vec3 = [0, 1, 0];
 const noOffset: Vec3 = [0, 0, 0];
 const scratchRotation: Quat = [0, 0, 0, 1];
 const scratchRotatedOffset: Vec3 = [0, 0, 0];
@@ -70,7 +70,7 @@ export function update(
   target: TargetPose | null,
   dt: number,
   justActivated: boolean,
-  up: Vec3 = frameUp,
+  up: Vec3 = basis.up,
 ): void {
   if (justActivated && !state.primed) tracker.reset(state.tracker);
   if (!target) return;
@@ -83,7 +83,7 @@ export function update(
   tracker.trackTarget(out.target, scratchRotation, state.tracker, params, target, params.offset, noOffset, dt);
   vec3.add(out.position, out.target, vec3.transformQuat(scratchRotatedOffset, params.offset, scratchRotation));
   out.hasTarget = true;
-  vec3.transformQuat(out.referenceUp, frameUp, scratchRotation);
+  vec3.transformQuat(out.referenceUp, basis.up, scratchRotation);
 }
 
 /** Start the next activation from `position` instead of snapping to the target. */

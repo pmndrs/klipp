@@ -1,8 +1,8 @@
 import { degreesToRadians, quat, vec3, type Quat, type Vec3 } from 'math';
 
+import * as basis from '../basis';
 import type { CameraState } from '../cameraState';
 
-const forwardAxis: Vec3 = [0, 0, -1];
 const scratchInverse: Quat = [0, 0, 0, 1];
 const scratchDirection: Vec3 = [0, 0, 0];
 const scratchAxis: Vec3 = [0, 0, 0];
@@ -35,8 +35,8 @@ export function placeAtDistance(out: Vec3, distance: number): Vec3 {
 export function rotateToDirection(out: Quat, lookAt: Quat, direction: Vec3): Quat {
   vec3.normalize(scratchDirection, direction);
   // Not quat.rotationTo: it snaps angles under ~0.08° to identity. `direction` must not point backward.
-  vec3.cross(scratchAxis, scratchDirection, forwardAxis);
-  const w = vec3.dot(scratchDirection, forwardAxis) + 1;
+  vec3.cross(scratchAxis, scratchDirection, basis.forward);
+  const w = vec3.dot(scratchDirection, basis.forward) + 1;
   quat.normalize(scratchDelta, quat.set(scratchDelta, scratchAxis[0], scratchAxis[1], scratchAxis[2], w));
   return quat.multiply(out, lookAt, scratchDelta);
 }

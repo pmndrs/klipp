@@ -1,27 +1,25 @@
 ---
 title: Deoccluder
 description: Moves the camera in front of obstacles between it and its target.
-nav: 43
+nav: 44
 ---
 
-When an obstacle stands between the camera and its target, `Deoccluder` moves the camera along the line to the target until it is in front of the obstacle, and back once the way is clear. The target stays where it was on screen.
-
-It keeps the Aim's target in view, or the Body's without one, and runs after the Aim. It casts against [`klipp.obstacles`](/advanced/obstacles), or against its own `obstacles`.
+When an obstacle stands between the camera and its target, `Deoccluder` moves the camera toward the target until it's in front of the obstacle, and back once the way is clear. It keeps the Aim's target in view, or the Body's without one, and casts against [`klipp.obstacles`](/advanced/obstacles) or its own `obstacles`.
 
 ## Settings
 
 | Setting | Description | Default |
 | ------- | ----------- | ------- |
-| `obstacles` | Obstacles of its own, in place of `klipp.obstacles`. See [Obstacles](/advanced/obstacles). | |
+| `obstacles` | Obstacles of its own, instead of `klipp.obstacles`. | |
 | `cameraRadius` | Distance the camera keeps from obstacles, in world units. | `0.4` |
-| `minimumDistanceFromTarget` | Obstacles nearer the target than this don't count, and the camera never comes nearer. | `0.3` |
+| `minimumDistanceFromTarget` | Obstacles nearer the target don't count, and the camera never comes nearer. | `0.3` |
 | `distanceLimit` | How far past `minimumDistanceFromTarget` to look for obstacles. `0` looks all the way to the camera. | `0` |
-| `minimumOcclusionTime` | Seconds an obstacle has to stand in the way before the camera moves for it. | `0` |
-| `smoothingTime` | Seconds the camera stays at least as near as obstacles last moved it, so obstacles in a row don't bounce it. | `0` |
+| `minimumOcclusionTime` | Seconds an obstacle has to stand in the way before the camera moves. | `0` |
+| `smoothingTime` | Seconds the camera stays as near as obstacles last moved it, so a row of obstacles doesn't bounce it. | `0` |
 | `dampingWhenOccluded` | Seconds to move in front of an obstacle. See [Damping](/getting-started/core-concepts#damping). | `0.2` |
 | `damping` | Seconds to move back once the way is clear. | `0.4` |
 
-`state.occluded` tells whether an obstacle stands in the way, and `state.displacement` how far the camera moved toward the target. While an obstacle stands in the way, the shot's `shotQuality` is scaled by `0.8`.
+`state.occluded` tells whether an obstacle stands in the way. While it does, the shot's `shotQuality` is scaled by `0.8`.
 
 ## Usage
 

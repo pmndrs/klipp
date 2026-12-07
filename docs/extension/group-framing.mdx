@@ -1,31 +1,25 @@
 ---
 title: GroupFraming
 description: Moves the camera closer or farther to keep several targets in view.
-nav: 45
+nav: 46
 ---
 
-Keeps every member on screen. It places the camera in line with the group's center, along the camera's current view direction, at the distance where every member fits.
-
-With an [orthographic camera](/api/klipp#orthographic-cameras), distance doesn't change what's in view, so it fits the group by `orthographicSize` instead, by default never below the size set with [`Lens`](/extension/lens).
-
-It doesn't rotate the camera, so pair it with an Aim that already looks at the group. `klipp.setSize` keeps the viewport size in sync.
+Keeps every member on screen by moving the camera closer or farther along its view, in line with the group's center. It doesn't rotate the camera, so pair it with an Aim that looks at the group. With an [orthographic camera](/api/klipp#orthographic-cameras), it fits the group by `orthographicSize` instead.
 
 ## Settings
 
 | Setting | Description | Default |
 | ------- | ----------- | ------- |
-| `members` | The targets to keep in view. See below. | |
-| `positionMode` | How the group's center, which the camera lines up with, is computed: `'groupCenter'` (center of the bounds) or `'groupAverage'` (weighted average of positions). | `'groupCenter'` |
+| `members` | The targets to keep in view. See [Members](#members). | |
+| `positionMode` | The group's center: `'groupCenter'`, the center of its bounds, or `'groupAverage'`, the weighted average of positions. | `'groupCenter'` |
 | `padding` | Extra space around the members, in world units. | `0` |
-| `fitMode` | `'ceiling'` never moves the camera closer than the Body placed it, or for an orthographic camera never goes below the size from the lens. `'rigid'` always fits the group exactly. | `'ceiling'` |
-| `framingMode` | Which screen dimensions to fit: `'horizontal'`, `'vertical'` or `'horizontalAndVertical'`. | `'horizontalAndVertical'` |
-| `minDistance` | Closest the camera may get to the group, for a perspective camera. | `0` |
-| `maxDistance` | Farthest `GroupFraming` will move the camera away from the group, for a perspective camera. | `Infinity` |
-| `minOrthographicSize` | Smallest `orthographicSize` it fits the group with, for an orthographic camera. | `0` |
-| `maxOrthographicSize` | Largest `orthographicSize` it fits the group with, for an orthographic camera. | `Infinity` |
+| `fitMode` | `'ceiling'` never moves the camera closer than the Body put it, or below the lens's size. `'rigid'` always fits the group exactly. | `'ceiling'` |
+| `framingMode` | What to fit: `'horizontal'`, `'vertical'` or `'horizontalAndVertical'`. | `'horizontalAndVertical'` |
+| `minDistance`, `maxDistance` | How close to the group and how far from it the camera may get, for a perspective camera. | `0`, `Infinity` |
+| `minOrthographicSize`, `maxOrthographicSize` | The smallest and largest `orthographicSize`, for an orthographic camera. | `0`, `Infinity` |
 | `damping` | Seconds to catch up with the right distance or size. See [Damping](/getting-started/core-concepts#damping). | `0` |
 | `maxSpeed` | Maximum catch-up speed, in units per second. | `Infinity` |
-| `screenPosition` | Shifts the view without moving the camera, for example to leave room for UI. `[0, 0]` is centered. | `[0, 0]` |
+| `screenPosition` | Shifts the view without moving the camera, like to leave room for UI. `[0, 0]` is centered. | `[0, 0]` |
 | `debug` | React only. Draws the padding on screen. See [Debugging](/debugging/introduction). | `false` |
 
 ## Members
@@ -33,11 +27,11 @@ It doesn't rotate the camera, so pair it with an Aim that already looks at the g
 | Field | Description | Default |
 | ----- | ----------- | ------- |
 | `target` | three.js and React. The member. See [Targets](/getting-started/core-concepts#targets). | |
-| `position`, `extent` | Core only. The member's position and size, which you keep up to date. | |
-| `weight` | Influence on the center in `'groupAverage'` mode. | `1` |
-| `radius` | three.js and React. The member's radius, so its edge stays in view instead of its center. | `0` |
-| `size` | three.js and React. The member's box size, used instead of `radius`. | measured for meshes |
-| `resolved` | Core only. Set to `false` to skip the member, for example while it isn't loaded yet. | `true` |
+| `position`, `extent` | Core only. The member's position and size, kept up to date by you. | |
+| `weight` | Its weight in `'groupAverage'`. | `1` |
+| `radius` | three.js and React. The member's radius, so its edge stays in view. | `0` |
+| `size` | three.js and React. The member's box size, instead of `radius`. | measured for meshes |
+| `resolved` | Core only. `false` skips the member, like while it isn't loaded yet. | `true` |
 
 ## Usage
 

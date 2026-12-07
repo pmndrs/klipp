@@ -15,12 +15,21 @@ export const refObstacles = (
   update: () => ref.current?.update?.(),
 });
 
-/** A piece's own `obstacles`, or the ones a ref points to, updated every frame like `klipp.obstacles`. */
-export function useObstacles(obstacles: Obstacles | RefLike<Obstacles | null> | null): Obstacles | null {
+/**
+ * A piece's own `obstacles`, or the ones a ref points to, updated every frame like `klipp.obstacles`. An empty ref
+ * casts against `klipp.obstacles` with `fallback`, and against nothing without it.
+ */
+export function useObstacles(
+  obstacles: Obstacles | RefLike<Obstacles | null> | null,
+  fallback = true,
+): Obstacles | null {
   const klipp = useKlipp();
   const resolved = useMemo(
-    () => (obstacles && 'current' in obstacles ? refObstacles(obstacles, () => klipp.obstacles) : obstacles),
-    [klipp, obstacles],
+    () =>
+      obstacles && 'current' in obstacles
+        ? refObstacles(obstacles, fallback ? () => klipp.obstacles : undefined)
+        : obstacles,
+    [klipp, obstacles, fallback],
   );
   useEffect(() => {
     if (!resolved?.update) return;

@@ -14,6 +14,12 @@ export const createState = (value = 0): DamperState => ({
   hasUpdated: false,
 });
 
+/** Whether `time` moves at once, with no damping. */
+export const isInstant = (time: DampingConstant): boolean => typeof time === 'number' && time <= 0;
+
+/** Gap below which `damp` snaps to its target. */
+export const EPSILON = 1e-4;
+
 /** Reset the state so the next call snaps to the target. */
 export function reset(state: DamperState): void {
   state.velocity = 0;
@@ -34,7 +40,7 @@ export function damp(
   damping: DampingConstant,
   dt: number,
   maxSpeed = Infinity,
-  epsilon = 1e-4,
+  epsilon = EPSILON,
 ): DamperState {
   if (!state.hasUpdated) {
     state.hasUpdated = true;
@@ -112,7 +118,7 @@ export function dampVector3(
   dt: number,
   maxSpeed = Infinity,
 ): Vec3 {
-  if (typeof damping === 'number' && damping <= 0) return vec3.copy(out, target);
+  if (isInstant(damping)) return vec3.copy(out, target);
 
   state.x.value = out[0];
   state.y.value = out[1];
@@ -137,7 +143,7 @@ export function dampQuaternion(
   dt: number,
   maxSpeed = Infinity,
 ): Quat {
-  if (typeof damping === 'number' && damping <= 0) return vec4.copy(out, target);
+  if (isInstant(damping)) return vec4.copy(out, target);
 
   quat.conjugate(scratchOutInverse, out);
   quat.multiply(scratchDelta, target, scratchOutInverse);

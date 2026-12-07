@@ -129,7 +129,7 @@ export function setValue(axis: InputAxisData, value: number): void {
 export function easeTo(axis: InputAxisData, value: number, time: DampingConstant): void {
   const goal = axis.wrap && axis.range ? axis.value + shortestWrappedDelta(axis.value, value, axis.range) : value;
   axis.idleTime = 0;
-  if (typeof time === 'number' && time <= 0) {
+  if (damping.isInstant(time)) {
     setValue(axis, goal);
     return;
   }

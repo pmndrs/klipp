@@ -12,8 +12,8 @@ Keeps the camera at `offset` from the target. By default the offset turns with t
 | ------- | ----------- | ------- |
 | `target` | What to follow. See [Targets](/getting-started/core-concepts#targets). | |
 | `offset` | Where the camera sits relative to the target. | `[0, 0, 10]` |
-| `damping` | Seconds to catch up with the target's position. `0` is instant. See [Damping](/getting-started/core-concepts#damping). | `0` |
-| `rotationDamping` | Seconds to turn with the target, for every `bindingMode` but `worldSpace`. `0` is instant. | `0` |
+| `damping` | Seconds to catch up with the target's position. See [Damping](/getting-started/core-concepts#damping). | `0` |
+| `rotationDamping` | Seconds to turn with the target. | `0` |
 | `maxSpeed` | Maximum catch-up speed, in units per second. | `Infinity` |
 | `bindingMode` | How the offset turns with the target. See below. | `'lockToTarget'` |
 
@@ -22,14 +22,12 @@ Keeps the camera at `offset` from the target. By default the offset turns with t
 | Mode | The offset turns with the target's |
 | ---- | ---------------------------------- |
 | `lockToTarget` | full rotation, including roll. |
-| `lockToTargetNoRoll` | yaw and pitch, but never rolls. |
+| `lockToTargetNoRoll` | yaw and pitch, never roll. |
 | `lockToTargetWithWorldUp` | yaw only. Good for flying or jumping targets. |
-| `lockToTargetOnAssign` | rotation at the moment `target` is set, the camera goes live or this mode is chosen, then stays fixed. |
-| `worldSpace` | nothing. The offset is always in world space. |
+| `lockToTargetOnAssign` | rotation when `target` is set or the camera goes live, then stays fixed. |
+| `worldSpace` | nothing: the offset is in world space. |
 
-A target without rotation, like a fixed point, always uses world space. In world space, `y` of the offset points along the scene's [`up`](/api/klipp#up).
-
-The binding mode also tells Aims like [`HardLookAt`](/aim/hard-look-at) which way is up, so with `lockToTarget` the camera rolls along with the target, and with `lockToTargetWithWorldUp` it never does.
+A target without rotation, like a fixed point, always uses world space. The mode also tells Aims like [`HardLookAt`](/aim/hard-look-at) which way is up: with `lockToTarget` the camera rolls with the target, with `lockToTargetWithWorldUp` it never does.
 
 ## Usage
 

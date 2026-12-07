@@ -14,15 +14,13 @@ Every camera transition is reported as an event.
 | `blendFinished` | `{ incoming }` | A blend ends and `incoming` is fully on screen. |
 | `cut` | `{ incoming, outgoing }` | A switch happens instantly, without a blend. |
 
-`incoming` and `outgoing` are camera names. `outgoing` is `null` for the very first camera.
-
-A cut happens for the first camera ever shown, and for any blend with `time: 0`. A `time: 0` switch fires `blendCreated` too, but never `blendFinished`.
+`incoming` and `outgoing` are camera names, and `outgoing` is `null` for the first camera. The first camera ever shown, and a switch with a blend `time` of `0`, are a `cut`. A `time: 0` switch fires `blendCreated` too, but never `blendFinished`.
 
 [`KlippControls`](/controls/klipp-controls#events) also tells when the viewer controls it and when it moves.
 
 ## Filtering per camera
 
-Klipp hears every transition. A camera hears only the ones it is part of:
+Klipp hears every transition, a camera only the ones it is part of:
 
 | Event | Passed on when this camera is |
 | ----- | ----------------------------- |

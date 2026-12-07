@@ -1,5 +1,6 @@
 import { clamp, vec3, type Vec3 } from 'math';
 
+import * as basis from '../basis';
 import * as targetExtent from '../targetExtent';
 import type { CameraState } from '../cameraState';
 import { withDefaults } from '../params';
@@ -106,9 +107,6 @@ const scratchUp: Vec3 = [0, 0, 0];
 const scratchRelative: Vec3 = [0, 0, 0];
 const scratchDesired: Vec3 = [0, 0, 0];
 const scratchExtents: [number, number] = [0, 0];
-const forwardAxis: Vec3 = [0, 0, -1];
-const rightAxis: Vec3 = [1, 0, 0];
-const upAxis: Vec3 = [0, 1, 0];
 
 /**
  * Positions `out` using depth and screen-space composition around the target and its `extent`. A `null` target or a
@@ -153,9 +151,9 @@ export function update(
   out.hasTarget = true;
 
   const position = out.position;
-  vec3.transformQuat(scratchForward, forwardAxis, out.quaternion);
-  vec3.transformQuat(scratchRight, rightAxis, out.quaternion);
-  vec3.transformQuat(scratchUp, upAxis, out.quaternion);
+  vec3.transformQuat(scratchForward, basis.forward, out.quaternion);
+  vec3.transformQuat(scratchRight, basis.right, out.quaternion);
+  vec3.transformQuat(scratchUp, basis.up, out.quaternion);
 
   vec3.subtract(scratchRelative, target, position);
   const currentDepth = vec3.dot(scratchRelative, scratchForward);

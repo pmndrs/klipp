@@ -4,16 +4,14 @@ description: Keeps the camera inside a box or a sphere.
 nav: 42
 ---
 
-Keeps the camera inside a box or a sphere, like a room it must not leave. Inside, nothing changes. When the Body puts the camera outside, it moves to the closest point on the edge. With `slowingDistance`, it eases into the edge instead: within that distance of it, the camera moves less the farther the Body pushes it, so it slides up to the wall without a bump.
-
-It runs right after the Body, before the Aim, so the Aim looks from where the camera ends up.
+Keeps the camera inside a box or a sphere, like a room it must not leave. When the Body puts the camera outside, it moves to the closest point on the edge, and with `slowingDistance` it slows down near the edge instead of bumping into it.
 
 ## Settings
 
 | Setting | Description | Default |
 | ------- | ----------- | ------- |
-| `bounds` | The box, `[minX, minY, minZ, maxX, maxY, maxZ]`, or the sphere, `{ center, radius }`. In three.js and React also a `Box3` or a `Sphere`, read every frame. `null` or an empty box or sphere confines nothing. | |
-| `slowingDistance` | Width of the zone inside the edge where the camera slows down, in world units. `0` stops it at the edge. | `0` |
+| `bounds` | The box, `[minX, minY, minZ, maxX, maxY, maxZ]`, or the sphere, `{ center, radius }`. In three.js and React also a `Box3` or a `Sphere`, read every frame. | |
+| `slowingDistance` | Width of the zone inside the edge where the camera slows down, in world units. | `0` |
 
 ## Usage
 

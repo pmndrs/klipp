@@ -8,16 +8,16 @@ nav: 1
 npm install @pmndrs/klipp
 ```
 
-The core and each integration have their own entry point. Each one only needs the libraries it adapts to, all of them optional peer dependencies:
+Each entry point needs only the libraries it adapts to:
 
 | Entry point | What's in it | Install as well |
 | ----------- | ------------ | --------------- |
-| `@pmndrs/klipp` | The core: `Klipp`, `VirtualCamera`, every piece as a class, and the data and functions underneath. | nothing |
-| `@pmndrs/klipp/three` | The core classes for three.js, ending in `Three`: they read `Object3D` targets and drive a `PerspectiveCamera` or an `OrthographicCamera`. | `three` |
-| `@pmndrs/klipp/react` | React Three Fiber components, built on the three.js classes. | `three`, `react`, `@react-three/fiber` |
-| `@pmndrs/klipp/dom` | Mouse, touch and wheel input, and debug overlays. | nothing, runs in a browser |
+| `@pmndrs/klipp` | The core: `Klipp`, `VirtualCamera`, every piece, and the data and functions underneath. | nothing |
+| `@pmndrs/klipp/three` | The core classes for three.js, named with `Three` at the end. | `three` |
+| `@pmndrs/klipp/react` | React Three Fiber components. | `three`, `react`, `@react-three/fiber` |
+| `@pmndrs/klipp/dom` | Mouse, touch and wheel input, and debug overlays. | nothing |
 
-Vectors in the core are plain arrays from [`math`](https://github.com/pmndrs/math): `[x, y, z]` and `[x, y, z, w]`. Add it to your dependencies to use its `vec3` and `quat` functions. Constants like `BlendCurves` always come from the core.
+Vectors in the core are plain arrays, `[x, y, z]` and `[x, y, z, w]`. For vector math, add [`math`](https://github.com/pmndrs/math) and use its `vec3` and `quat`. Constants like `BlendCurves` always come from the core.
 
 ## Usage
 

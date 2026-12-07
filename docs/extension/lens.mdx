@@ -1,12 +1,10 @@
 ---
 title: Lens
 description: Changes fov, orthographic size, near and far, with damping, and zooms from input.
-nav: 46
+nav: 47
 ---
 
-Sets the camera's `fov`, `orthographicSize`, `near` and `far`. Leave one out to keep the current value. Each one can be damped separately, for effects like a speed zoom. The `zoom` axis magnifies the view from input, for example with the mouse wheel.
-
-Set lens values through `Lens`, not on the real camera directly. Klipp writes the lens every time the shot changes, so direct changes get overwritten, for example by the next blend.
+Sets the camera's `fov`, `orthographicSize`, `near` and `far`, each with its own damping, for effects like a speed zoom. Leave one out to keep the current value. Set the lens through `Lens`, not on the real camera: Klipp writes the lens whenever the shot changes, so direct changes get overwritten.
 
 ## Settings
 
@@ -14,27 +12,20 @@ Set lens values through `Lens`, not on the real camera directly. Klipp writes th
 | ------- | ----------- | ------- |
 | `fov` | Field of view, in degrees. | |
 | `orthographicSize` | Half the view's height in world units, for an [orthographic camera](/api/klipp#orthographic-cameras). | |
-| `near` | Near clipping plane. | |
-| `far` | Far clipping plane. | |
-| `fovDamping` | Seconds to reach a new `fov`. See [Damping](/getting-started/core-concepts#damping). | `0` |
-| `orthographicSizeDamping` | Seconds to reach a new `orthographicSize`. | `0` |
-| `nearDamping` | Seconds to reach a new `near`. | `0` |
-| `farDamping` | Seconds to reach a new `far`. | `0` |
-| `fovMaxSpeed` | Maximum `fov` change, in degrees per second. | `Infinity` |
-| `orthographicSizeMaxSpeed` | Maximum `orthographicSize` change, in units per second. | `Infinity` |
-| `nearMaxSpeed` | Maximum `near` change, in units per second. | `Infinity` |
-| `farMaxSpeed` | Maximum `far` change, in units per second. | `Infinity` |
-| `zoom` | Settings of the `zoom` axis, like `range`, `damping` or `recentering`. Later on, change them on `lens.zoom`. | see [Zoom](#zoom) |
+| `near`, `far` | Clipping planes. | |
+| `fovDamping`, `orthographicSizeDamping`, `nearDamping`, `farDamping` | Seconds to reach a new value. See [Damping](/getting-started/core-concepts#damping). | `0` |
+| `fovMaxSpeed`, `orthographicSizeMaxSpeed`, `nearMaxSpeed`, `farMaxSpeed` | Maximum change per second, in degrees for `fov` and units for the rest. | `Infinity` |
+| `zoom` | Settings of the `zoom` axis, like `range`, `damping` or `recentering`. Later, change them on `lens.zoom`. | see [Zoom](#zoom) |
 
 ## Zoom
 
-`zoom` is an [`InputAxis`](/input/input-axis) holding the natural log of the magnification: `0` keeps the lens, `ln 2` (about `0.69`) shows the view twice as close. A pinch drives it one to one. It narrows `fov` and shrinks `orthographicSize`, also when `Lens` doesn't set them.
-
-Set it as the [`zoomAxis`](/input/input-controller#mapping-a-source) of the drag that turns the camera, `lens.zoom` or `'zoom'` in React, and the camera turns slower while zoomed in.
+`zoom` is an [`InputAxis`](/input/input-axis) that magnifies the view from input, like the mouse wheel. It holds the natural log of the magnification: `0` keeps the lens, `ln 2` (about `0.69`) shows the view twice as close.
 
 | Axis | Range | Center | Wraps |
 | ---- | ----- | ------ | ----- |
 | `zoom` | `[0, ln 10]`, from `1×` to `10×` | `0` | no |
+
+Set it as the [`zoomAxis`](/input/input-controller#mapping-a-source) of the drag that turns the camera, `lens.zoom` or `'zoom'` in React, and the camera turns slower while zoomed in.
 
 ## Usage
 

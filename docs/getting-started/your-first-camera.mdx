@@ -27,7 +27,7 @@ const klipp = new Klipp();
 klipp.setSize(canvas.clientWidth, canvas.clientHeight);
 ```
 
-`setSize` takes the size in CSS pixels. It matters for pieces that frame by screen position, like the composers, and for panning [`KlippControls`](/controls/klipp-controls). Call it again whenever the viewport resizes.
+`setSize` takes the viewport size in CSS pixels, for pieces that frame by screen position. Call it again whenever the viewport resizes.
 
 <Step>Add a moving target</Step>
 
@@ -135,7 +135,7 @@ const klipp = new KlippThree(camera);
 klipp.setSize(innerWidth, innerHeight);
 ```
 
-`setSize` takes the size in CSS pixels. It matters for pieces that frame by screen position, like the composers, and for panning [`KlippControls`](/controls/klipp-controls). Call it again whenever the viewport resizes.
+`setSize` takes the viewport size in CSS pixels, for pieces that frame by screen position. Call it again whenever the viewport resizes.
 
 <Step>Add a moving box</Step>
 

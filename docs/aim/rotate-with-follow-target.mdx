@@ -4,14 +4,14 @@ description: Copies the target's rotation.
 nav: 33
 ---
 
-Gives the camera the same rotation as the target, as if it were glued to it. It doesn't look at the target, it only copies how the target is turned.
+Copies the target's rotation, as if the camera were glued to it, for first person or a mounted camera. It doesn't look at the target.
 
 ## Settings
 
 | Setting | Description | Default |
 | ------- | ----------- | ------- |
-| `target` | Whose rotation to copy. Must have one; a fixed point doesn't. See [Targets](/getting-started/core-concepts#targets). | |
-| `damping` | Seconds to catch up with the target's rotation. `0` is instant. See [Damping](/getting-started/core-concepts#damping). | `0` |
+| `target` | Whose rotation to copy. A fixed point has none. See [Targets](/getting-started/core-concepts#targets). | |
+| `damping` | Seconds to catch up with the target's rotation. See [Damping](/getting-started/core-concepts#damping). | `0` |
 | `maxSpeed` | Maximum turn speed, in degrees per second. | `Infinity` |
 
 ## Usage

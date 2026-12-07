@@ -1,14 +1,10 @@
 ---
 title: FollowZoom
 description: Keeps a target the same size on screen by changing the field of view.
-nav: 44
+nav: 45
 ---
 
-Changes the field of view so the shot stays `width` wide at the target's distance. As the target moves closer or farther, it keeps its size on screen. Move the camera toward the target at the same time for a dolly zoom: the target stays put while the background stretches.
-
-It runs right after the Body, before the Aim, so the Aim, like `RotationComposer`, frames with its field of view. Its `target` is usually the one the Aim looks at.
-
-With an [orthographic camera](/api/klipp#orthographic-cameras), distance doesn't change how big the target looks, so it sets `orthographicSize` to show `width` across instead, and `fovRange` doesn't apply.
+Changes the field of view so the shot stays `width` wide at the target's distance, and the target keeps its size on screen. Move the camera toward the target at the same time for a dolly zoom. Its `target` is usually the one the Aim looks at. With an [orthographic camera](/api/klipp#orthographic-cameras), it sets `orthographicSize` instead.
 
 ## Settings
 
@@ -16,8 +12,8 @@ With an [orthographic camera](/api/klipp#orthographic-cameras), distance doesn't
 | ------- | ----------- | ------- |
 | `target` | What to keep the same size. See [Targets](/getting-started/core-concepts#targets). | |
 | `width` | How wide the shot is at the target's distance, in world units. | `2` |
-| `damping` | Seconds to settle on a new field of view or orthographic size. See [Damping](/getting-started/core-concepts#damping). | `1` |
-| `fovRange` | Lowest and highest field of view it sets, `[min, max]` in degrees, within `[1, 179]`. | `[3, 60]` |
+| `damping` | Seconds to settle on a new field of view or size. See [Damping](/getting-started/core-concepts#damping). | `1` |
+| `fovRange` | Lowest and highest field of view, `[min, max]` in degrees. | `[3, 60]` |
 
 ## Usage
 

@@ -1,5 +1,6 @@
-import { degreesToRadians, quat, type Quat, type Vec3 } from 'math';
+import { degreesToRadians, quat, type Quat } from 'math';
 
+import * as basis from '../basis';
 import type { CameraState } from '../cameraState';
 import { withDefaults } from '../params';
 
@@ -21,8 +22,6 @@ export const createParams = (settings?: Partial<RecomposerParams>): RecomposerPa
 const MIN_ZOOM_SCALE = 0.01;
 const MAX_FOV = 179;
 
-const rightAxis: Vec3 = [1, 0, 0];
-const forwardAxis: Vec3 = [0, 0, -1];
 const scratchRotation: Quat = [0, 0, 0, 1];
 
 /** Turns, rolls and zooms `out` by `params`. */
@@ -30,13 +29,13 @@ export function update(out: CameraState, params: RecomposerParams): void {
   const { tilt, pan, dutch } = params;
   const rotation = out.quaternion;
   if (tilt !== 0) {
-    quat.multiply(rotation, rotation, quat.setAxisAngle(scratchRotation, rightAxis, -degreesToRadians(tilt)));
+    quat.multiply(rotation, rotation, quat.setAxisAngle(scratchRotation, basis.right, -degreesToRadians(tilt)));
   }
   if (pan !== 0) {
     quat.multiply(rotation, quat.setAxisAngle(scratchRotation, out.referenceUp, -degreesToRadians(pan)), rotation);
   }
   if (dutch !== 0) {
-    quat.multiply(rotation, rotation, quat.setAxisAngle(scratchRotation, forwardAxis, degreesToRadians(dutch)));
+    quat.multiply(rotation, rotation, quat.setAxisAngle(scratchRotation, basis.forward, degreesToRadians(dutch)));
   }
   const zoomScale = Math.max(MIN_ZOOM_SCALE, params.zoomScale);
   out.fov = Math.min(out.fov * zoomScale, MAX_FOV);

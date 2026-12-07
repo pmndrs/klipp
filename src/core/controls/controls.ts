@@ -1,6 +1,7 @@
 import { degreesToRadians, quat, vec3, type Quat, type Vec3 } from 'math';
 import { box3, type Box3 } from 'math/shapes';
 
+import * as basis from '../basis';
 import type { CameraState } from '../cameraState';
 import { withDefaults } from '../params';
 
@@ -223,8 +224,6 @@ export const fitBoxDistance = (halfExtents: Vec3, rotation: Quat, fov: number, a
 export const fitBoxSize = (halfExtents: Vec3, rotation: Quat, aspect: number): number =>
   fitPointsSize(boxCorners(halfExtents), 8, origin, rotation, aspect);
 
-const xAxis: Vec3 = [1, 0, 0];
-const yAxis: Vec3 = [0, 1, 0];
 const scratchUp: Vec3 = [0, 0, 0];
 
 /**
@@ -232,11 +231,10 @@ const scratchUp: Vec3 = [0, 0, 0];
  * point under the cursor stays under it.
  */
 export function panDelta(out: Vec3, rotation: Quat, dx: number, dy: number, worldPerPixel: number): Vec3 {
-  vec3.scale(out, vec3.transformQuat(out, xAxis, rotation), -dx * worldPerPixel);
-  return vec3.scaleAndAdd(out, out, vec3.transformQuat(scratchUp, yAxis, rotation), dy * worldPerPixel);
+  vec3.scale(out, vec3.transformQuat(out, basis.right, rotation), -dx * worldPerPixel);
+  return vec3.scaleAndAdd(out, out, vec3.transformQuat(scratchUp, basis.up, rotation), dy * worldPerPixel);
 }
 
-const viewForward: Vec3 = [0, 0, -1];
 const scratchInverse: Quat = [0, 0, 0, 1];
 const scratchLocalView: Quat = [0, 0, 0, 1];
 const scratchRight: Vec3 = [0, 0, 0];
@@ -249,8 +247,8 @@ const minFacing = Math.sin(degreesToRadians(10));
 /** `frame` turned about its up so its x lies along the right of `view`. */
 export function viewFrame(out: Quat, frame: Quat, view: Quat): Quat {
   quat.multiply(scratchLocalView, quat.conjugate(scratchInverse, frame), view);
-  const right = vec3.transformQuat(scratchRight, xAxis, scratchLocalView);
-  quat.setAxisAngle(scratchYaw, yAxis, Math.atan2(-right[2], right[0]));
+  const right = vec3.transformQuat(scratchRight, basis.right, scratchLocalView);
+  quat.setAxisAngle(scratchYaw, basis.up, Math.atan2(-right[2], right[0]));
   return quat.multiply(out, frame, scratchYaw);
 }
 
@@ -261,9 +259,9 @@ export function constrainPan(out: Vec3, delta: Vec3, lock: PanLock, frame: Quat,
   if (free === 0) return vec3.zero(out);
   const local = vec3.transformQuat(out, delta, quat.conjugate(scratchInverse, frame));
   const localView = quat.multiply(scratchLocalView, scratchInverse, view);
-  const right = vec3.transformQuat(scratchRight, xAxis, localView);
-  const upward = vec3.transformQuat(scratchUpward, yAxis, localView);
-  const forward = vec3.transformQuat(scratchForward, viewForward, localView);
+  const right = vec3.transformQuat(scratchRight, basis.right, localView);
+  const upward = vec3.transformQuat(scratchUpward, basis.up, localView);
+  const forward = vec3.transformQuat(scratchForward, basis.forward, localView);
   const sideways = vec3.dot(local, right);
   const vertical = vec3.dot(local, upward);
   // Seen edge-on, a sideways drag fades out and a drag up or down moves along the line of sight.
@@ -353,7 +351,7 @@ export const createPanTransition = (): PanTransition => ({
 export function startPan(transition: PanTransition, pan: Vec3, goal: Vec3, time: DampingConstant): void {
   vec3.copy(transition.goal, goal);
   transition.damping = time;
-  if (typeof time === 'number' && time <= 0) {
+  if (damping.isInstant(time)) {
     transition.active = false;
     vec3.copy(pan, goal);
     return;

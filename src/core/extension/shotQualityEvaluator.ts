@@ -58,21 +58,21 @@ export const createState = (): ShotQualityEvaluatorState => ({ occluded: false, 
 /** Share of the shot quality left when the camera doesn't see its target. */
 const UNSEEN_SHOT_QUALITY = 0.2;
 
-const direction: Vec3 = [0, 0, 0];
-const from: Vec3 = [0, 0, 0];
-const local: Vec3 = [0, 0, 0];
+const scratchDirection: Vec3 = [0, 0, 0];
+const scratchFrom: Vec3 = [0, 0, 0];
+const scratchLocal: Vec3 = [0, 0, 0];
 
 /** Where `value` lies from `start` to `end`, from `0` to `1`. */
 const share = (start: number, end: number, value: number): number =>
   end > start ? clamp((value - start) / (end - start), 0, 1) : value >= end ? 1 : 0;
 
 function inView(out: CameraState, point: Vec3, params: ShotQualityEvaluatorParams): boolean {
-  cameraSpace.fromWorld(local, out.position, out.quaternion, point);
-  const depth = -local[2];
+  cameraSpace.fromWorld(scratchLocal, out.position, out.quaternion, point);
+  const depth = -scratchLocal[2];
   const halfHeight = cameraSpace.halfHeightAt(out, params.orthographic, depth) * params.freeHeight;
   if (!(depth > 0 && halfHeight > 0)) return false;
-  const x = local[0] / (halfHeight * params.aspect) + out.viewOffset[0];
-  const y = local[1] / halfHeight + out.viewOffset[1];
+  const x = scratchLocal[0] / (halfHeight * params.aspect) + out.viewOffset[0];
+  const y = scratchLocal[1] / halfHeight + out.viewOffset[1];
   return Math.abs(x) <= 1 && Math.abs(y) <= 1;
 }
 
@@ -90,12 +90,12 @@ export function update(
   state.offScreen = false;
   const point = lineOfSight.target(out);
   if (!point) return;
-  const distance = vec3.length(vec3.subtract(direction, out.position, point));
+  const distance = vec3.length(vec3.subtract(scratchDirection, out.position, point));
   state.offScreen = !inView(out, point, params);
   const nearest = Math.max(params.minimumDistanceFromTarget, 0);
   if (!state.offScreen && obstacles && distance > nearest) {
-    vec3.scaleAndAdd(from, point, direction, nearest / distance);
-    state.occluded = lineOfSight.cast(obstacles, from, out.position, Math.max(params.cameraRadius, 0)) < 1;
+    vec3.scaleAndAdd(scratchFrom, point, scratchDirection, nearest / distance);
+    state.occluded = lineOfSight.cast(obstacles, scratchFrom, out.position, Math.max(params.cameraRadius, 0)) < 1;
   }
   if (state.occluded || state.offScreen) out.shotQuality *= UNSEEN_SHOT_QUALITY;
 

@@ -1,6 +1,7 @@
 import { clamp, quat, radiansToDegrees, vec3, type Quat, type Vec3 } from 'math';
 import { box3, type Box3, type Sphere } from 'math/shapes';
 
+import * as basis from '../basis';
 import * as cameraState from '../cameraState';
 import * as targetPose from '../targetPose';
 import type { CameraMixer } from '../CameraMixer';
@@ -64,7 +65,6 @@ const scratchInverse: Quat = [0, 0, 0, 1];
 const scratchGoal: Vec3 = [0, 0, 0];
 const scratchLook: Vec3 = [0, 0, 0];
 const scratchDirection: Vec3 = [0, 0, 0];
-const viewForward: Vec3 = [0, 0, -1];
 const noPan: Vec3 = [0, 0, 0];
 const noPoints: number[] = [];
 const noOptions: ControlsFitOptions = {};
@@ -554,7 +554,7 @@ export class KlippControls<T = TargetPose | null, B = ConfinerBounds | null>
       this.shiftCenter(scratchPan, pivot, bounds);
     }
     if (dollyForward !== 0) {
-      vec3.scale(scratchPan, vec3.transformQuat(scratchPan, viewForward, this.shown.quaternion), dollyForward);
+      vec3.scale(scratchPan, vec3.transformQuat(scratchPan, basis.forward, this.shown.quaternion), dollyForward);
       this.shiftCenter(controls.constrainDolly(scratchPan, scratchPan, this.panLock, lockFrame), pivot, bounds);
     }
     if (bounds) {

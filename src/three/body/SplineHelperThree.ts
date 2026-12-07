@@ -16,7 +16,7 @@ import type { Spline } from '../../core/spline';
 
 const samplesPerSegment = 24;
 
-const point: Vec3 = [0, 0, 0];
+const scratchPoint: Vec3 = [0, 0, 0];
 
 const pointsMaterial = (color: ColorRepresentation, size: number) =>
   new PointsMaterial({ color, size, sizeAttenuation: false, toneMapped: false });
@@ -42,7 +42,7 @@ export class SplineHelperThree extends Group {
     this.visible = path !== null;
     if (!path) return;
     if (path !== this.drawn) this.draw(path);
-    this.markerPosition.set(spline.pointAt(point, path, body.state.distance));
+    this.markerPosition.set(spline.pointAt(scratchPoint, path, body.state.distance));
     this.marker.geometry.getAttribute('position').needsUpdate = true;
   }
 
@@ -57,7 +57,9 @@ export class SplineHelperThree extends Group {
     this.drawn = path;
     const samples = Math.max(1, path.segmentCount * samplesPerSegment);
     const curve = new Float32Array((samples + 1) * 3);
-    for (let i = 0; i <= samples; i++) curve.set(spline.pointAt(point, path, (path.length * i) / samples), i * 3);
+    for (let i = 0; i <= samples; i++) {
+      curve.set(spline.pointAt(scratchPoint, path, (path.length * i) / samples), i * 3);
+    }
     this.redraw(this.curve, curve);
 
     const knots = new Float32Array(path.knots.length * 3);

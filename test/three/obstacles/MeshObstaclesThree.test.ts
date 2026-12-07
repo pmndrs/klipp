@@ -38,6 +38,12 @@ describe('MeshObstaclesThree', () => {
     expect(obstacles.cast([0, 0, 10], [0, 0, 0], 0.5)).toBeCloseTo(0.44, 9);
   });
 
+  it('gets a sphere that starts on a face nowhere, whichever way it goes', () => {
+    const obstacles = new MeshObstaclesThree([wall()]);
+    expect(obstacles.cast([0, 0, 4.7], [0, 0, 0], 0.5)).toBe(0);
+    expect(obstacles.cast([0, 0, 4.7], [0, 0, 10], 0.5)).toBe(0);
+  });
+
   it('touches an edge beside the line, within the radius', () => {
     const pole = box([0.1, 10, 0.1], [0.5, 0, 5]);
     const obstacles = new MeshObstaclesThree([pole]);
@@ -137,6 +143,17 @@ describe('MeshObstaclesThree', () => {
     mesh.geometry.translate(0, 0, 2);
     obstacles.update();
     expect(obstacles.cast([0, 0, 0], [0, 0, 10], 0)).toBeCloseTo(0.69, 6);
+  });
+
+  it('follows vertices moved in place, past where the geometry was', () => {
+    const mesh = wall();
+    const obstacles = new MeshObstaclesThree([mesh]);
+    expect(obstacles.cast([20, 0, 0], [20, 0, 10], 0)).toBe(1);
+    const position = mesh.geometry.attributes.position;
+    for (let i = 0; i < position.count; i++) position.setX(i, position.getX(i) + 20);
+    position.needsUpdate = true;
+    obstacles.update();
+    expect(obstacles.cast([20, 0, 0], [20, 0, 10], 0)).toBeCloseTo(0.49, 9);
   });
 
   it('prepares the caster for every mesh the next cast could reach', () => {

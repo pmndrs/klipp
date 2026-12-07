@@ -4,28 +4,24 @@ description: Moves the camera along a path.
 nav: 25
 ---
 
-Moves the camera along a path, like a camera on a dolly track or a crane. Set where it is with `position`, or let it move by itself: at a [fixed speed](#automaticdolly), from one point to another in a set time, or level with a target. Good for shots with their own movement, fly-throughs, tours driven by scrolling or by slide, and cameras riding a rail next to something.
-
-The path is a smooth curve through its knots, the same one three.js draws with a `CatmullRomCurve3`. Pair the Body with an Aim: [`SplineDollyLookAtTargets`](/aim/spline-dolly-look-at-targets) looks along the path or at points placed along it, [`HardLookAt`](/aim/hard-look-at) keeps a subject in the middle. [`SplineRoll`](/extension/spline-roll) banks the path like a roller coaster.
+Moves the camera along a path, like a dolly track or a crane. Set where it is with `position`, or let it move by itself with [`automaticDolly`](#automaticdolly). Pair it with an Aim: [`SplineDollyLookAtTargets`](/aim/spline-dolly-look-at-targets) looks along the path or at points along it, [`HardLookAt`](/aim/hard-look-at) keeps a subject in the middle.
 
 ## Settings
 
 | Setting | Description | Default |
 | ------- | ----------- | ------- |
 | `spline` | The path. See [The path](#the-path). | |
-| `closed` | three.js and React only. Whether a path given as points loops back to the first one. | `false` |
-| `tension` | three.js and React only. How sharply a path given as a curve or points turns at each knot. See [The path](#the-path). | `0` |
+| `closed` | three.js and React only. Whether a path given as points loops. | `false` |
+| `tension` | three.js and React only. How sharply the path turns at its knots. See [The path](#the-path). | `0` |
 | `position` | Where on the path the camera is, in `positionUnits`. | `0` |
 | `positionUnits` | `'normalized'`, `'distance'` or `'knot'`. See [Position](#position). | `'normalized'` |
 | `splineOffset` | Offset from the path: `x` to the side, `y` up, `z` along it. | `[0, 0, 0]` |
-| `damping` | Seconds to travel to a new position along the path. `0` is instant. See [Damping](/getting-started/core-concepts#damping). | `0` |
-| `automaticDolly` | Moves the camera by itself. See [automaticDolly](#automaticdolly). | `null` |
+| `damping` | Seconds to travel to a new position. See [Damping](/getting-started/core-concepts#damping). | `0` |
+| `automaticDolly` | Moves the camera by itself. See [below](#automaticdolly). | `null` |
 | `target` | What `nearestPointToTarget` keeps level with. See [Targets](/getting-started/core-concepts#targets). | |
 | `debug` | React only. Draws the path. See [Debugging](/debugging/introduction#paths). | `false` |
 
 ## Position
-
-`positionUnits` sets what `position` counts:
 
 | Units | `position` is | End of the path |
 | ----- | ------------- | --------------- |
@@ -33,35 +29,29 @@ The path is a smooth curve through its knots, the same one three.js draws with a
 | `'distance'` | Distance from the start, in world units. | Its length |
 | `'knot'` | The knot the camera is at: `2` is the third knot, `2.5` halfway to the fourth. | Number of knots, or one less on an open path |
 
-On an open path, positions past the ends stop at them. On a closed one they go round: `1.25` in `'normalized'` is the same spot as `0.25`. The camera travels the way `position` changes, so from `0.9` it goes forward through the start to `1.1`, and back through the middle to `0.1`.
+Positions past the ends of an open path stop at them. On a closed path they go round, and the camera travels the way `position` changes: from `0.9`, it reaches `1.1` forward through the start, and `0.1` back through the middle.
 
-`body.state.distance` is the distance along the path the camera is at after damping, and `body.state.position` the position it heads to, in `positionUnits`.
+`remaining()` tells how far the camera still has to go, in `positionUnits`, for example to wait for it before the next shot. The first frame after the camera turns on goes straight to `position`, or, on its first activation, eases from the point of the path nearest the `position` in its [`initialState`](/api/virtual-camera#initialstate).
 
 ## automaticDolly
 
 | Method | Moves the camera |
 | ------ | ---------------- |
-| `{ method: 'fixedSpeed', speed }` | By `speed` positions per second, starting from `position` each time its camera becomes the active one. It stops at the end of an open path and goes round a closed one. |
-| `{ method: 'duration', from, to, duration, curve, loop }` | From `from` to `to` in `duration` seconds, along a [blend curve](/blending/introduction), linear by default. It starts over each time its camera becomes the active one, also on a cut in a [`SequencerCamera`](/groups/sequencer-camera), so each shot plays from its start. `loop` is `'once'`, `'loop'` or `'pingPong'`. |
-| `{ method: 'nearestPointToTarget', positionOffset, searchResolution, searchIteration }` | To the point of the path nearest the `target`, `positionOffset` positions further on. `searchResolution` is how many points it tries on each stretch between knots, `4` by default, and `searchIteration` how many times it then looks closer, `2` by default. |
+| `{ method: 'fixedSpeed', speed }` | From `position` at `speed` positions per second, starting over each time the camera becomes the active one. It stops at the end of an open path. |
+| `{ method: 'duration', from, to, duration, curve, loop }` | From `from` to `to` in `duration` seconds, along a [blend curve](/blending/introduction), linear by default, starting over each time the camera becomes the active one. `loop` is `'once'`, `'loop'` or `'pingPong'`. |
+| `{ method: 'nearestPointToTarget', positionOffset, searchResolution, searchIteration }` | To the point nearest the `target`, `positionOffset` further on. `searchResolution` and `searchIteration`, `4` and `2` by default, set how finely it searches. |
 
-`position` stays as you set it while the camera moves by itself. With `null`, the camera goes back to `position`.
-
-## Damping
-
-`damping` eases the camera along the path. The first frame after the camera turns on goes straight to its position. With a `position` in the camera's [`initialState`](/api/virtual-camera#initialstate), the first activation starts from the point of the path nearest to it instead.
-
-`remaining()` tells how far the eased camera still has to go, in `positionUnits`, and is `0` once it arrives. Use it to wait for the camera, for example before switching to the next shot. In core, `splineDolly.remaining(state, params)` does the same.
+While the camera moves by itself, `position` stays as you set it. With `null`, the camera goes back to it.
 
 ## The path
 
-The path is built once from its knots. To change it, build a new one.
+The path is a smooth curve through its knots, like three.js's `CatmullRomCurve3`, built once. To change it, build a new one. `tension` sets how sharply it turns at the knots, one value for all or one per knot: `0` rounds through a knot, `1` makes a sharp corner.
 
-`tension` sets how sharply the path turns at its knots: one value for all of them, or an array with one per knot. At `0` the curve rounds through a knot, toward `1` the turn tightens, and at `1` it becomes a sharp corner. Knots missing from the array keep `0`.
+- On the core, `spline.create(knots, { closed, tension })` builds it.
+- In three.js, `SplineDollyBodyThree` takes a `CatmullRomCurve3`, points or a built path. `createSpline(curve)` builds one to set on `body.spline` later.
+- In React, `spline` takes a curve, points or a built path. It's built again when `spline`, `closed` or `tension` changes, not when its points move.
 
-- In core, `spline.create(knots, { closed, tension })` builds it, and `spline.pointAt`, `spline.tangentAt`, `spline.nearest` and the unit conversions read it.
-- In three.js, `SplineDollyBodyThree` takes the path as a `CatmullRomCurve3`, as points, or as a built path. `createSpline(curve)` builds one to set on `body.spline` later.
-- In React, `spline` takes a curve, points or a built path. The path is built again when the `spline`, `closed` or `tension` prop changes, not when its points move.
+[`SplineRoll`](/extension/spline-roll) banks the path like a roller coaster.
 
 ## Usage
 

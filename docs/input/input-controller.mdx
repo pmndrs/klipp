@@ -4,24 +4,26 @@ description: Maps mouse, touch, wheel and pinch input onto a piece's axes.
 nav: 61
 ---
 
-Maps mouse buttons, finger counts, the wheel and pinches onto axes. On the core and in three.js it's an `InputControllerDom` from `@pmndrs/klipp/dom` that takes the axes themselves. In React, `<InputController>` finds them by name in the piece it's placed in. Placed directly in a `<VirtualCamera>`, it finds them in any of the camera's pieces.
+Maps mouse buttons, finger counts, the wheel and pinches onto axes. On the core and in three.js, it's an `InputControllerDom` from `@pmndrs/klipp/dom` that takes the axes themselves. In React, `<InputController>` finds them by name in the piece it's placed in, or in any piece of the `<VirtualCamera>` it's placed in.
 
 ## Settings
 
 | Setting | Description | Default |
 | ------- | ----------- | ------- |
 | `mouseButtons` | What each mouse button drives: `{ left, right, middle }`. | |
-| `modifiers` | What the mouse buttons drive instead while a key is held: `{ ctrl, meta, shift, alt }`, each `{ left, right, middle }`. See [Modifier keys](#modifier-keys). | |
+| `modifiers` | What the buttons drive while a key is held: `{ ctrl, meta, shift, alt }`, each `{ left, right, middle }`. See [Modifier keys](#modifier-keys). | |
 | `touches` | What each finger count drives: `{ one, two, three }`. | |
-| `wheel` | What the mouse wheel drives. Scrolling up is positive, like spreading a pinch. | |
-| `pinch` | What a pinch drives, with two fingers or on a trackpad, as the change in `ln(scale)`. Spreading is positive. | |
+| `wheel` | What the mouse wheel drives. Scrolling up is positive. | |
+| `pinch` | What a pinch drives, with two fingers or on a trackpad. Spreading is positive. | |
 | `enabled` | Turns input on or off. | `true` |
-| `suppressContextMenu` | Disable the right-click menu on the canvas. On `inputSystem` on the core and in three.js. | `false` |
-| `interactiveArea` | Only take drags, scrolls and pinches that start inside part of the canvas: `{ x, y, width, height }` from `0` to `1`, measured from the top-left corner. On `inputSystem` on the core and in three.js. | whole canvas |
-| `lockTouchAxis` | For two-finger gestures, pick either pinch or rotate instead of both. On `inputSystem` on the core and in three.js. | `false` |
-| `pointerLock` | Lock the pointer while connected, and again on a click after the browser refused or Escape released it. On `inputSystem` on the core and in three.js. | `false` |
-| `blendThreshold` | Take input only while this camera has at least this share of the shot, see [On screen](/api/events#on-screen). | `1` |
-| `target` | React only. Something else with axes to control, or a ref to it (for example a `PanTiltAimThree`), instead of the piece it's placed in. | parent piece, or the camera |
+| `suppressContextMenu` | Disable the right-click menu on the canvas. | `false` |
+| `interactiveArea` | Only take input that starts inside part of the canvas: `{ x, y, width, height }` from `0` to `1`, from the top-left corner. | whole canvas |
+| `lockTouchAxis` | For two-finger gestures, pick either pinch or rotate instead of both. | `false` |
+| `pointerLock` | Lock the pointer while connected. See [Pointer lock](#pointer-lock). | `false` |
+| `blendThreshold` | Take input only while the camera has at least this share of the shot. See [On screen](/api/events#on-screen). | `1` |
+| `target` | React only. Something else with axes to control, or a ref to it, like a `PanTiltAimThree`. | parent piece, or the camera |
+
+On the core and in three.js, `suppressContextMenu`, `interactiveArea`, `lockTouchAxis` and `pointerLock` are set on the controller's `inputSystem`.
 
 ## Mapping a source
 
@@ -36,11 +38,11 @@ List only the sources you use. Each button and finger count takes the same confi
 }
 ```
 
-Leave `x` or `y` out to ignore that direction: `axes: { x: 'pan' }` turns only horizontal drags into input.
+Leave `x` or `y` out to ignore that direction, like `axes: { x: 'pan' }` for horizontal drags only.
 
 ## Modifier keys
 
-A key held as a button goes down maps that button for the whole drag. A button the key leaves out drives what it always does, and `null` turns it off. With several keys held, the first of `ctrl`, `meta`, `shift` and `alt` that maps the button wins. `meta` is ⌘ on a Mac.
+A key held when a button goes down changes what the button drives for the whole drag. Buttons the key leaves out keep their usual mapping, and `null` turns one off. With several keys held, the first of `ctrl`, `meta`, `shift` and `alt` that maps the button wins. `meta` is ⌘ on a Mac.
 
 ```ts
 modifiers: { shift: { left: { axes: { x: 'panX', y: 'panY' } } } }
@@ -58,9 +60,7 @@ modifiers: { shift: { left: { axes: { x: 'panX', y: 'panY' } } } }
 }
 ```
 
-A pinch needs no `gain`. The wheel moves in pixels, so it needs its own.
-
-The page keeps scrolling over the canvas until `wheel` is mapped, and a trackpad pinch keeps zooming the page until `pinch` is mapped.
+A pinch needs no `gain`, but the wheel moves in pixels and needs one. Until `wheel` and `pinch` are mapped, the page keeps scrolling and zooming over the canvas.
 
 ## Pointer lock
 
@@ -68,7 +68,7 @@ For mouse look without holding a button, set `pointerLock`, or request the lock 
 
 ## Raw input
 
-`input` holds this frame's raw deltas, for example `wheelDeltaY`, `pinchDelta` or `leftDx`, if you want to handle something yourself.
+`input` holds this frame's raw deltas, like `wheelDeltaY`, `pinchDelta` or `leftDx`, to handle something yourself.
 
 ## Usage
 

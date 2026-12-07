@@ -6,15 +6,11 @@ nav: 2
 
 ## Virtual cameras
 
-A virtual camera is a shot you might want to show. You can have as many as you like. Klipp decides which one is on screen:
-
-- the **active** camera with the highest `priority` wins,
-- an inactive camera is out of the running completely,
-- when the winner changes, Klipp [blends](/blending/introduction) from the old shot to the new one.
+A virtual camera is one shot you might want to show. Klipp puts the active camera with the highest `priority` on screen, and when that changes, it [blends](/blending/introduction) to the new one.
 
 ## Building a shot
 
-Each camera is made of up to four kinds of pieces, which run in this order every frame:
+Each camera is built from up to four kinds of pieces, which run in this order every frame:
 
 | Piece | What it does | How many | Examples |
 | ----- | ------------ | -------- | -------- |
@@ -23,34 +19,26 @@ Each camera is made of up to four kinds of pieces, which run in this order every
 | [Extension](/extension/introduction) | Adjusts the shot | any | `GroupFraming`, `Lens` |
 | [Noise](/noise/introduction) | Adds shake on top | any | `BasicMultiChannelPerlin`, `ImpulseListener` |
 
-A few Extensions run earlier, because the Body or Aim works with what they set: `Lens` runs first, and `FollowZoom` and `Confiner` right after the Body. `ShotQualityEvaluator` runs last, after Noise, to judge the finished shot. See [Extensions](/extension/introduction).
-
-Body and Aim are independent, so a camera can follow one object while looking at another. Every piece is optional: a camera without an Aim keeps its starting rotation.
+Body and Aim are independent, so a camera can follow one object while looking at another. Every piece is optional: a camera without an Aim keeps its starting rotation. A few Extensions run at a different point of the frame, see [Extensions](/extension/introduction).
 
 ## One piece in every integration
 
-Every piece is a core class. Integrations adapt it to their world: in three.js, `FollowBodyThree` is `FollowBody` reading `Object3D` targets, and the React `<Body.Follow>` creates one for you. Settings have the same names everywhere.
+Every piece is a core class. In three.js, `FollowBodyThree` is `FollowBody` reading `Object3D` targets, and in React `<Body.Follow>` creates one for you. Settings have the same names everywhere.
 
 ## Targets
 
-Pieces follow and look at targets:
+- **Core:** a target is a `TargetPose` you keep up to date: `position`, and `rotation` with `hasRotation`. Pieces that frame by size, like the composers, also read its `extent`.
+- **three.js and React Three Fiber:** a target is an `Object3D`, a ref to one, or a fixed point, a `Vector3` or `[x, y, z]`.
 
-- **Core:** the core doesn't know about your scene. A target is a `TargetPose` you keep up to date from wherever your data lives: `position`, and `rotation` with `hasRotation`. Pieces that frame by size, like the composers, also read its `extent`.
-- **three.js and React Three Fiber:** a target is an `Object3D`, a ref to one, or a fixed point: a `Vector3` or `[x, y, z]`. Objects are tracked live, including their rotation.
-
-A target of `null`, or a ref that is still empty, is ignored until it resolves.
+A target that is `null`, or a ref that is still empty, is ignored until it's set.
 
 ## Damping
 
-Most pieces take a `damping` setting that makes them ease toward their goal instead of snapping to it. It's a time in seconds: `0` is instant, `0.5` feels smooth, `2` feels heavy.
-
-Pass `{ into, from }` to ease differently while the gap is growing (`into`) and while it's closing again (`from`).
-
-Next to `damping` you'll usually find `maxSpeed`, which caps how fast the camera may move while catching up.
+Most pieces take a `damping` time in seconds, to ease toward their goal instead of snapping to it: `0` is instant, `0.5` feels smooth, `2` feels heavy. `{ into, from }` sets one time while the gap grows and another while it closes. `maxSpeed` caps how fast the camera catches up.
 
 ## Changing settings while running
 
-Settings are plain fields, so you can change them at any time, even every frame. Vector fields are always `[x, y, z]` arrays. In React, `ref` gives you the piece itself, so you can change it without re-rendering.
+Settings are plain fields, so you can change them at any time, even every frame. Vector fields are always `[x, y, z]` arrays. In React, `ref` gives you the piece, so you can change it without re-rendering.
 
 ## Usage
 

@@ -1,26 +1,23 @@
 ---
 title: ShotQualityEvaluator
 description: Judges whether the camera sees its target and how far it is.
-nav: 48
+nav: 49
 ---
 
-`ShotQualityEvaluator` judges the finished shot without moving the camera. While the target is out of view or behind an obstacle, the shot's `shotQuality` is scaled by `0.2`. With `optimalDistance`, it grows near that distance from the target, up to `1 + maxQualityBoost` times.
-
-It judges the Aim's target, or the Body's without one. It runs after the Noise and casts against [`klipp.obstacles`](/advanced/obstacles), or against its own `obstacles`.
+Rates the shot without moving the camera, so [`ClearShot`](/groups/clear-shot) can pick the best camera. While the target is out of view or behind an obstacle, the shot's `shotQuality` is scaled by `0.2`. Near `optimalDistance` from the target, it grows up to `1 + maxQualityBoost` times. It judges the Aim's target, or the Body's without one, and casts against [`klipp.obstacles`](/advanced/obstacles) or its own `obstacles`.
 
 ## Settings
 
 | Setting | Description | Default |
 | ------- | ----------- | ------- |
-| `obstacles` | Obstacles of its own, in place of `klipp.obstacles`. See [Obstacles](/advanced/obstacles). | |
-| `minimumDistanceFromTarget` | Obstacles nearer the target than this don't count. | `0.2` |
-| `cameraRadius` | Radius of the sphere cast from the target to the camera, in world units. `0` casts a ray. | `0` |
-| `optimalDistance` | Distance from the target that gets the whole `maxQualityBoost`. `0` boosts no distance. | `0` |
-| `nearLimit` | Distance from the target under which the shot gets no boost. | `5` |
-| `farLimit` | Distance from the target past which the shot gets no boost. | `30` |
-| `maxQualityBoost` | Share the quality grows by at `optimalDistance`, less and less toward `nearLimit` and `farLimit`. | `0.2` |
+| `obstacles` | Obstacles of its own, instead of `klipp.obstacles`. | |
+| `minimumDistanceFromTarget` | Obstacles nearer the target don't count. | `0.2` |
+| `cameraRadius` | Radius of the sphere cast from the target to the camera. `0` casts a ray. | `0` |
+| `optimalDistance` | Distance from the target with the whole boost. `0` turns the boost off. | `0` |
+| `nearLimit`, `farLimit` | Distances from the target under and past which there is no boost. | `5`, `30` |
+| `maxQualityBoost` | How much the quality grows at `optimalDistance`, less and less toward the limits. | `0.2` |
 
-`state.offScreen` tells whether the target is out of view, and `state.occluded` whether an obstacle hides it in view. The camera's `state.shotQuality` holds the result.
+`state.offScreen` tells whether the target is out of view, and `state.occluded` whether an obstacle hides it.
 
 ## Usage
 

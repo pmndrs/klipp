@@ -31,10 +31,10 @@ export const createParams = (settings?: Partial<SplineRollParams>): SplineRollPa
 /** The share of the way between two points the roll holds on each of them, at full `easing`. */
 const holdShare = 1 / 3;
 
-const tangent: Vec3 = [0, 0, 0];
-const rotation: Quat = [0, 0, 0, 1];
-const offset: Vec3 = [0, 0, 0];
-const leaned: Vec3 = [0, 0, 0];
+const scratchTangent: Vec3 = [0, 0, 0];
+const scratchRotation: Quat = [0, 0, 0, 1];
+const scratchOffset: Vec3 = [0, 0, 0];
+const scratchLeaned: Vec3 = [0, 0, 0];
 
 /** Roll at `distance` along `path`, in degrees: between the points just behind and just ahead, eased by `easing`. */
 export function rollAt(
@@ -98,8 +98,8 @@ function rollRotation(
   distance: number,
 ): boolean {
   const roll = rollAt(params, path, units, distance);
-  if (roll === 0 || vec3.squaredLength(spline.tangentAt(tangent, path, distance)) === 0) return false;
-  quat.setAxisAngle(out, tangent, degreesToRadians(roll));
+  if (roll === 0 || vec3.squaredLength(spline.tangentAt(scratchTangent, path, distance)) === 0) return false;
+  quat.setAxisAngle(out, scratchTangent, degreesToRadians(roll));
   return true;
 }
 
@@ -112,8 +112,8 @@ export function upAt(
   units: SplinePositionUnits,
   distance: number,
 ): Vec3 {
-  return rollRotation(rotation, params, path, units, distance)
-    ? vec3.transformQuat(out, up, rotation)
+  return rollRotation(scratchRotation, params, path, units, distance)
+    ? vec3.transformQuat(out, up, scratchRotation)
     : vec3.copy(out, up);
 }
 
@@ -129,12 +129,13 @@ export function update(
   distance: number,
   splineOffset: Vec3 | null,
 ): void {
-  if (!rollRotation(rotation, params, path, units, distance)) return;
+  if (!rollRotation(scratchRotation, params, path, units, distance)) return;
   const leans = splineOffset !== null && (splineOffset[0] !== 0 || splineOffset[1] !== 0 || splineOffset[2] !== 0);
   // The dolly placed its offset around the up the roll is about to turn.
-  if (leans) splineDolly.offsetAt(offset, path, distance, splineOffset, out.referenceUp);
-  vec3.transformQuat(out.referenceUp, out.referenceUp, rotation);
+  if (leans) splineDolly.offsetAt(scratchOffset, path, distance, splineOffset, out.referenceUp);
+  vec3.transformQuat(out.referenceUp, out.referenceUp, scratchRotation);
   if (!leans) return;
   // The dolly writes its position anew every frame, so the lean doesn't pile up.
-  vec3.add(out.position, out.position, vec3.subtract(leaned, vec3.transformQuat(leaned, offset, rotation), offset));
+  vec3.transformQuat(scratchLeaned, scratchOffset, scratchRotation);
+  vec3.add(out.position, out.position, vec3.subtract(scratchLeaned, scratchLeaned, scratchOffset));
 }

@@ -6,7 +6,7 @@ import { SplineDollyLookAtTargetsAim } from '../../core/aim/SplineDollyLookAtTar
 import { resolveTargetPosition, type Target } from '../resolve/Target';
 import type { SlottedTargets, TargetSlot } from '../resolve/TargetRegistry';
 
-const position = new Vector3();
+const scratchPosition = new Vector3();
 const noSlots: ReadonlyMap<Target, TargetSlot> = new Map();
 
 /** Looks along the camera's spline dolly path, or at `Object3D`s, refs or fixed points placed along it. */
@@ -18,8 +18,8 @@ export class SplineDollyLookAtTargetsAimThree extends SplineDollyLookAtTargetsAi
   targetAt = (index: number): Target => this.targets[index].lookAt;
 
   protected override readLookAt(out: Vec3, lookAt: Target): boolean {
-    if (!resolveTargetPosition(position, lookAt, this.targetSlots.get(lookAt) ?? null)) return false;
-    position.toArray(out);
+    if (!resolveTargetPosition(scratchPosition, lookAt, this.targetSlots.get(lookAt) ?? null)) return false;
+    scratchPosition.toArray(out);
     return true;
   }
 }

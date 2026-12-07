@@ -10,7 +10,7 @@ export type BoxTree = {
 
 const LEAF_SIZE = 4;
 export const STACK_SIZE = 128;
-/** Share of a coordinate a sphere's box grows by, past where float32 rounds it. */
+/** Share of a coordinate a box grows by, past where float32 rounds it. */
 const FLOAT32_MARGIN = 2 ** -20;
 
 /** A tree over `count` boxes in `bounds` (min x, y, z, then max x, y, z each), split by `centers` (x, y, z each). */
@@ -61,18 +61,17 @@ export function enclose(boxes: Float32Array, nodes: Int32Array): void {
   }
 }
 
-/** A tree over `count` spheres in `spheres` (x, y, z, radius), each box rounded outward to hold its sphere. */
-export function fromSpheres(spheres: Float64Array, count: number): BoxTree {
+/** A tree over `count` boxes in `boxes` (min x, y, z, then max x, y, z each), each rounded outward to float32. */
+export function fromBoxes(boxes: Float64Array, count: number): BoxTree {
   const bounds = new Float32Array(count * 6);
   const centers = new Float32Array(count * 3);
   for (let i = 0; i < count; i++) {
-    const radius = spheres[i * 4 + 3];
     for (let axis = 0; axis < 3; axis++) {
-      const center = spheres[i * 4 + axis];
-      const reach = radius + (Math.abs(center) + radius) * FLOAT32_MARGIN;
-      bounds[i * 6 + axis] = center - reach;
-      bounds[i * 6 + 3 + axis] = center + reach;
-      centers[i * 3 + axis] = center;
+      const low = boxes[i * 6 + axis];
+      const high = boxes[i * 6 + 3 + axis];
+      bounds[i * 6 + axis] = low - Math.abs(low) * FLOAT32_MARGIN;
+      bounds[i * 6 + 3 + axis] = high + Math.abs(high) * FLOAT32_MARGIN;
+      centers[i * 3 + axis] = (low + high) / 2;
     }
   }
   return create(bounds, centers, count);

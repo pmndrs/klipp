@@ -4,7 +4,10 @@ import type { CameraState } from '../cameraState';
 import type { Obstacles } from '../Obstacles';
 
 /** How near the camera a target counts as the point it stands on. */
-const ON_TARGET = 1e-3;
+export const ON_TARGET = 1e-3;
+
+/** Gap left before the surface the camera stops at, so the next cast doesn't start on it. */
+export const PRECISION = 1e-3;
 
 /** The point the camera has to see: the Aim's target, or the Body's when the camera doesn't stand on it. */
 export function target(out: CameraState): Vec3 | null {

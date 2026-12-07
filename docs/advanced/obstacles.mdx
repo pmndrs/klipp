@@ -15,29 +15,24 @@ type Obstacles = {
 };
 ```
 
-A `radius` of `0` casts a ray. Set the obstacles on `klipp.obstacles`, or `<Klipp obstacles>`, for every camera, or on a piece's own `obstacles` for a different set, like one without the player.
+A `radius` of `0` casts a ray. Set the obstacles on `klipp.obstacles`, or `<Klipp obstacles>`, for every camera, or on a piece's own `obstacles` for a different set, like one without the player. Klipp calls `update()` on `klipp.obstacles`. For a piece's own obstacles, call it from `klipp.registerUpdate(() => obstacles.update())`, which its React component does for you.
 
-Klipp calls `update()` on `klipp.obstacles`. A piece's own obstacles get it from `klipp.registerUpdate(() => obstacles.update())`, which its React component does for you.
-
-`combineObstacles` makes one of several: the nearest hit of all, and every `update`. Each one casts only up to the nearest hit before it, so the one that most often blocks near the target goes first.
+`combineObstacles` makes one of several, with the nearest hit of all. Put first the one that most often blocks near the target: the others then cast only up to its hit.
 
 ## Meshes in three.js
 
-`MeshObstaclesThree` is optional. It is a ready collision world, so you don't have to write your own when you don't need one, and it is built for speed, so it doesn't slow Klipp down. If you already have a physics engine, [cast against it](#a-physics-engine) instead.
-
-It casts against the meshes under the objects you give it:
+`MeshObstaclesThree` is a ready collision world built from the meshes under the objects you give it. If you already have a physics engine, [cast against it](#a-physics-engine) instead.
 
 ```ts
 const obstacles = new MeshObstaclesThree([level], { ignore: [player] });
 obstacles.layers.set(1);
 ```
 
-- `Mesh`, every instance of an `InstancedMesh`, and `SkinnedMesh` in its rest shape block.
-- As with three's `Raycaster`, hidden objects block too. `ignore` leaves objects or refs to them out with their children, and `layers` leaves out what it doesn't share.
-- The sphere sweeps exactly against both sides of the triangles, through a tree of each geometry, built the first time a cast reaches it. `prepare()` builds them all up front.
-- The scene is read once a frame. For a scene that stays put, set `autoUpdate` to `false`: it is read once, and with many meshes casts go through a tree over them. Set `needsUpdate` to `true` after changing it.
+- `Mesh`, every instance of an `InstancedMesh`, and `SkinnedMesh` in its rest shape block, from both sides of their triangles, also when hidden. `ignore` leaves objects or refs to them out with their children, and `layers` leaves out what it doesn't share.
+- Each geometry gets a tree for fast casts the first time a cast reaches it. For large geometries, call `prepare()` while loading.
+- The scene is read every frame. For a scene that stays put, set `autoUpdate` to `false`, which also makes casts faster with many meshes, and set `needsUpdate` to `true` after changing it.
 
-A simpler stand-in makes a detailed level cheaper to cast against. Hide it and give only it:
+A simpler, hidden stand-in makes a detailed level cheaper to cast against:
 
 ```ts
 collisionLevel.visible = false;
@@ -54,7 +49,7 @@ const moving = new MeshObstaclesThree([doors, platforms]);
 klipp.obstacles = combineObstacles([moving, level]);
 ```
 
-`caster` replaces how one mesh is tested: `cast(mesh, matrix, from, to, radius, max)` returns the share of the way to the first touch, like `Obstacles.cast`.
+`caster` replaces how one mesh is tested: `cast(mesh, matrix, from, to, radius, max)` returns the share of the way to the first touch.
 
 ## Meshes in React Three Fiber
 
@@ -69,7 +64,7 @@ klipp.obstacles = combineObstacles([moving, level]);
 </Klipp>
 ```
 
-Only its children block, so the player next to it doesn't. Several combine as with `combineObstacles`, the `obstacles` of `<Klipp>` first. With `register={false}` it stays out of `<Klipp>`, for the `obstacles` of a piece or of several `<Klipp>`, which take a ref too:
+Only its children block, so the player next to it doesn't, and several combine as with `combineObstacles`. With `register={false}` it stays out of `<Klipp>`, for a piece's own `obstacles`, which take a ref:
 
 ```tsx
 <MeshObstacles ref={wallsRef} register={false}>
@@ -131,7 +126,7 @@ const obstacles: Obstacles = {
 
 ## Other renderers
 
-`MeshObstacles` in the core does the work for any renderer: it reads the scene into a table, keeps the meshes' spheres side by side, and casts only against the meshes in reach. An integration only adds its meshes in `readScene`:
+`MeshObstacles` in the core works with any renderer. An integration only adds its meshes in `readScene`:
 
 ```ts
 import { MeshObstacles, meshTable, triangleTree, type MeshTable } from '@pmndrs/klipp';
@@ -142,9 +137,9 @@ class MyObstacles extends MeshObstacles<MyMesh> {
   }
 
   protected override readScene(table: MeshTable<MyMesh>) {
-    for (const mesh of scene.meshes) meshTable.add(table, mesh, mesh.worldMatrix, mesh.boundingSphere);
+    for (const mesh of scene.meshes) meshTable.add(table, mesh, mesh.worldMatrix, mesh.boundingBox);
   }
 }
 ```
 
-`meshTable.add` takes the array the mesh keeps its world matrix in (16 numbers, column by column) and a sphere around the mesh in its own space (x, y, z, radius). `meshTable.addInstances` adds a mesh drawn many times, with `meshTable.placeInstances` to place them.
+`meshTable.add` takes the mesh's world matrix array (16 numbers, column by column) and a box around the mesh in its own space, `[minX, minY, minZ, maxX, maxY, maxZ]`. `meshTable.addInstances` adds a mesh drawn many times, and `meshTable.placeInstances` places them.

@@ -1,5 +1,4 @@
-import type { Vec3 } from 'math';
-
+import * as basis from './basis';
 import * as klippState from './klippState';
 import type { CameraState } from './cameraState';
 import { EventDispatcher } from './EventDispatcher';
@@ -37,7 +36,6 @@ import * as blend from './blend/blend';
 import type { BlendDefinition, CustomBlend } from './blend/BlendDefinition';
 import type { BlendHints } from './blend/BlendHints';
 
-const yUp: Vec3 = [0, 1, 0];
 const noInsets: Insets = { top: 0, right: 0, bottom: 0, left: 0 };
 
 /** Holds virtual cameras, picks the active one and blends between them: `Klipp`, and the children of a group. */
@@ -187,7 +185,7 @@ export class CameraMixer extends EventDispatcher<CameraTransitionEventMap> imple
     const height = klipp?.height ?? 0;
     const insets = klipp?.[currentInsets] ?? noInsets;
     const orthographic = klipp?.orthographic ?? false;
-    const up = klipp?.up ?? yUp;
+    const up = klipp?.up ?? basis.up;
 
     let roundRobinCount = 0;
     for (const camera of this.cameras) {
@@ -219,7 +217,7 @@ export class CameraMixer extends EventDispatcher<CameraTransitionEventMap> imple
 
   /** Advance the blend and return the reusable output state. */
   [advance](dt: number): CameraState {
-    const result = klippState.tick(this.state, this, dt, this[root]()?.up ?? yUp);
+    const result = klippState.tick(this.state, this, dt, this[root]()?.up ?? basis.up);
     this.drainEvents();
     return result;
   }

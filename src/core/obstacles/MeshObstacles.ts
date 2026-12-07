@@ -1,18 +1,18 @@
 import type { Vec3 } from 'math';
 
-import { sphereIndex } from '../internal';
+import { boxIndex } from '../internal';
 import type { Obstacles } from '../Obstacles';
 
 import * as boxTree from './boxTree';
 import * as meshTable from './meshTable';
 import type { MeshCaster, MeshTable } from './meshTable';
 
-/** Fewer spheres than this are quicker to go through one by one than through a tree. */
-const MIN_INDEXED_SPHERES = 64;
+/** Fewer boxes than this are quicker to go through one by one than through a tree. */
+const MIN_INDEXED_BOXES = 64;
 
 /**
  * Obstacles from the meshes of a scene, which an integration reads into `table` at the first cast that needs it. Each
- * mesh whose bounding sphere reaches the way goes to `caster`.
+ * mesh whose bounding box reaches the way goes to `caster`.
  */
 export class MeshObstacles<M> implements Obstacles {
   /** Casts against each mesh in reach, and each instance of an instanced mesh with its own matrix. */
@@ -58,14 +58,14 @@ export class MeshObstacles<M> implements Obstacles {
     this.indexed = false;
   }
 
-  /** Trees over the spheres, which pay off in a scene read once: casts skip what is out of reach in a few steps. */
+  /** Trees over the boxes, which pay off in a scene read once: casts skip what is out of reach in a few steps. */
   private index(): void {
     const { table } = this;
-    if (table.count >= MIN_INDEXED_SPHERES) table[sphereIndex] = boxTree.fromSpheres(table.spheres, table.count);
+    if (table.count >= MIN_INDEXED_BOXES) table[boxIndex] = boxTree.fromBoxes(table.boxes, table.count);
     for (let i = 0; i < table.count; i++) {
       const instances = table.instances[i];
-      if (instances && !instances[sphereIndex] && instances.count >= MIN_INDEXED_SPHERES) {
-        instances[sphereIndex] = boxTree.fromSpheres(instances.spheres, instances.count);
+      if (instances && !instances[boxIndex] && instances.count >= MIN_INDEXED_BOXES) {
+        instances[boxIndex] = boxTree.fromBoxes(instances.boxes, instances.count);
       }
     }
     this.indexed = true;

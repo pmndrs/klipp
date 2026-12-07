@@ -35,6 +35,7 @@ import { PointerDrift } from '../scenes/custom/PointerDrift';
 import { CameraOffset } from '../scenes/extension/CameraOffset';
 import { CameraOffsetPreserveComposition } from '../scenes/extension/CameraOffsetPreserveComposition';
 import { Confiner } from '../scenes/extension/Confiner';
+import { Decollider } from '../scenes/extension/Decollider';
 import { Deoccluder } from '../scenes/extension/Deoccluder';
 import { FollowZoom } from '../scenes/extension/FollowZoom';
 import { GroupFraming } from '../scenes/extension/GroupFraming';
@@ -429,6 +430,15 @@ export const categories: ExampleCategory[] = [
           '`OrbitFollow` keeps the camera around the ball, and on parts of its loop that would take the camera out of the green box. `Confiner` keeps it inside, sliding along the walls, and `slowingDistance` makes it slow down before it reaches them. Drag to orbit, scroll to zoom into a wall.',
         spectatorPosition: [0, 30, 26],
         spectatorTarget: [0, 0, 2],
+      },
+      {
+        slug: 'decollider',
+        title: 'Decollider',
+        Scene: Decollider,
+        description:
+          'The shape walks a loop over hills, past rocks and walls. `Decollider` lifts the camera above the hills, its `terrain`, and keeps it out of the rocks and walls, the obstacles of `<Klipp>`. Turn or zoom the camera into a wall and it slides along it. Drag to orbit, scroll to zoom.',
+        spectatorPosition: [0, 24, 26],
+        spectatorTarget: [0, 2, 0],
       },
       {
         slug: 'deoccluder',

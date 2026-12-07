@@ -19,12 +19,12 @@ export type Spline = {
 
 const samplesPerSegment = 32;
 
-const before: Vec3 = [0, 0, 0];
-const after: Vec3 = [0, 0, 0];
-const previous: Vec3 = [0, 0, 0];
-const current: Vec3 = [0, 0, 0];
-const chord: Vec3 = [0, 0, 0];
-const toPoint: Vec3 = [0, 0, 0];
+const scratchBefore: Vec3 = [0, 0, 0];
+const scratchAfter: Vec3 = [0, 0, 0];
+const scratchPrevious: Vec3 = [0, 0, 0];
+const scratchCurrent: Vec3 = [0, 0, 0];
+const scratchChord: Vec3 = [0, 0, 0];
+const scratchToPoint: Vec3 = [0, 0, 0];
 
 export type SplineOptions = {
   /** Whether the curve loops from the last knot back to the first. */
@@ -59,9 +59,11 @@ function buildSegment(spline: Spline, segment: number): void {
   const scale1 = 1 - spline.tension[segment % count];
   const scale2 = 1 - spline.tension[(segment + 1) % count];
   // An open spline's ends get a mirrored neighbour, so the curve leaves them heading straight at the next knot.
-  const p0 = closed || segment > 0 ? knots[(segment - 1 + count) % count] : mirror(before, knots[0], knots[1]);
+  const p0 = closed || segment > 0 ? knots[(segment - 1 + count) % count] : mirror(scratchBefore, knots[0], knots[1]);
   const p3 =
-    closed || segment + 2 < count ? knots[(segment + 2) % count] : mirror(after, knots[count - 1], knots[count - 2]);
+    closed || segment + 2 < count
+      ? knots[(segment + 2) % count]
+      : mirror(scratchAfter, knots[count - 1], knots[count - 2]);
 
   let dt0 = Math.pow(vec3.squaredDistance(p0, p1), 0.25);
   let dt1 = Math.pow(vec3.squaredDistance(p1, p2), 0.25);
@@ -90,11 +92,11 @@ const mirror = (out: Vec3, end: Vec3, next: Vec3): Vec3 => vec3.subtract(out, ve
 function measure(spline: Spline): void {
   const { arcLengths, segmentCount } = spline;
   if (segmentCount === 0) return;
-  evaluate(previous, spline, 0);
+  evaluate(scratchPrevious, spline, 0);
   for (let i = 1; i < arcLengths.length; i++) {
-    evaluate(current, spline, i / samplesPerSegment);
-    arcLengths[i] = arcLengths[i - 1] + vec3.distance(previous, current);
-    vec3.copy(previous, current);
+    evaluate(scratchCurrent, spline, i / samplesPerSegment);
+    arcLengths[i] = arcLengths[i - 1] + vec3.distance(scratchPrevious, scratchCurrent);
+    vec3.copy(scratchPrevious, scratchCurrent);
   }
   spline.length = arcLengths[arcLengths.length - 1];
 }
@@ -194,7 +196,7 @@ let bestKnot = 0;
 let bestDistance = Infinity;
 
 function sample(spline: Spline, point: Vec3, knot: number): void {
-  const distance = vec3.squaredDistance(evaluate(current, spline, knot), point);
+  const distance = vec3.squaredDistance(evaluate(scratchCurrent, spline, knot), point);
   if (distance < bestDistance) {
     bestDistance = distance;
     bestKnot = knot;
@@ -203,12 +205,12 @@ function sample(spline: Spline, point: Vec3, knot: number): void {
 
 /** Tries the foot of `point` on the chord from `knot` to `side` knots away, exact where the curve runs straight. */
 function sampleChord(spline: Spline, point: Vec3, knot: number, side: number): void {
-  evaluate(previous, spline, knot);
-  evaluate(current, spline, standardize(spline, knot + side, 'knot'));
-  vec3.subtract(chord, current, previous);
-  const lengthSquared = vec3.squaredLength(chord);
+  evaluate(scratchPrevious, spline, knot);
+  evaluate(scratchCurrent, spline, standardize(spline, knot + side, 'knot'));
+  vec3.subtract(scratchChord, scratchCurrent, scratchPrevious);
+  const lengthSquared = vec3.squaredLength(scratchChord);
   if (lengthSquared === 0) return;
-  const t = clamp(vec3.dot(vec3.subtract(toPoint, point, previous), chord) / lengthSquared, 0, 1);
+  const t = clamp(vec3.dot(vec3.subtract(scratchToPoint, point, scratchPrevious), scratchChord) / lengthSquared, 0, 1);
   sample(spline, point, standardize(spline, knot + side * t, 'knot'));
 }
 

@@ -4,16 +4,14 @@ description: Moves the camera in its own space after the Body and Aim.
 nav: 41
 ---
 
-Moves the camera by an offset in its own space once the Body and Aim are done: right, up or back. Use it to frame a shot off center, like an over-the-shoulder view, without changing the Body.
-
-By default the view moves with the camera, so the target slides across the screen: with `HardLookAt`, a sideways offset puts the target to one side, which is the over-the-shoulder look. With `preserveComposition`, the camera turns so its look-at target stays where the Aim put it. That keeps a composition, like a `RotationComposer` with the target on the left of the frame, while the offset changes the point of view.
+Moves the camera in its own space, right, up or back, after the Body and Aim. With `HardLookAt`, a sideways offset puts the target to one side, like an over-the-shoulder view. With `preserveComposition`, the camera turns so the target stays where the Aim put it, and only the point of view changes.
 
 ## Settings
 
 | Setting | Description | Default |
 | ------- | ----------- | ------- |
 | `offset` | How far to move, in the camera's own space: `x` right, `y` up, `z` back. | `[0, 0, 0]` |
-| `preserveComposition` | Turn the camera so its look-at target keeps the place the Aim gave it on screen. Needs an Aim that looks at a target, like `RotationComposer` or `HardLookAt`. | `false` |
+| `preserveComposition` | Turn the camera so its look-at target keeps its place on screen. Needs an Aim that looks at a target. | `false` |
 
 ## Usage
 

@@ -1,10 +1,10 @@
 ---
 title: BasicMultiChannelPerlin
 description: Smooth, continuous camera shake.
-nav: 51
+nav: 52
 ---
 
-Smooth, random shake on each position and rotation axis, relative to the camera: X is left/right, Y is up/down, Z is forward/back. Nothing shakes until you set an amplitude.
+Smooth, random shake on each axis of the camera: `x` left and right, `y` up and down, `z` forward and back. Nothing shakes until you set an amplitude. For a slow sway with a fast jitter, add two with different settings.
 
 ## Settings
 
@@ -14,18 +14,10 @@ Smooth, random shake on each position and rotation axis, relative to the camera:
 | `positionFrequency` | How fast the position shakes on each axis. | `[1, 1, 1]` |
 | `rotationAmplitude` | How far the camera turns on each axis, in degrees. | `[0, 0, 0]` |
 | `rotationFrequency` | How fast the rotation shakes on each axis. | `[1, 1, 1]` |
-| `amplitudeGain` | Multiplies all amplitudes. Set to `0` to turn the shake off. | `1` |
+| `amplitudeGain` | Multiplies all amplitudes. `0` turns the shake off. | `1` |
 | `frequencyGain` | Multiplies all frequencies. | `1` |
-| `amplitudeDamping` | Seconds to fade to a new `amplitudeGain`, instead of switching instantly. | `0` |
+| `amplitudeDamping` | Seconds to fade to a new `amplitudeGain`, so the shake fades in and out smoothly. | `0` |
 | `seed` | Same seed, same shake. Read once on creation. | random |
-
-## Fading in and out
-
-Change `amplitudeGain` with `amplitudeDamping` set, and the shake fades smoothly instead of starting or stopping abruptly.
-
-## Layering
-
-For a slow sway plus a fast jitter, add two of them with different settings.
 
 ## Usage
 
