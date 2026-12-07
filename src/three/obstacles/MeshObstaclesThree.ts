@@ -1,4 +1,4 @@
-import { vec4, type Vec4 } from 'math';
+import { box3, type Box3 } from 'math/shapes';
 import {
   Layers,
   type BatchedMesh,
@@ -41,13 +41,13 @@ type CachedInstances = {
   matrices: InstancedMesh['instanceMatrix'];
   version: number;
   count: number;
-  /** The geometry's bounding sphere they were placed from. */
-  sphere: Vec4;
+  /** The geometry's bounding box they were placed from. */
+  box: Box3;
 };
 
 const trees = new WeakMap<BufferGeometry, CachedTree>();
 const instanced = new WeakMap<InstancedMesh, CachedInstances>();
-const scratchSphere: Vec4 = [0, 0, 0, 0];
+const scratchBox: Box3 = [0, 0, 0, 0, 0, 0];
 
 /** Sweeps the sphere exactly against the triangles of the mesh's geometry, built into a tree again when they change. */
 const geometryTrees = meshTable.createTreeCaster<Mesh>((mesh) =>
@@ -83,8 +83,8 @@ export class MeshObstaclesThree extends MeshObstacles<Mesh> {
       if ((object as InstancedMesh).isInstancedMesh) {
         const instances = instancesOf(object as InstancedMesh);
         if (instances) meshTable.addInstances(table, object, object.matrixWorld.elements, instances);
-      } else if (boundingSphereOf(object.geometry, scratchSphere)) {
-        meshTable.add(table, object, object.matrixWorld.elements, scratchSphere);
+      } else if (boundingBoxOf(object.geometry, scratchBox)) {
+        meshTable.add(table, object, object.matrixWorld.elements, scratchBox);
       }
     }
     const { children } = object;
@@ -104,29 +104,26 @@ function isSolid(object: Object3D): object is Mesh {
   return (object as Mesh).isMesh === true && (object as BatchedMesh).isBatchedMesh !== true;
 }
 
-/** Writes `geometry`'s bounding sphere to `out`. Returns `false` for a geometry with nothing to hit. */
-function boundingSphereOf(geometry: BufferGeometry, out: Vec4): boolean {
+/** Writes `geometry`'s bounding box to `out`. Returns `false` for a geometry with nothing to hit. */
+function boundingBoxOf(geometry: BufferGeometry, out: Box3): boolean {
   if (!geometry.attributes.position) return false;
-  if (geometry.boundingSphere === null) geometry.computeBoundingSphere();
-  const { center, radius } = geometry.boundingSphere!;
-  out[0] = center.x;
-  out[1] = center.y;
-  out[2] = center.z;
-  out[3] = radius;
-  return radius >= 0;
+  if (geometry.boundingBox === null) geometry.computeBoundingBox();
+  const { min, max } = geometry.boundingBox!;
+  box3.set(out, min.x, min.y, min.z, max.x, max.y, max.z);
+  return min.x <= max.x && min.y <= max.y && min.z <= max.z;
 }
 
-/** `mesh`'s instances, placed again when they move or the geometry's bounding sphere changes. */
+/** `mesh`'s instances, placed again when they move or the geometry's bounding box changes. */
 function instancesOf(mesh: InstancedMesh): MeshInstances | null {
   const { geometry, instanceMatrix, count } = mesh;
-  if (count === 0 || !boundingSphereOf(geometry, scratchSphere)) return null;
+  if (count === 0 || !boundingBoxOf(geometry, scratchBox)) return null;
   let cached = instanced.get(mesh);
   if (
     cached &&
     cached.matrices === instanceMatrix &&
     cached.version === instanceMatrix.version &&
     cached.count === count &&
-    vec4.exactEquals(cached.sphere, scratchSphere)
+    box3.exactEquals(cached.box, scratchBox)
   ) {
     return cached.instances;
   }
@@ -136,15 +133,15 @@ function instancesOf(mesh: InstancedMesh): MeshInstances | null {
       matrices: instanceMatrix,
       version: 0,
       count: 0,
-      sphere: [0, 0, 0, 0],
+      box: box3.create(),
     };
     instanced.set(mesh, cached);
   }
-  meshTable.placeInstances(cached.instances, scratchSphere, instanceMatrix.array, count);
+  meshTable.placeInstances(cached.instances, scratchBox, instanceMatrix.array, count);
   cached.matrices = instanceMatrix;
   cached.version = instanceMatrix.version;
   cached.count = count;
-  vec4.copy(cached.sphere, scratchSphere);
+  box3.copy(cached.box, scratchBox);
   return cached.instances;
 }
 

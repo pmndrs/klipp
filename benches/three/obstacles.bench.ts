@@ -181,7 +181,7 @@ for (const [name, create] of scenes) {
   });
 }
 
-/** `MeshObstaclesThree` reading the scene once, with trees over its spheres. */
+/** `MeshObstaclesThree` reading the scene once, with trees over its boxes. */
 function staticScene(objects: Object3D[]): Obstacles {
   const obstacles = new MeshObstaclesThree(objects);
   obstacles.autoUpdate = false;

@@ -1,9 +1,10 @@
-import { mat4, type Mat4, type Vec4 } from 'math';
+import { mat4, type Mat4 } from 'math';
+import type { Box3 } from 'math/shapes';
 import { describe, expect, it, vi } from 'vitest';
 
 import * as meshTable from '../../../src/core/obstacles/meshTable';
 import * as triangleTree from '../../../src/core/obstacles/triangleTree';
-import { sphereIndex } from '../../../src/core/internal';
+import { boxIndex } from '../../../src/core/internal';
 import { Klipp } from '../../../src/core/Klipp';
 import { MeshObstacles } from '../../../src/core/obstacles/MeshObstacles';
 import type { MeshCaster, MeshTable } from '../../../src/core/obstacles/meshTable';
@@ -19,7 +20,7 @@ const square = (z: number): TestMesh => ({
   ),
   matrix: mat4.fromTranslation(mat4.create(), [0, 0, z]),
 });
-const squareSphere: Vec4 = [0, 0, 0, 5 * Math.SQRT2];
+const squareBox: Box3 = [-5, -5, 0, 5, 5, 0];
 
 /** A scene of squares, counting how often it is read. */
 class Squares extends MeshObstacles<TestMesh> {
@@ -33,7 +34,7 @@ class Squares extends MeshObstacles<TestMesh> {
 
   protected override readScene(table: MeshTable<TestMesh>): void {
     this.reads++;
-    for (const mesh of this.meshes) meshTable.add(table, mesh, mesh.matrix, squareSphere);
+    for (const mesh of this.meshes) meshTable.add(table, mesh, mesh.matrix, squareBox);
   }
 }
 
@@ -75,20 +76,20 @@ describe('MeshObstacles', () => {
     expect(obstacles.reads).toBe(2);
   });
 
-  it('without autoUpdate, keeps a tree over the spheres of a scene with many meshes', () => {
+  it('without autoUpdate, keeps a tree over the boxes of a scene with many meshes', () => {
     const few = new Squares([square(5)]);
     few.autoUpdate = false;
     few.cast([0, 0, 0], [0, 0, 10], 0);
-    expect(few.table[sphereIndex]).toBeNull();
+    expect(few.table[boxIndex]).toBeNull();
 
     const many = new Squares(Array.from({ length: 64 }, (_, i) => square(5 + i)));
     many.autoUpdate = false;
     expect(many.cast([0, 0, 0], [0, 0, 10], 0)).toBeCloseTo(0.5, 12);
-    expect(many.table[sphereIndex]).not.toBeNull();
+    expect(many.table[boxIndex]).not.toBeNull();
     many.autoUpdate = true;
     many.update();
     many.cast([0, 0, 0], [0, 0, 10], 0);
-    expect(many.table[sphereIndex]).toBeNull();
+    expect(many.table[boxIndex]).toBeNull();
   });
 
   it('reads the scene and prepares the caster for each of its meshes', () => {

@@ -137,9 +137,9 @@ class MyObstacles extends MeshObstacles<MyMesh> {
   }
 
   protected override readScene(table: MeshTable<MyMesh>) {
-    for (const mesh of scene.meshes) meshTable.add(table, mesh, mesh.worldMatrix, mesh.boundingSphere);
+    for (const mesh of scene.meshes) meshTable.add(table, mesh, mesh.worldMatrix, mesh.boundingBox);
   }
 }
 ```
 
-`meshTable.add` takes the mesh's world matrix array (16 numbers, column by column) and a sphere around the mesh in its own space (x, y, z, radius). `meshTable.addInstances` adds a mesh drawn many times, and `meshTable.placeInstances` places them.
+`meshTable.add` takes the mesh's world matrix array (16 numbers, column by column) and a box around the mesh in its own space, `[minX, minY, minZ, maxX, maxY, maxZ]`. `meshTable.addInstances` adds a mesh drawn many times, and `meshTable.placeInstances` places them.
