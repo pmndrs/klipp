@@ -133,6 +133,28 @@ describe('decollider.update', () => {
     for (let i = 0; i < 3; i++) expect(after[i]).toBeCloseTo(before[i], 6);
   });
 
+  it("pushes the camera toward the Body's target, keeping the Aim's where it was on screen", () => {
+    const { out, state, frame } = setup();
+    vec3.set(out.target, 1, 0, 8);
+    out.hasTarget = true;
+    frame(walls(9.5), null, [1, 0, 9]);
+    frame(walls(9.5), null, [1, 0, 10]);
+    expect(state.colliding).toBe(true);
+    expect(out.position[0]).toBeCloseTo(1, 9);
+    expect(out.position[2]).toBeCloseTo(9.299, 6);
+    expect(onScreen(out)[2]).toBeCloseTo(-1, 6);
+  });
+
+  it("keeps the camera on the Aim's target's side when it stands on the Body's", () => {
+    const { out, frame } = setup();
+    vec3.set(out.target, 1, 0, 10);
+    out.hasTarget = true;
+    frame(walls(9.5), null, [1, 0, 9]);
+    frame(walls(9.5), null, [1, 0, 10]);
+    expect(out.position[2]).toBeLessThan(9.4);
+    expect(out.position[0]).toBeLessThan(1);
+  });
+
   it('pushes a camera that touches an obstacle toward its target, cameraRadius off it', () => {
     const { out, state, frame } = setup();
     frame(walls(10.1), null);

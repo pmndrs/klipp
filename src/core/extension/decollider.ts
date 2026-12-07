@@ -148,9 +148,16 @@ function heldAt(
   return Math.max(stop, Math.min(nearest, reach), 0);
 }
 
+/** The point the camera hangs from: the Body's target, or the Aim's when the camera stands on the Body's. */
+function anchorOf(out: CameraState): Vec3 | null {
+  const onTarget = vec3.squaredDistance(out.target, out.position) <= lineOfSight.ON_TARGET * lineOfSight.ON_TARGET;
+  if (out.hasTarget && !onTarget) return out.target;
+  return out.hasLookAtTarget ? out.lookAtTarget : null;
+}
+
 /**
- * Lifts `out` above the `terrain` and keeps it out of `obstacles`, on its target's side, keeping the target where it
- * was on screen. Returns `true` while the camera moves.
+ * Lifts `out` above the `terrain` and keeps it out of `obstacles`, on the side of the target it hangs from, keeping
+ * the target it looks at where it was on screen. Returns `true` while the camera moves.
  */
 export function update(
   out: CameraState,
@@ -168,8 +175,9 @@ export function update(
   const radius = Math.max(params.cameraRadius, 0);
   const ground = terrainResolution.enabled ? terrain : null;
   const height = terrainResolution.maximumRaycast;
-  const point = lineOfSight.target(out);
-  if (point) cameraSpace.fromWorld(scratchLocal, out.position, out.quaternion, point);
+  const point = anchorOf(out);
+  const framed = lineOfSight.target(out);
+  if (framed) cameraSpace.fromWorld(scratchLocal, out.position, out.quaternion, framed);
   vec3.normalize(scratchUp, out.referenceUp);
 
   const heightBeforeLift = vec3.dot(out.position, scratchUp);
@@ -216,8 +224,8 @@ export function update(
     obstacleDistance.reset(state);
   }
 
-  if (point && moved && scratchLocal[2] < 0) {
-    lookRotation(scratchLook, out.position, point, out.referenceUp, out.quaternion);
+  if (framed && moved && scratchLocal[2] < 0) {
+    lookRotation(scratchLook, out.position, framed, out.referenceUp, out.quaternion);
     cameraSpace.rotateToDirection(out.quaternion, scratchLook, scratchLocal);
   }
   return moving;
