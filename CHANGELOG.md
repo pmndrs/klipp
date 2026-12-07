@@ -20,7 +20,7 @@ All notable changes to `@pmndrs/klipp` are listed here. Versions follow [semver]
   go, and `smoothingTime` keeps a row of obstacles from bouncing the camera.
   ([#186](https://github.com/pmndrs/klipp/pull/186))
 - [`Decollider`](https://pmndrs.github.io/klipp/docs/extension/decollider) lifts the camera above its `terrain` and
-  keeps it out of obstacles, sliding it along walls it runs into.
+  keeps it out of obstacles, sliding it along walls it runs into. ([#197](https://github.com/pmndrs/klipp/pull/197))
 - [`ShotQualityEvaluator`](https://pmndrs.github.io/klipp/docs/extension/shot-quality-evaluator) judges the finished
   shot: the camera's `shotQuality` is scaled by `0.2` while its target is hidden or out of view, and grows near
   `optimalDistance`. `Deoccluder` scales it by `0.8` while an obstacle stands in the way. Extensions with
