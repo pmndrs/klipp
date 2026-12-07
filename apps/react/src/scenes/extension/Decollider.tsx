@@ -49,6 +49,7 @@ export function Decollider() {
     cameraRadius: { value: 0.4, min: 0, max: 1, step: 0.05 },
     Decollision: folder({
       decollision: true,
+      minimumDistanceFromTarget: { value: 0, min: 0, max: 3, step: 0.05 },
       damping: { value: 0.5, min: 0, max: 2, step: 0.05 },
       smoothingTime: { value: 0, min: 0, max: 2, step: 0.05 },
     }),
@@ -115,6 +116,7 @@ export function Decollider() {
               cameraRadius={settings.cameraRadius}
               decollision={{
                 enabled: settings.decollision,
+                minimumDistanceFromTarget: settings.minimumDistanceFromTarget,
                 damping: settings.damping,
                 smoothingTime: settings.smoothingTime,
               }}

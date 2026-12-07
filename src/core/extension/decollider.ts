@@ -15,6 +15,8 @@ import type { ObstacleDistanceState } from './obstacleDistance';
 
 export type DecolliderDecollision = {
   enabled: boolean;
+  /** Distance past `cameraRadius` the camera keeps from its target, in world units, up to an obstacle in between. */
+  minimumDistanceFromTarget: number;
   /** Response time for moving back once the camera is clear of obstacles. */
   damping: DampingConstant;
   /** Seconds the camera stays at least as near as obstacles last moved it, so obstacles in a row don't bounce it. */
@@ -51,7 +53,10 @@ export const createParams = ({
   terrainResolution,
 }: DecolliderSettings = {}): DecolliderParams => ({
   cameraRadius,
-  decollision: withDefaults({ enabled: true, damping: 0.5, smoothingTime: 0 }, decollision),
+  decollision: withDefaults(
+    { enabled: true, minimumDistanceFromTarget: 0, damping: 0.5, smoothingTime: 0 },
+    decollision,
+  ),
   terrainResolution: withDefaults({ enabled: true, maximumRaycast: 10, damping: 0.5 }, terrainResolution),
 });
 
@@ -127,6 +132,22 @@ function runsInto(obstacles: Obstacles, previous: Vec3 | null, position: Vec3, r
   return touches(obstacles, position, radius) || (previous !== null && obstacles.cast(previous, position, 0) < 1);
 }
 
+/** How far from its target an obstacle holds the camera: `nearest` at least, unless the line meets it first. */
+function heldAt(
+  walls: Obstacles,
+  point: Vec3,
+  position: Vec3,
+  clear: number,
+  distance: number,
+  nearest: number,
+): number {
+  const stop = clear - lineOfSight.PRECISION;
+  if (stop >= nearest) return stop;
+  const line = clamp(walls.cast(point, position, 0), 0, 1);
+  const reach = line < 1 ? line * distance - lineOfSight.PRECISION : distance;
+  return Math.max(stop, Math.min(nearest, reach), 0);
+}
+
 /**
  * Lifts `out` above the `terrain` and keeps it out of `obstacles`, on its target's side, keeping the target where it
  * was on screen. Returns `true` while the camera moves.
@@ -161,6 +182,7 @@ export function update(
 
   const walls = decollision.enabled ? obstacles : null;
   const distance = point ? vec3.length(vec3.subtract(scratchDirection, out.position, point)) : 0;
+  const nearest = Math.max(decollision.minimumDistanceFromTarget, 0) + radius + lineOfSight.PRECISION;
   if (walls && point && distance >= lineOfSight.ON_TARGET) {
     vec3.scale(scratchDirection, scratchDirection, 1 / distance);
     const ranInto = held || runsInto(walls, state.hasPrevious ? state.previous : null, out.position, radius);
@@ -170,7 +192,7 @@ export function update(
     if (ranInto) {
       const fraction = lineOfSight.cast(walls, point, out.position, radius);
       state.colliding = fraction < 1;
-      if (state.colliding) goal = Math.max(0, fraction * distance - lineOfSight.PRECISION);
+      if (state.colliding) goal = heldAt(walls, point, out.position, fraction * distance, distance, nearest);
     }
     if (!state.colliding && state.displacement > 0) {
       // On its way back the camera stops before what it meets.

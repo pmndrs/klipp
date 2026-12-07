@@ -95,14 +95,19 @@ describe('Extension.Decollider', () => {
         obstacles: plane(2, 5),
         terrain: plane(1, 0),
         cameraRadius: 0.3,
-        decollision: { enabled: true, damping: 0.2, smoothingTime: 0.5 },
+        decollision: { enabled: true, minimumDistanceFromTarget: 0.6, damping: 0.2, smoothingTime: 0.5 },
         terrainResolution: { enabled: false, maximumRaycast: 4, damping: 0.6 },
       },
       {
         obstacles: null,
         terrain: null,
         cameraRadius: 0.1,
-        decollision: { enabled: false, damping: { into: 0.1, from: 0.3 }, smoothingTime: 0 },
+        decollision: {
+          enabled: false,
+          minimumDistanceFromTarget: 0,
+          damping: { into: 0.1, from: 0.3 },
+          smoothingTime: 0,
+        },
         terrainResolution: { enabled: true, maximumRaycast: 10, damping: 1 },
       },
     );

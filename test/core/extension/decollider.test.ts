@@ -64,7 +64,7 @@ describe('decollider.createParams', () => {
     const params = decollider.createParams({ decollision: { damping: 1 }, terrainResolution: { maximumRaycast: 4 } });
     expect(params).toEqual({
       cameraRadius: 0.4,
-      decollision: { enabled: true, damping: 1, smoothingTime: 0 },
+      decollision: { enabled: true, minimumDistanceFromTarget: 0, damping: 1, smoothingTime: 0 },
       terrainResolution: { enabled: true, maximumRaycast: 4, damping: 0.5 },
     });
   });
@@ -192,6 +192,24 @@ describe('decollider.update', () => {
     frame(walls(10.1, 12), null);
     frame(walls(9.5, 11.5), null);
     expect(out.position[2]).toBeCloseTo(9.299, 6);
+  });
+
+  it('keeps the camera minimumDistanceFromTarget and cameraRadius off its target, up to an obstacle in between', () => {
+    const { out, state, frame } = setup({ decollision: { minimumDistanceFromTarget: 1 } });
+    frame(walls(10.1), null);
+    frame(walls(1.3), null);
+    expect(out.position[2]).toBeCloseTo(1.201, 6);
+    frame(walls(0.5), null);
+    expect(out.position[2]).toBeCloseTo(0.499, 6);
+    expect(state.colliding).toBe(true);
+  });
+
+  it('keeps a camera nearer its target than minimumDistanceFromTarget out of an obstacle in between', () => {
+    const { out, state, frame } = setup({ decollision: { minimumDistanceFromTarget: 1 } });
+    frame(walls(0.5), null, [0, 0, 0.2]);
+    frame(walls(0.5), null, [0, 0, 1]);
+    expect(out.position[2]).toBeCloseTo(0.499, 6);
+    expect(state.colliding).toBe(true);
   });
 
   it('lets the camera go once nothing stands between it and its target', () => {

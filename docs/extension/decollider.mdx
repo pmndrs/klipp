@@ -14,6 +14,7 @@ Lifts the camera above its `terrain` and keeps it out of [`klipp.obstacles`](/ad
 | `terrain` | The ground to keep the camera above. | |
 | `cameraRadius` | Distance the camera keeps from obstacles and the ground, in world units. | `0.4` |
 | `decollision.enabled` | Keeps the camera out of obstacles. | `true` |
+| `decollision.minimumDistanceFromTarget` | Distance past `cameraRadius` the camera keeps from its target, unless an obstacle stands nearer. | `0` |
 | `decollision.damping` | Seconds to move back once the camera is clear. See [Damping](/getting-started/core-concepts#damping). | `0.5` |
 | `decollision.smoothingTime` | Seconds the camera stays as near as obstacles last moved it. | `0` |
 | `terrainResolution.enabled` | Keeps the camera above the `terrain`. | `true` |
