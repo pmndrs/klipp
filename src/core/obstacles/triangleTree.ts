@@ -1,5 +1,7 @@
 import { mat4, vec3, type Mat4, type Vec3, type Vec4 } from 'math';
 
+import { placement } from '../internal';
+
 import * as boxTree from './boxTree';
 
 /** Triangles of one geometry in a bounding volume hierarchy, held in flat arrays. */
@@ -12,6 +14,17 @@ export type TriangleTree = {
   boxes: Float32Array;
   /** Two numbers per node: a leaf's first triangle and their count, any other node's second child and `0`. */
   nodes: Int32Array;
+  readonly [placement]: Placement;
+};
+
+type Placement = {
+  /** The matrix it was worked out from, `NaN` before the first cast. */
+  matrix: Float64Array;
+  inverse: Mat4;
+  invertible: boolean;
+  /** How much the tree's space stretches a sphere's radius. */
+  stretch: number;
+  even: boolean;
 };
 
 /** Share of an axis's squared length within which axes count as equal and square to each other. */
@@ -55,10 +68,38 @@ export function create(positions: Float32Array, triangles: Uint16Array | Uint32A
     }
   }
   boxTree.enclose(boxes, nodes);
-  return { positions, triangles: sorted, boxes, nodes };
+  return {
+    positions,
+    triangles: sorted,
+    boxes,
+    nodes,
+    [placement]: {
+      matrix: new Float64Array(16).fill(NaN),
+      inverse: mat4.create(),
+      invertible: false,
+      stretch: 0,
+      even: false,
+    },
+  };
 }
 
-const scratchInverse = mat4.create();
+/** What `tree` works out from `matrix`, worked out again only when the matrix changed since the last cast. */
+function placementOf(tree: TriangleTree, matrix: Mat4): Placement {
+  const placed = tree[placement];
+  const kept = placed.matrix;
+  // The translation goes first: it is what differs most often between meshes sharing a tree.
+  for (let k = 12; k < 28; k++) {
+    if (kept[k & 15] === matrix[k & 15]) continue;
+    for (let i = 0; i < 16; i++) kept[i] = matrix[i];
+    placed.invertible = mat4.invert(placed.inverse, matrix) !== null;
+    if (!placed.invertible) return placed;
+    placed.stretch = placeSphere(scratchBound, unitSphere, mat4.transpose(scratchTransposed, placed.inverse), 0)[3];
+    placed.even = scalesEvenly(matrix);
+    return placed;
+  }
+  return placed;
+}
+
 const scratchTransposed = mat4.create();
 const scratchLocalFrom: Vec3 = [0, 0, 0];
 const scratchLocalDelta: Vec3 = [0, 0, 0];
@@ -78,16 +119,17 @@ let reach = 0;
  */
 export function cast(tree: TriangleTree, matrix: Mat4, from: Vec3, delta: Vec3, radius: number, max: number): number {
   const { positions, triangles, boxes, nodes } = tree;
-  if (nodes.length === 0 || !mat4.invert(scratchInverse, matrix)) return max;
-  vec3.transformMat4(scratchLocalFrom, from, scratchInverse);
-  mat4.multiply3x3Vec(scratchLocalDelta, scratchInverse, delta);
+  if (nodes.length === 0) return max;
+  const { inverse, invertible, stretch, even } = placementOf(tree, matrix);
+  if (!invertible) return max;
+  vec3.transformMat4(scratchLocalFrom, from, inverse);
+  mat4.multiply3x3Vec(scratchLocalDelta, inverse, delta);
   for (let axis = 0; axis < 3; axis++) {
     scratchSlope[axis] = scratchLocalDelta[axis] === 0 ? 0 : 1 / scratchLocalDelta[axis];
   }
   // In the tree's space the sphere is an ellipsoid, which this radius holds.
-  reach = radius * placeSphere(scratchBound, unitSphere, mat4.transpose(scratchTransposed, scratchInverse), 0)[3];
+  reach = radius * stretch;
   // An even scale keeps the sphere round in the tree's space, where the triangles can be swept as they are.
-  const even = scalesEvenly(matrix);
   const sweepFrom = even ? scratchLocalFrom : from;
   const sweepDelta = even ? scratchLocalDelta : delta;
   const sweepRadius = even ? reach : radius;

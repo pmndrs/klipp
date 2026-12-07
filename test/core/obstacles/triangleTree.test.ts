@@ -170,6 +170,21 @@ describe('triangleTree', () => {
     expect(triangleTree.cast(tree, mat4.create(), [0, 0, 0], [0, 0, 1], 0.5, 1)).toBe(1);
   });
 
+  it('follows its matrix changed in place between casts, also into one without an inverse and back', () => {
+    const tree = triangleTree.create(new Float32Array([-5, -5, 5, 5, -5, 5, 0, 5, 5]), new Uint32Array([0, 1, 2]));
+    const matrix = mat4.create();
+    expect(triangleTree.cast(tree, matrix, [0, 0, 0], [0, 0, 10], 0, 1)).toBeCloseTo(0.5, 12);
+    expect(triangleTree.cast(tree, matrix, [0, 0, 0], [0, 0, 10], 0.5, 1)).toBeCloseTo(0.45, 12);
+    matrix[14] = 2;
+    expect(triangleTree.cast(tree, matrix, [0, 0, 0], [0, 0, 10], 0, 1)).toBeCloseTo(0.7, 12);
+    mat4.scale(matrix, matrix, [2, 2, 2]);
+    expect(triangleTree.cast(tree, matrix, [0, 0, 0], [0, 0, 20], 0.5, 1)).toBeCloseTo(0.575, 12);
+    mat4.scale(matrix, matrix, [1, 1, 0]);
+    expect(triangleTree.cast(tree, matrix, [0, 0, 0], [0, 0, 20], 0, 1)).toBe(1);
+    mat4.identity(matrix);
+    expect(triangleTree.cast(tree, matrix, [0, 0, 0], [0, 0, 10], 0, 1)).toBeCloseTo(0.5, 12);
+  });
+
   it('leaves out a last triangle with fewer than three vertices', () => {
     const positions = new Float32Array([-5, -5, 5, 5, -5, 5, 0, 5, 5]);
     const tree = triangleTree.create(positions, new Uint32Array([0, 1, 2, 0, 1]));
