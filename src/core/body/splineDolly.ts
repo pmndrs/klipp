@@ -1,10 +1,10 @@
 import { clamp, lerp, repeat, vec3, type Quat, type Vec3 } from 'math';
 
+import * as basis from '../basis';
 import * as spline from '../spline';
 import type { CameraState } from '../cameraState';
 import { withDefaults } from '../params';
 import type { Spline, SplinePositionUnits } from '../spline';
-import { upFrame } from '../upFrame';
 
 import * as damping from '../damping/damping';
 import { BlendCurves, type Ease } from '../blend/BlendCurves';
@@ -77,13 +77,11 @@ export const createState = (): SplineDollyState => ({
   primed: false,
 });
 
-const sceneUp: Vec3 = [0, 1, 0];
-const frameForward: Vec3 = [0, 0, 1];
-const level: Vec3 = [0, 0, 0];
-const forward: Vec3 = [0, 0, 0];
-const right: Vec3 = [0, 0, 0];
-const pathUp: Vec3 = [0, 0, 0];
-const offsetShift: Vec3 = [0, 0, 0];
+const scratchLevel: Vec3 = [0, 0, 0];
+const scratchForward: Vec3 = [0, 0, 0];
+const scratchRight: Vec3 = [0, 0, 0];
+const scratchPathUp: Vec3 = [0, 0, 0];
+const scratchOffsetShift: Vec3 = [0, 0, 0];
 const scratchFrame: Quat = [0, 0, 0, 1];
 
 /**
@@ -97,7 +95,7 @@ export function update(
   targetPosition: Vec3 | null,
   dt: number,
   justActivated: boolean,
-  up: Vec3 = sceneUp,
+  up: Vec3 = basis.up,
 ): boolean {
   if (justActivated) {
     if (state.primed) state.primed = false;
@@ -212,23 +210,23 @@ function travelPosition(path: Spline, distance: number, units: SplinePositionUni
 
 function addOffset(out: Vec3, path: Spline, distance: number, offset: Vec3, up: Vec3): void {
   if (offset[0] === 0 && offset[1] === 0 && offset[2] === 0) return;
-  vec3.add(out, out, offsetAt(offsetShift, path, distance, offset, up));
+  vec3.add(out, out, offsetAt(scratchOffsetShift, path, distance, offset, up));
 }
 
 /** A direction across `up`, for a path without a direction of its own or running along `up`. */
-const across = (up: Vec3): Vec3 => vec3.transformQuat(level, frameForward, upFrame(scratchFrame, up));
+const across = (up: Vec3): Vec3 => vec3.transformQuat(scratchLevel, basis.back, basis.upFrame(scratchFrame, up));
 
 /** `offset` at `distance` along `path` in world space: `x` to the side, `y` toward `up`, `z` along the path. */
 export function offsetAt(out: Vec3, path: Spline, distance: number, offset: Vec3, up: Vec3): Vec3 {
-  spline.tangentAt(forward, path, distance);
-  if (vec3.squaredLength(forward) === 0) vec3.copy(forward, across(up));
-  vec3.cross(right, forward, up);
-  if (vec3.squaredLength(right) < 1e-12) vec3.cross(right, forward, across(up));
-  vec3.normalize(right, right);
-  vec3.cross(pathUp, right, forward);
-  vec3.scale(out, right, offset[0]);
-  vec3.scaleAndAdd(out, out, pathUp, offset[1]);
-  return vec3.scaleAndAdd(out, out, forward, offset[2]);
+  spline.tangentAt(scratchForward, path, distance);
+  if (vec3.squaredLength(scratchForward) === 0) vec3.copy(scratchForward, across(up));
+  vec3.cross(scratchRight, scratchForward, up);
+  if (vec3.squaredLength(scratchRight) < 1e-12) vec3.cross(scratchRight, scratchForward, across(up));
+  vec3.normalize(scratchRight, scratchRight);
+  vec3.cross(scratchPathUp, scratchRight, scratchForward);
+  vec3.scale(out, scratchRight, offset[0]);
+  vec3.scaleAndAdd(out, out, scratchPathUp, offset[1]);
+  return vec3.scaleAndAdd(out, out, scratchForward, offset[2]);
 }
 
 /** How far the damped camera still has to go to where it heads, in `positionUnits`; `0` once it's there. */

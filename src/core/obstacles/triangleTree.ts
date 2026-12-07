@@ -58,18 +58,18 @@ export function create(positions: Float32Array, triangles: Uint16Array | Uint32A
   return { positions, triangles: sorted, boxes, nodes };
 }
 
-const inverse = mat4.create();
-const transposed = mat4.create();
-const localFrom: Vec3 = [0, 0, 0];
-const localDelta: Vec3 = [0, 0, 0];
-const slope: Vec3 = [0, 0, 0];
-const vertexA: Vec3 = [0, 0, 0];
-const vertexB: Vec3 = [0, 0, 0];
-const vertexC: Vec3 = [0, 0, 0];
-const stackNodes = new Int32Array(boxTree.STACK_SIZE);
-const stackEntries = new Float64Array(boxTree.STACK_SIZE);
+const scratchInverse = mat4.create();
+const scratchTransposed = mat4.create();
+const scratchLocalFrom: Vec3 = [0, 0, 0];
+const scratchLocalDelta: Vec3 = [0, 0, 0];
+const scratchSlope: Vec3 = [0, 0, 0];
+const scratchVertexA: Vec3 = [0, 0, 0];
+const scratchVertexB: Vec3 = [0, 0, 0];
+const scratchVertexC: Vec3 = [0, 0, 0];
+const scratchStackNodes = new Int32Array(boxTree.STACK_SIZE);
+const scratchStackEntries = new Float64Array(boxTree.STACK_SIZE);
 const unitSphere: Vec4 = [0, 0, 0, 1];
-const bound: Vec4 = [0, 0, 0, 0];
+const scratchBound: Vec4 = [0, 0, 0, 0];
 let reach = 0;
 
 /**
@@ -78,31 +78,33 @@ let reach = 0;
  */
 export function cast(tree: TriangleTree, matrix: Mat4, from: Vec3, delta: Vec3, radius: number, max: number): number {
   const { positions, triangles, boxes, nodes } = tree;
-  if (nodes.length === 0 || !mat4.invert(inverse, matrix)) return max;
-  vec3.transformMat4(localFrom, from, inverse);
-  mat4.multiply3x3Vec(localDelta, inverse, delta);
-  for (let axis = 0; axis < 3; axis++) slope[axis] = localDelta[axis] === 0 ? 0 : 1 / localDelta[axis];
+  if (nodes.length === 0 || !mat4.invert(scratchInverse, matrix)) return max;
+  vec3.transformMat4(scratchLocalFrom, from, scratchInverse);
+  mat4.multiply3x3Vec(scratchLocalDelta, scratchInverse, delta);
+  for (let axis = 0; axis < 3; axis++) {
+    scratchSlope[axis] = scratchLocalDelta[axis] === 0 ? 0 : 1 / scratchLocalDelta[axis];
+  }
   // In the tree's space the sphere is an ellipsoid, which this radius holds.
-  reach = radius * placeSphere(bound, unitSphere, mat4.transpose(transposed, inverse), 0)[3];
+  reach = radius * placeSphere(scratchBound, unitSphere, mat4.transpose(scratchTransposed, scratchInverse), 0)[3];
   // An even scale keeps the sphere round in the tree's space, where the triangles can be swept as they are.
   const even = scalesEvenly(matrix);
-  const sweepFrom = even ? localFrom : from;
-  const sweepDelta = even ? localDelta : delta;
+  const sweepFrom = even ? scratchLocalFrom : from;
+  const sweepDelta = even ? scratchLocalDelta : delta;
   const sweepRadius = even ? reach : radius;
 
   let best = max;
   let top = push(0, enter(boxes, 0, best), best, 0);
   while (top > 0) {
     top--;
-    if (stackEntries[top] >= best) continue;
-    const node = stackNodes[top];
+    if (scratchStackEntries[top] >= best) continue;
+    const node = scratchStackNodes[top];
     const count = nodes[node * 2 + 1];
     if (count > 0) {
       for (let i = nodes[node * 2], end = i + count; i < end; i++) {
-        place(vertexA, positions, triangles[i * 3], even ? null : matrix);
-        place(vertexB, positions, triangles[i * 3 + 1], even ? null : matrix);
-        place(vertexC, positions, triangles[i * 3 + 2], even ? null : matrix);
-        best = sweep(vertexA, vertexB, vertexC, sweepFrom, sweepDelta, sweepRadius, best);
+        place(scratchVertexA, positions, triangles[i * 3], even ? null : matrix);
+        place(scratchVertexB, positions, triangles[i * 3 + 1], even ? null : matrix);
+        place(scratchVertexC, positions, triangles[i * 3 + 2], even ? null : matrix);
+        best = sweep(scratchVertexA, scratchVertexB, scratchVertexC, sweepFrom, sweepDelta, sweepRadius, best);
       }
       continue;
     }
@@ -119,8 +121,8 @@ export function cast(tree: TriangleTree, matrix: Mat4, from: Vec3, delta: Vec3, 
 
 function push(node: number, entry: number, best: number, top: number): number {
   if (entry >= best) return top;
-  stackNodes[top] = node;
-  stackEntries[top] = entry;
+  scratchStackNodes[top] = node;
+  scratchStackEntries[top] = entry;
   return top + 1;
 }
 
@@ -131,12 +133,12 @@ function enter(boxes: Float32Array, node: number, max: number): number {
   for (let axis = 0; axis < 3; axis++) {
     const low = boxes[node * 6 + axis] - reach;
     const high = boxes[node * 6 + 3 + axis] + reach;
-    if (slope[axis] === 0) {
-      if (localFrom[axis] < low || localFrom[axis] > high) return Infinity;
+    if (scratchSlope[axis] === 0) {
+      if (scratchLocalFrom[axis] < low || scratchLocalFrom[axis] > high) return Infinity;
       continue;
     }
-    const t0 = (low - localFrom[axis]) * slope[axis];
-    const t1 = (high - localFrom[axis]) * slope[axis];
+    const t0 = (low - scratchLocalFrom[axis]) * scratchSlope[axis];
+    const t1 = (high - scratchLocalFrom[axis]) * scratchSlope[axis];
     near = Math.max(near, Math.min(t0, t1));
     far = Math.min(far, Math.max(t0, t1));
     if (near > far) return Infinity;
@@ -195,27 +197,27 @@ export function placeSphere(out: Vec4, sphere: Vec4, m: ArrayLike<number>, offse
   return out;
 }
 
-const edge1: Vec3 = [0, 0, 0];
-const edge2: Vec3 = [0, 0, 0];
-const normal: Vec3 = [0, 0, 0];
-const offset: Vec3 = [0, 0, 0];
-const contact: Vec3 = [0, 0, 0];
-const side: Vec3 = [0, 0, 0];
-const across: Vec3 = [0, 0, 0];
-const motion: Vec3 = [0, 0, 0];
+const scratchEdge1: Vec3 = [0, 0, 0];
+const scratchEdge2: Vec3 = [0, 0, 0];
+const scratchNormal: Vec3 = [0, 0, 0];
+const scratchOffset: Vec3 = [0, 0, 0];
+const scratchContact: Vec3 = [0, 0, 0];
+const scratchSide: Vec3 = [0, 0, 0];
+const scratchAcross: Vec3 = [0, 0, 0];
+const scratchMotion: Vec3 = [0, 0, 0];
 
 /**
  * Fraction of `delta` below `max` at which a sphere of `radius` moving from `from` first touches triangle `abc`, from
  * either side, or `max` if it doesn't. `0` when it touches from the start.
  */
 export function sweep(a: Vec3, b: Vec3, c: Vec3, from: Vec3, delta: Vec3, radius: number, max: number): number {
-  vec3.subtract(edge1, b, a);
-  vec3.subtract(edge2, c, a);
-  const area = vec3.length(vec3.cross(normal, edge1, edge2));
+  vec3.subtract(scratchEdge1, b, a);
+  vec3.subtract(scratchEdge2, c, a);
+  const area = vec3.length(vec3.cross(scratchNormal, scratchEdge1, scratchEdge2));
   if (area > 0) {
-    vec3.scale(normal, normal, 1 / area);
-    const distance = vec3.dot(normal, vec3.subtract(offset, from, a));
-    const approach = vec3.dot(normal, delta);
+    vec3.scale(scratchNormal, scratchNormal, 1 / area);
+    const distance = vec3.dot(scratchNormal, vec3.subtract(scratchOffset, from, a));
+    const approach = vec3.dot(scratchNormal, delta);
     let t = 0;
     if (Math.abs(distance) > radius) {
       // Nothing of the triangle comes within reach before its plane does.
@@ -223,9 +225,9 @@ export function sweep(a: Vec3, b: Vec3, c: Vec3, from: Vec3, delta: Vec3, radius
       t = (Math.abs(distance) - radius) / Math.abs(approach);
       if (t >= max) return max;
     }
-    vec3.scaleAndAdd(contact, from, delta, t);
-    vec3.scaleAndAdd(contact, contact, normal, -(distance + approach * t));
-    if (inside(contact, a)) return t;
+    vec3.scaleAndAdd(scratchContact, from, delta, t);
+    vec3.scaleAndAdd(scratchContact, scratchContact, scratchNormal, -(distance + approach * t));
+    if (inside(scratchContact, a)) return t;
   }
   if (radius === 0) return max;
   let first = max;
@@ -237,14 +239,14 @@ export function sweep(a: Vec3, b: Vec3, c: Vec3, from: Vec3, delta: Vec3, radius
   return sweepPoint(c, from, delta, radius, first);
 }
 
-/** Whether `point` on the plane of the triangle from `a` along `edge1` and `edge2` lies inside it. */
+/** Whether `point` on the plane of the triangle from `a` along `scratchEdge1` and `scratchEdge2` lies inside it. */
 function inside(point: Vec3, a: Vec3): boolean {
-  vec3.subtract(offset, point, a);
-  const d00 = vec3.dot(edge1, edge1);
-  const d01 = vec3.dot(edge1, edge2);
-  const d11 = vec3.dot(edge2, edge2);
-  const d20 = vec3.dot(offset, edge1);
-  const d21 = vec3.dot(offset, edge2);
+  vec3.subtract(scratchOffset, point, a);
+  const d00 = vec3.dot(scratchEdge1, scratchEdge1);
+  const d01 = vec3.dot(scratchEdge1, scratchEdge2);
+  const d11 = vec3.dot(scratchEdge2, scratchEdge2);
+  const d20 = vec3.dot(scratchOffset, scratchEdge1);
+  const d21 = vec3.dot(scratchOffset, scratchEdge2);
   const v = d11 * d20 - d01 * d21;
   const w = d00 * d21 - d01 * d20;
   return v >= 0 && w >= 0 && v + w <= d00 * d11 - d01 * d01;
@@ -252,14 +254,14 @@ function inside(point: Vec3, a: Vec3): boolean {
 
 /** First touch with the segment from `p` to `q`, from the moving center's distance to its line. */
 function sweepEdge(p: Vec3, q: Vec3, from: Vec3, delta: Vec3, radius: number, max: number): number {
-  vec3.subtract(side, q, p);
-  vec3.subtract(offset, from, p);
-  vec3.cross(across, offset, side);
-  vec3.cross(motion, delta, side);
-  const length = vec3.dot(side, side);
-  const a = vec3.dot(motion, motion);
-  const b = vec3.dot(across, motion);
-  const c = vec3.dot(across, across) - radius * radius * length;
+  vec3.subtract(scratchSide, q, p);
+  vec3.subtract(scratchOffset, from, p);
+  vec3.cross(scratchAcross, scratchOffset, scratchSide);
+  vec3.cross(scratchMotion, delta, scratchSide);
+  const length = vec3.dot(scratchSide, scratchSide);
+  const a = vec3.dot(scratchMotion, scratchMotion);
+  const b = vec3.dot(scratchAcross, scratchMotion);
+  const c = vec3.dot(scratchAcross, scratchAcross) - radius * radius * length;
   let t = 0;
   if (c > 0) {
     if (a === 0 || b >= 0) return max;
@@ -268,16 +270,16 @@ function sweepEdge(p: Vec3, q: Vec3, from: Vec3, delta: Vec3, radius: number, ma
     t = (-b - Math.sqrt(discriminant)) / a;
     if (t >= max) return max;
   }
-  const along = (vec3.dot(offset, side) + t * vec3.dot(delta, side)) / length;
+  const along = (vec3.dot(scratchOffset, scratchSide) + t * vec3.dot(delta, scratchSide)) / length;
   return along >= 0 && along <= 1 ? t : max;
 }
 
 /** First touch with point `p`. */
 function sweepPoint(p: Vec3, from: Vec3, delta: Vec3, radius: number, max: number): number {
-  vec3.subtract(offset, from, p);
-  const c = vec3.dot(offset, offset) - radius * radius;
+  vec3.subtract(scratchOffset, from, p);
+  const c = vec3.dot(scratchOffset, scratchOffset) - radius * radius;
   if (c <= 0) return 0;
-  const b = vec3.dot(offset, delta);
+  const b = vec3.dot(scratchOffset, delta);
   if (b >= 0) return max;
   const a = vec3.dot(delta, delta);
   const discriminant = b * b - a * c;

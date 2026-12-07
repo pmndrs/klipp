@@ -1,6 +1,7 @@
 import { clamp, vec2, vec3, type Vec3 } from 'math';
 import { box3, type Box3 } from 'math/shapes';
 
+import * as basis from '../basis';
 import * as targetExtent from '../targetExtent';
 import type { CameraState } from '../cameraState';
 import { withDefaults } from '../params';
@@ -114,10 +115,6 @@ const scratchAxisX: Vec3 = [0, 0, 0];
 const scratchAxisY: Vec3 = [0, 0, 0];
 const scratchAxisZ: Vec3 = [0, 0, 0];
 const scratchBackward: Vec3 = [0, 0, 0];
-const rightAxis: Vec3 = [1, 0, 0];
-const upAxis: Vec3 = [0, 1, 0];
-const forwardAxis: Vec3 = [0, 0, -1];
-const backwardAxis: Vec3 = [0, 0, 1];
 const CORNER_SIGNS = [-1, 1] as const;
 
 /** A member's enclosing radius: a box's half-diagonal, otherwise its sphere radius. */
@@ -207,9 +204,9 @@ export function update(
   const verticalHalfFov = cameraSpace.freeHalfFov(out.fov, params.freeHeight);
   const horizontalHalf = horizontalHalfFov(verticalHalfFov, params.aspect);
 
-  vec3.transformQuat(scratchRight, rightAxis, out.quaternion);
-  vec3.transformQuat(scratchUp, upAxis, out.quaternion);
-  vec3.transformQuat(scratchForward, forwardAxis, out.quaternion);
+  vec3.transformQuat(scratchRight, basis.right, out.quaternion);
+  vec3.transformQuat(scratchUp, basis.up, out.quaternion);
+  vec3.transformQuat(scratchForward, basis.forward, out.quaternion);
 
   const includeVertical = params.framingMode !== 'horizontal';
   const includeHorizontal = params.framingMode !== 'vertical';
@@ -317,7 +314,7 @@ export function update(
     fitted = state.currentDistance === distance;
   }
 
-  vec3.transformQuat(scratchBackward, backwardAxis, out.quaternion);
+  vec3.transformQuat(scratchBackward, basis.back, out.quaternion);
   vec3.scaleAndAdd(out.position, scratchGroupPosition, scratchBackward, state.currentDistance);
 
   const current = state.currentScreenPosition;

@@ -1,7 +1,7 @@
 import { quat, vec3, type Quat, type Vec3 } from 'math';
 
+import * as basis from '../basis';
 import type { TargetPose } from '../targetPose';
-import { upFrame } from '../upFrame';
 
 import * as damping from '../damping/damping';
 import type { DamperState, DampingConstant, Vector3DamperState } from '../damping/damping';
@@ -70,7 +70,6 @@ export function prime(state: TrackerState, point: Vec3, offset: Vec3, orientatio
 export const needsTargetRotation = (state: Pick<TrackerState, 'assigned'>, bindingMode: BindingMode): boolean =>
   bindingMode !== 'worldSpace' && !(bindingMode === 'lockToTargetOnAssign' && state.assigned);
 
-const forwardAxis: Vec3 = [0, 0, -1];
 const origin: Vec3 = [0, 0, 0];
 const scratchForward: Vec3 = [0, 0, 0];
 
@@ -82,23 +81,23 @@ export function referenceOrientation(
   target: TargetPose,
 ): Quat {
   if (bindingMode !== 'lockToTargetOnAssign') state.assigned = false;
-  if (bindingMode === 'worldSpace') return upFrame(out, state.up);
+  if (bindingMode === 'worldSpace') return basis.upFrame(out, state.up);
 
   if (bindingMode === 'lockToTargetOnAssign') {
     if (!state.assigned) {
       state.assigned = true;
       if (target.hasRotation) quat.copy(state.assignedRotation, target.rotation);
-      else upFrame(state.assignedRotation, state.up);
+      else basis.upFrame(state.assignedRotation, state.up);
     }
     return quat.copy(out, state.assignedRotation);
   }
 
-  if (!target.hasRotation) return upFrame(out, state.up);
+  if (!target.hasRotation) return basis.upFrame(out, state.up);
   quat.copy(out, target.rotation);
 
   if (bindingMode === 'lockToTarget') return out;
 
-  vec3.transformQuat(scratchForward, forwardAxis, out);
+  vec3.transformQuat(scratchForward, basis.forward, out);
   if (bindingMode === 'lockToTargetWithWorldUp') {
     vec3.scaleAndAdd(scratchForward, scratchForward, state.up, -vec3.dot(scratchForward, state.up));
   }

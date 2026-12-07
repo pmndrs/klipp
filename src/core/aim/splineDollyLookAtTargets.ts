@@ -41,13 +41,13 @@ export const createState = (): SplineDollyLookAtTargetsState => ({
   pan: NaN,
 });
 
-const tangent: Vec3 = [0, 0, 0];
-const fromDirection: Vec3 = [0, 0, 0];
-const toDirection: Vec3 = [0, 0, 0];
-const direction: Vec3 = [0, 0, 0];
-const flatFrom: Vec3 = [0, 0, 0];
-const flatTo: Vec3 = [0, 0, 0];
-const pan: Quat = [0, 0, 0, 1];
+const scratchTangent: Vec3 = [0, 0, 0];
+const scratchFromDirection: Vec3 = [0, 0, 0];
+const scratchToDirection: Vec3 = [0, 0, 0];
+const scratchDirection: Vec3 = [0, 0, 0];
+const scratchFlatFrom: Vec3 = [0, 0, 0];
+const scratchFlatTo: Vec3 = [0, 0, 0];
+const scratchPan: Quat = [0, 0, 0, 1];
 
 /** The share of the way between two targets the view holds on each of them, at full `easing`. */
 const holdShare = 1 / 3;
@@ -65,9 +65,9 @@ export function update(
   if (justActivated) state.pan = NaN;
   if (params.targets.length === 0) {
     out.hasLookAtTarget = false;
-    spline.tangentAt(tangent, path, distance);
-    if (vec3.squaredLength(tangent) === 0) return;
-    vec3.add(state.lookAt, out.position, tangent);
+    spline.tangentAt(scratchTangent, path, distance);
+    if (vec3.squaredLength(scratchTangent) === 0) return;
+    vec3.add(state.lookAt, out.position, scratchTangent);
     lookRotation(out.quaternion, out.position, state.lookAt, out.referenceUp, out.quaternion);
     return;
   }
@@ -147,33 +147,33 @@ function lookPoint(
 function turnBetween(state: SplineDollyLookAtTargetsState, camera: CameraState, from: Vec3, to: Vec3, t: number): void {
   const out = state.lookAt;
   const up = camera.referenceUp;
-  const fromLength = vec3.length(vec3.subtract(fromDirection, from, camera.position));
-  const toLength = vec3.length(vec3.subtract(toDirection, to, camera.position));
+  const fromLength = vec3.length(vec3.subtract(scratchFromDirection, from, camera.position));
+  const toLength = vec3.length(vec3.subtract(scratchToDirection, to, camera.position));
   if (fromLength === 0 || toLength === 0) {
     state.pan = NaN;
     vec3.lerp(out, from, to, t);
     return;
   }
-  const fromTilt = Math.asin(clamp(vec3.dot(fromDirection, up) / fromLength, -1, 1));
-  const toTilt = Math.asin(clamp(vec3.dot(toDirection, up) / toLength, -1, 1));
-  vec3.scaleAndAdd(flatFrom, fromDirection, up, -vec3.dot(fromDirection, up));
-  vec3.scaleAndAdd(flatTo, toDirection, up, -vec3.dot(toDirection, up));
-  if (vec3.squaredLength(flatFrom) < 1e-12 || vec3.squaredLength(flatTo) < 1e-12) {
+  const fromTilt = Math.asin(clamp(vec3.dot(scratchFromDirection, up) / fromLength, -1, 1));
+  const toTilt = Math.asin(clamp(vec3.dot(scratchToDirection, up) / toLength, -1, 1));
+  vec3.scaleAndAdd(scratchFlatFrom, scratchFromDirection, up, -vec3.dot(scratchFromDirection, up));
+  vec3.scaleAndAdd(scratchFlatTo, scratchToDirection, up, -vec3.dot(scratchToDirection, up));
+  if (vec3.squaredLength(scratchFlatFrom) < 1e-12 || vec3.squaredLength(scratchFlatTo) < 1e-12) {
     state.pan = NaN;
     vec3.lerp(out, from, to, t);
     return;
   }
-  vec3.normalize(flatFrom, flatFrom);
-  vec3.normalize(flatTo, flatTo);
-  const shortest = vec3.signedAngle(flatFrom, flatTo, up);
+  vec3.normalize(scratchFlatFrom, scratchFlatFrom);
+  vec3.normalize(scratchFlatTo, scratchFlatTo);
+  const shortest = vec3.signedAngle(scratchFlatFrom, scratchFlatTo, up);
   const kept = Number.isNaN(state.pan) ? shortest : state.pan + deltaAngle(state.pan, shortest);
   // Going the short way instead jumps the view by the difference times `t`; it's worth it only if it still turns less.
   const switchTurn = Math.abs(kept - shortest) * t + Math.abs(shortest) * (1 - t);
   state.pan = switchTurn < Math.abs(kept) * (1 - t) ? shortest : kept;
-  quat.setAxisAngle(pan, up, state.pan * t);
-  vec3.transformQuat(direction, flatFrom, pan);
+  quat.setAxisAngle(scratchPan, up, state.pan * t);
+  vec3.transformQuat(scratchDirection, scratchFlatFrom, scratchPan);
   const tilt = lerp(fromTilt, toTilt, t);
-  vec3.scale(direction, direction, Math.cos(tilt));
-  vec3.scaleAndAdd(direction, direction, up, Math.sin(tilt));
-  vec3.scaleAndAdd(out, camera.position, direction, lerp(fromLength, toLength, t));
+  vec3.scale(scratchDirection, scratchDirection, Math.cos(tilt));
+  vec3.scaleAndAdd(scratchDirection, scratchDirection, up, Math.sin(tilt));
+  vec3.scaleAndAdd(out, camera.position, scratchDirection, lerp(fromLength, toLength, t));
 }

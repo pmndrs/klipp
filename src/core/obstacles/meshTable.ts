@@ -74,9 +74,9 @@ export type MeshTable<M> = {
 };
 
 const unitSphere: Vec4 = [0, 0, 0, 1];
-const placedInstance: Vec4 = [0, 0, 0, 0];
-const low: Vec3 = [0, 0, 0];
-const high: Vec3 = [0, 0, 0];
+const scratchPlacedInstance: Vec4 = [0, 0, 0, 0];
+const scratchLow: Vec3 = [0, 0, 0];
+const scratchHigh: Vec3 = [0, 0, 0];
 
 const createWay = (): Way => ({
   from: [0, 0, 0],
@@ -182,16 +182,16 @@ export function placeInstances(
   out.matrices = matrices;
   out[sphereIndex] = null;
   const { spheres, all } = out;
-  vec3.set(low, Infinity, Infinity, Infinity);
-  vec3.set(high, -Infinity, -Infinity, -Infinity);
+  vec3.set(scratchLow, Infinity, Infinity, Infinity);
+  vec3.set(scratchHigh, -Infinity, -Infinity, -Infinity);
   for (let i = 0; i < count; i++) {
-    spheres.set(triangleTree.placeSphere(placedInstance, sphere, matrices, i * 16), i * 4);
+    spheres.set(triangleTree.placeSphere(scratchPlacedInstance, sphere, matrices, i * 16), i * 4);
     for (let axis = 0; axis < 3; axis++) {
-      low[axis] = Math.min(low[axis], placedInstance[axis] - placedInstance[3]);
-      high[axis] = Math.max(high[axis], placedInstance[axis] + placedInstance[3]);
+      scratchLow[axis] = Math.min(scratchLow[axis], scratchPlacedInstance[axis] - scratchPlacedInstance[3]);
+      scratchHigh[axis] = Math.max(scratchHigh[axis], scratchPlacedInstance[axis] + scratchPlacedInstance[3]);
     }
   }
-  for (let axis = 0; axis < 3; axis++) all[axis] = (low[axis] + high[axis]) / 2;
+  for (let axis = 0; axis < 3; axis++) all[axis] = (scratchLow[axis] + scratchHigh[axis]) / 2;
   all[3] = count > 0 ? 0 : -1;
   for (let i = 0; i < count; i++) {
     const distance = Math.hypot(spheres[i * 4] - all[0], spheres[i * 4 + 1] - all[1], spheres[i * 4 + 2] - all[2]);

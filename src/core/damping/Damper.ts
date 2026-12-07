@@ -19,7 +19,7 @@ export class Damper {
     dampingTime: DampingConstant,
     dt: number,
     maxSpeed = Infinity,
-    epsilon = 1e-4,
+    epsilon = damping.EPSILON,
   ): number {
     this.state.value = current;
     return damping.damp(this.state, target, dampingTime, dt, maxSpeed, epsilon).value;

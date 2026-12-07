@@ -9,8 +9,8 @@ const arcSegments = 32;
 const maxVertices = (circleSegments * 4 + arcSegments) * 2;
 const defaultRange: [number, number] = [-90, 90];
 
-const previous: Vec3 = [0, 0, 0];
-const next: Vec3 = [0, 0, 0];
+const scratchPrevious: Vec3 = [0, 0, 0];
+const scratchNext: Vec3 = [0, 0, 0];
 
 /**
  * Draws an `OrbitFollowBody`'s orbit around its tracked point: the circle the camera moves along with `horizontal`,
@@ -41,9 +41,9 @@ export class OrbitFollowHelperThree extends LineSegments<BufferGeometry, LineBas
       this.circle(body, max, this.colors.rings);
     }
     this.circle(body, vertical.value, this.colors.horizontal);
-    orbitFollow.point(previous, body.state, body, horizontal.value, min);
+    orbitFollow.point(scratchPrevious, body.state, body, horizontal.value, min);
     for (let i = 1; i <= arcSegments; i++) {
-      orbitFollow.point(next, body.state, body, horizontal.value, min + ((max - min) * i) / arcSegments);
+      orbitFollow.point(scratchNext, body.state, body, horizontal.value, min + ((max - min) * i) / arcSegments);
       this.segment(this.colors.vertical);
     }
 
@@ -58,23 +58,23 @@ export class OrbitFollowHelperThree extends LineSegments<BufferGeometry, LineBas
   }
 
   private circle(body: OrbitFollowBody<unknown>, vertical: number, color: Color): void {
-    orbitFollow.point(previous, body.state, body, 0, vertical);
+    orbitFollow.point(scratchPrevious, body.state, body, 0, vertical);
     for (let i = 1; i <= circleSegments; i++) {
-      orbitFollow.point(next, body.state, body, (360 * i) / circleSegments, vertical);
+      orbitFollow.point(scratchNext, body.state, body, (360 * i) / circleSegments, vertical);
       this.segment(color);
     }
   }
 
-  /** Adds the segment from `previous` to `next`, then moves `previous` to `next`. */
+  /** Adds the segment from `scratchPrevious` to `scratchNext`, then moves `scratchPrevious` to `scratchNext`. */
   private segment(color: Color): void {
     const offset = this.vertexCount * 3;
-    this.positions.set(previous, offset);
-    this.positions.set(next, offset + 3);
+    this.positions.set(scratchPrevious, offset);
+    this.positions.set(scratchNext, offset + 3);
     color.toArray(this.vertexColors, offset);
     color.toArray(this.vertexColors, offset + 3);
     this.vertexCount += 2;
-    previous[0] = next[0];
-    previous[1] = next[1];
-    previous[2] = next[2];
+    scratchPrevious[0] = scratchNext[0];
+    scratchPrevious[1] = scratchNext[1];
+    scratchPrevious[2] = scratchNext[2];
   }
 }

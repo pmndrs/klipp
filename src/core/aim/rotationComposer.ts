@@ -1,5 +1,6 @@
 import { clamp, degreesToRadians, quat, vec3, vec4, type Quat, type Vec3 } from 'math';
 
+import * as basis from '../basis';
 import * as targetExtent from '../targetExtent';
 import type { CameraState } from '../cameraState';
 import { withDefaults } from '../params';
@@ -103,12 +104,6 @@ export const needsExtent = (params: RotationComposerParams): boolean =>
 export const needsRotation = ({ targetOffset }: RotationComposerParams): boolean =>
   targetOffset[0] !== 0 || targetOffset[1] !== 0 || targetOffset[2] !== 0;
 
-/** Matches `damp`'s own `epsilon`: the gap at which it declares the distance arrived. */
-const DISTANCE_EPSILON = 1e-4;
-
-const forwardAxis: Vec3 = [0, 0, -1];
-const rightAxis: Vec3 = [1, 0, 0];
-const upAxis: Vec3 = [0, 1, 0];
 const scratchTarget: Vec3 = [0, 0, 0];
 const scratchTargetRotation: Quat = [0, 0, 0, 1];
 const scratchLookaheadDelta: Vec3 = [0, 0, 0];
@@ -237,11 +232,11 @@ export function update(
   // Publish the exact target only after both direction and distance have settled.
   if (
     vec4.exactEquals(state.publishedLookRotation, scratchLookRotation) &&
-    Math.abs(state.publishedDistance - targetDistance) < DISTANCE_EPSILON
+    Math.abs(state.publishedDistance - targetDistance) < damping.EPSILON
   ) {
     vec3.copy(out.lookAtTarget, target);
   } else {
-    vec3.transformQuat(out.lookAtTarget, forwardAxis, state.publishedLookRotation);
+    vec3.transformQuat(out.lookAtTarget, basis.forward, state.publishedLookRotation);
     vec3.scaleAndAdd(out.lookAtTarget, position, out.lookAtTarget, state.publishedDistance);
   }
   out.hasLookAtTarget = true;
@@ -262,8 +257,8 @@ export function update(
       const viewHalfHeight = screenPoint[3];
       const halfWidth = deadZone[0];
       const halfHeight = deadZone[1];
-      vec3.transformQuat(scratchRight, rightAxis, rotation);
-      vec3.transformQuat(scratchUp, upAxis, rotation);
+      vec3.transformQuat(scratchRight, basis.right, rotation);
+      vec3.transformQuat(scratchUp, basis.up, rotation);
       targetExtent.project(scratchExtents, extent, scratchRight, scratchUp);
       // Cap the extent to prevent an oversized target from overshooting the zone.
       const extentX = Math.min(scratchExtents[0] / (viewHalfHeight * aspect), halfWidth);
@@ -323,8 +318,8 @@ export function update(
   const viewHalfHeight = screenPoint[3];
   const halfLimitWidth = hardLimit[0];
   const halfLimitHeight = hardLimit[1];
-  vec3.transformQuat(scratchRight, rightAxis, rotation);
-  vec3.transformQuat(scratchUp, upAxis, rotation);
+  vec3.transformQuat(scratchRight, basis.right, rotation);
+  vec3.transformQuat(scratchUp, basis.up, rotation);
   targetExtent.project(scratchExtents, extent, scratchRight, scratchUp);
   // Cap the extent to prevent an oversized target from overshooting the limit.
   const limitExtentX = Math.min(scratchExtents[0] / (viewHalfHeight * aspect), halfLimitWidth);

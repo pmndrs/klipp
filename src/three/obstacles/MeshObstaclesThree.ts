@@ -47,7 +47,7 @@ type CachedInstances = {
 
 const trees = new WeakMap<BufferGeometry, CachedTree>();
 const instanced = new WeakMap<InstancedMesh, CachedInstances>();
-const sphere: Vec4 = [0, 0, 0, 0];
+const scratchSphere: Vec4 = [0, 0, 0, 0];
 
 /** Sweeps the sphere exactly against the triangles of the mesh's geometry, built into a tree again when they change. */
 const geometryTrees = meshTable.createTreeCaster<Mesh>((mesh) =>
@@ -83,8 +83,8 @@ export class MeshObstaclesThree extends MeshObstacles<Mesh> {
       if ((object as InstancedMesh).isInstancedMesh) {
         const instances = instancesOf(object as InstancedMesh);
         if (instances) meshTable.addInstances(table, object, object.matrixWorld.elements, instances);
-      } else if (boundingSphereOf(object.geometry, sphere)) {
-        meshTable.add(table, object, object.matrixWorld.elements, sphere);
+      } else if (boundingSphereOf(object.geometry, scratchSphere)) {
+        meshTable.add(table, object, object.matrixWorld.elements, scratchSphere);
       }
     }
     const { children } = object;
@@ -119,14 +119,14 @@ function boundingSphereOf(geometry: BufferGeometry, out: Vec4): boolean {
 /** `mesh`'s instances, placed again when they move or the geometry's bounding sphere changes. */
 function instancesOf(mesh: InstancedMesh): MeshInstances | null {
   const { geometry, instanceMatrix, count } = mesh;
-  if (count === 0 || !boundingSphereOf(geometry, sphere)) return null;
+  if (count === 0 || !boundingSphereOf(geometry, scratchSphere)) return null;
   let cached = instanced.get(mesh);
   if (
     cached &&
     cached.matrices === instanceMatrix &&
     cached.version === instanceMatrix.version &&
     cached.count === count &&
-    vec4.exactEquals(cached.sphere, sphere)
+    vec4.exactEquals(cached.sphere, scratchSphere)
   ) {
     return cached.instances;
   }
@@ -140,11 +140,11 @@ function instancesOf(mesh: InstancedMesh): MeshInstances | null {
     };
     instanced.set(mesh, cached);
   }
-  meshTable.placeInstances(cached.instances, sphere, instanceMatrix.array, count);
+  meshTable.placeInstances(cached.instances, scratchSphere, instanceMatrix.array, count);
   cached.matrices = instanceMatrix;
   cached.version = instanceMatrix.version;
   cached.count = count;
-  vec4.copy(cached.sphere, sphere);
+  vec4.copy(cached.sphere, scratchSphere);
   return cached.instances;
 }
 

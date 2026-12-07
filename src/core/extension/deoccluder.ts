@@ -57,16 +57,14 @@ export const createState = (): DeoccluderState => ({
   occludedTime: 0,
 });
 
-/** Gap left before the surface the camera stops at, so the next cast doesn't start on it. */
-const PRECISION = 1e-3;
 /** Share of the shot quality left while an obstacle stands between the target and the camera. */
 const OCCLUDED_SHOT_QUALITY = 0.8;
 
-const direction: Vec3 = [0, 0, 0];
-const from: Vec3 = [0, 0, 0];
-const to: Vec3 = [0, 0, 0];
-const local: Vec3 = [0, 0, 0];
-const look: Quat = [0, 0, 0, 1];
+const scratchDirection: Vec3 = [0, 0, 0];
+const scratchFrom: Vec3 = [0, 0, 0];
+const scratchTo: Vec3 = [0, 0, 0];
+const scratchLocal: Vec3 = [0, 0, 0];
+const scratchLook: Quat = [0, 0, 0, 1];
 
 function forget(state: DeoccluderState): boolean {
   obstacleDistance.reset(state);
@@ -91,21 +89,21 @@ export function update(
   state.occluded = false;
   const point = lineOfSight.target(out);
   if (!obstacles || !point) return forget(state);
-  const distance = vec3.length(vec3.subtract(direction, out.position, point));
-  if (distance < PRECISION) return forget(state);
-  vec3.scale(direction, direction, 1 / distance);
+  const distance = vec3.length(vec3.subtract(scratchDirection, out.position, point));
+  if (distance < lineOfSight.ON_TARGET) return forget(state);
+  vec3.scale(scratchDirection, scratchDirection, 1 / distance);
 
   const radius = Math.max(params.cameraRadius, 0);
-  const nearest = Math.max(params.minimumDistanceFromTarget, 0) + radius + PRECISION;
+  const nearest = Math.max(params.minimumDistanceFromTarget, 0) + radius + lineOfSight.PRECISION;
   let goal = distance;
   if (distance > nearest) {
     const length = params.distanceLimit > 0 ? Math.min(distance - nearest, params.distanceLimit) : distance - nearest;
-    vec3.scaleAndAdd(from, point, direction, nearest);
-    vec3.scaleAndAdd(to, from, direction, length);
-    const fraction = lineOfSight.cast(obstacles, from, to, radius);
+    vec3.scaleAndAdd(scratchFrom, point, scratchDirection, nearest);
+    vec3.scaleAndAdd(scratchTo, scratchFrom, scratchDirection, length);
+    const fraction = lineOfSight.cast(obstacles, scratchFrom, scratchTo, radius);
     if (fraction < 1) {
       state.occluded = true;
-      goal = Math.max(nearest, nearest + fraction * length - PRECISION);
+      goal = Math.max(nearest, nearest + fraction * length - lineOfSight.PRECISION);
     }
   }
   if (state.occluded) out.shotQuality *= OCCLUDED_SHOT_QUALITY;
@@ -124,11 +122,11 @@ export function update(
     dt,
   );
   if (state.displacement > 0) {
-    cameraSpace.fromWorld(local, out.position, out.quaternion, point);
-    vec3.scaleAndAdd(out.position, point, direction, state.distance);
-    if (local[2] < 0) {
-      lookRotation(look, out.position, point, out.referenceUp, out.quaternion);
-      cameraSpace.rotateToDirection(out.quaternion, look, local);
+    cameraSpace.fromWorld(scratchLocal, out.position, out.quaternion, point);
+    vec3.scaleAndAdd(out.position, point, scratchDirection, state.distance);
+    if (scratchLocal[2] < 0) {
+      lookRotation(scratchLook, out.position, point, out.referenceUp, out.quaternion);
+      cameraSpace.rotateToDirection(out.quaternion, scratchLook, scratchLocal);
     }
   }
   return moving || waiting;

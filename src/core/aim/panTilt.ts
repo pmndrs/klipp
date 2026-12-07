@@ -1,5 +1,6 @@
 import { degreesToRadians, EulerOrder, quat, radiansToDegrees, vec3, type Euler, type Quat, type Vec3 } from 'math';
 
+import * as basis from '../basis';
 import type { CameraState } from '../cameraState';
 
 import * as inputAxis from '../input/axis';
@@ -26,8 +27,6 @@ export function createState(): PanTiltState {
   };
 }
 
-const worldUp: Vec3 = [0, 1, 0];
-const forwardAxis: Vec3 = [0, 0, -1];
 const epsilon = 1e-6;
 
 const scratchFrame: Quat = [0, 0, 0, 1];
@@ -42,7 +41,7 @@ const scratchRight: Vec3 = [0, 0, 0];
 
 /** The frame pan and tilt are measured in: the target's rotation, or `referenceUp` alone. */
 function referenceFrame(out: Quat, targetRotation: Quat | null, referenceUp: Vec3): Quat {
-  return targetRotation ? quat.copy(out, targetRotation) : quat.rotationTo(out, worldUp, referenceUp);
+  return targetRotation ? quat.copy(out, targetRotation) : quat.rotationTo(out, basis.up, referenceUp);
 }
 
 function projectOnPlane(out: Vec3, v: Vec3, normal: Vec3): Vec3 {
@@ -73,7 +72,7 @@ export function update(out: CameraState, state: PanTiltState, targetRotation: Qu
 export function forward(out: Vec3, state: PanTiltState, flatten = false): Vec3 {
   scratchEuler[0] = flatten ? 0 : -degreesToRadians(state.tilt.value);
   scratchEuler[1] = -degreesToRadians(state.pan.value);
-  vec3.transformQuat(out, forwardAxis, quat.fromEuler(scratchRotation, scratchEuler));
+  vec3.transformQuat(out, basis.forward, quat.fromEuler(scratchRotation, scratchEuler));
   return vec3.transformQuat(out, out, state.frame);
 }
 
@@ -85,7 +84,7 @@ export function setFromRotation(
   referenceUp: Vec3,
   time: DampingConstant = 0,
 ): void {
-  vec3.transformQuat(scratchTargetForward, forwardAxis, rotation);
+  vec3.transformQuat(scratchTargetForward, basis.forward, rotation);
   easeToward(state, targetRotation, scratchTargetForward, referenceUp, time);
 }
 
@@ -113,7 +112,7 @@ function easeToward(
   time: DampingConstant,
 ): void {
   referenceFrame(scratchFrame, targetRotation, referenceUp);
-  vec3.transformQuat(scratchForward, forwardAxis, scratchFrame);
+  vec3.transformQuat(scratchForward, basis.forward, scratchFrame);
 
   projectOnPlane(scratchA, scratchForward, referenceUp);
   projectOnPlane(scratchB, direction, referenceUp);

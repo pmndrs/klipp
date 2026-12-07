@@ -12,12 +12,12 @@ import {
   type Vec3,
 } from 'math';
 
+import * as basis from '../basis';
 import type { CameraState } from '../cameraState';
-import { upFrame } from '../upFrame';
 
 import { BlendHints } from './BlendHints';
 
-const negatedB: Quat = [0, 0, 0, 1];
+const scratchNegatedB: Quat = [0, 0, 0, 1];
 
 const scratchOffsetA: Vec3 = [0, 0, 0];
 const scratchOffsetB: Vec3 = [0, 0, 0];
@@ -27,11 +27,9 @@ const scratchLookAtCurrent: Quat = [0, 0, 0, 1];
 const scratchDeltaA: Quat = [0, 0, 0, 1];
 const scratchDeltaB: Quat = [0, 0, 0, 1];
 const scratchPitch: Quat = [0, 0, 0, 1];
-const xAxis: Vec3 = [1, 0, 0];
-const yAxis: Vec3 = [0, 1, 0];
 /** The frame of the scene up the last arc turns around, and its inverse. */
-const arcUp: Quat = [0, 0, 0, 1];
-const arcUpInverse: Quat = [0, 0, 0, 1];
+const scratchArcUp: Quat = [0, 0, 0, 1];
+const scratchArcUpInverse: Quat = [0, 0, 0, 1];
 
 /** Interpolates look-at rotation while preserving each state's additional aim offset. */
 function lerpLookAtRotation(out: Quat, a: CameraState, b: CameraState, t: number, current: CameraState): void {
@@ -52,8 +50,8 @@ const arcPhi: ArcAngle = { start: 0, end: 0, now: 0 };
 
 /** The rotation of a camera at `theta` and `phi` around a point in the frame of the last arc, looking at it. */
 function arcFrame(out: Quat, theta: number, phi: number): Quat {
-  quat.multiply(out, arcUp, quat.setAxisAngle(out, yAxis, theta));
-  return quat.multiply(out, out, quat.setAxisAngle(scratchPitch, xAxis, phi - Math.PI / 2));
+  quat.multiply(out, scratchArcUp, quat.setAxisAngle(out, basis.up, theta));
+  return quat.multiply(out, out, quat.setAxisAngle(scratchPitch, basis.right, phi - Math.PI / 2));
 }
 
 /** Interpolates rotation along the last arc while preserving each state's rotation beyond looking at its center. */
@@ -119,8 +117,8 @@ function lerpPositionAroundTarget(
 ): void {
   vec3.subtract(scratchOffsetA, a.position, pivotA);
   vec3.subtract(scratchOffsetB, b.position, pivotB);
-  vec3.transformQuat(scratchOffsetA, scratchOffsetA, arcUpInverse);
-  vec3.transformQuat(scratchOffsetB, scratchOffsetB, arcUpInverse);
+  vec3.transformQuat(scratchOffsetA, scratchOffsetA, scratchArcUpInverse);
+  vec3.transformQuat(scratchOffsetB, scratchOffsetB, scratchArcUpInverse);
   // A camera right above or below its pivot has no bearing of its own and takes the other's.
   const flatA = Math.sqrt(scratchOffsetA[0] * scratchOffsetA[0] + scratchOffsetA[2] * scratchOffsetA[2]);
   const flatB = Math.sqrt(scratchOffsetB[0] * scratchOffsetB[0] + scratchOffsetB[2] * scratchOffsetB[2]);
@@ -157,7 +155,7 @@ function lerpPositionAroundTarget(
     spherical.toVec3(out, spherical.set(scratchSpherical, lerpNumber(radiusA, radiusB, t), theta, phi));
   }
 
-  vec3.add(out, vec3.transformQuat(out, out, arcUp), vec3.lerp(scratchTarget, pivotA, pivotB, t));
+  vec3.add(out, vec3.transformQuat(out, out, scratchArcUp), vec3.lerp(scratchTarget, pivotA, pivotB, t));
 }
 
 /** Interpolates the position, around a target and `up` when `hints` ask for an arc. Returns whether it arced. */
@@ -178,7 +176,7 @@ function lerpPosition(
       const cylindrical = (hints & BlendHints.sphericalPosition) === 0;
       const pivotA = aroundA ? a.target : b.target;
       const pivotB = aroundB ? b.target : a.target;
-      quat.conjugate(arcUpInverse, upFrame(arcUp, up));
+      quat.conjugate(scratchArcUpInverse, basis.upFrame(scratchArcUp, up));
       lerpPositionAroundTarget(out, a, b, pivotA, pivotB, t, cylindrical, continuity);
       return true;
     }
@@ -232,7 +230,7 @@ export function lerpCameraState(
   t: number,
   hints: BlendHints = BlendHints.none,
   continuity?: AngleContinuity,
-  up: Vec3 = yAxis,
+  up: Vec3 = basis.up,
 ): CameraState {
   const clamped = clamp(t, 0, 1);
   const arc = lerpPosition(out.position, a, b, clamped, hints, continuity, up);
@@ -253,7 +251,7 @@ export function lerpCameraState(
   } else {
     const bQuaternion =
       vec4.dot(out.quaternion, b.quaternion) < 0
-        ? vec4.set(negatedB, -b.quaternion[0], -b.quaternion[1], -b.quaternion[2], -b.quaternion[3])
+        ? vec4.set(scratchNegatedB, -b.quaternion[0], -b.quaternion[1], -b.quaternion[2], -b.quaternion[3])
         : b.quaternion;
     slerpWithContinuity(out.quaternion, a.quaternion, bQuaternion, clamped);
   }
