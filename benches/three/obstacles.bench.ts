@@ -278,6 +278,18 @@ for (const [name, create] of frameScenes) {
   });
 }
 
+/** The example with the camera circling through its walls, so it runs into them and moves back out. */
+const intoWalls = (): Scene => ({ ...pillars(), distance: 6.5, height: 2 });
+
+group('Camera frame into obstacles, example @obstacles', () => {
+  bench(
+    'Decollider',
+    cameraFrames(intoWalls, (camera, obstacles) => {
+      camera.addExtension(new DecolliderExtension({ obstacles }));
+    }),
+  );
+});
+
 /** The terrain with the camera circling low enough to go under its hills part of the way. */
 const lowOverTerrain = (): Scene => ({ ...terrain(), height: 1 });
 
