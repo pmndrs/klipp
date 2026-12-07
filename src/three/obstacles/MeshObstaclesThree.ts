@@ -45,7 +45,14 @@ type CachedInstances = {
   box: Box3;
 };
 
+type CachedBox = {
+  box: Box3;
+  position: Position;
+  version: number;
+};
+
 const trees = new WeakMap<BufferGeometry, CachedTree>();
+const boxes = new WeakMap<BufferGeometry, CachedBox>();
 const instanced = new WeakMap<InstancedMesh, CachedInstances>();
 const scratchBox: Box3 = [0, 0, 0, 0, 0, 0];
 
@@ -104,13 +111,38 @@ function isSolid(object: Object3D): object is Mesh {
   return (object as Mesh).isMesh === true && (object as BatchedMesh).isBatchedMesh !== true;
 }
 
-/** Writes `geometry`'s bounding box to `out`. Returns `false` for a geometry with nothing to hit. */
+/**
+ * Writes a box around `geometry`'s positions to `out`, measured again once they change, as its tree is. Returns `false`
+ * for a geometry with nothing to hit.
+ */
 function boundingBoxOf(geometry: BufferGeometry, out: Box3): boolean {
-  if (!geometry.attributes.position) return false;
-  if (geometry.boundingBox === null) geometry.computeBoundingBox();
-  const { min, max } = geometry.boundingBox!;
-  box3.set(out, min.x, min.y, min.z, max.x, max.y, max.z);
-  return min.x <= max.x && min.y <= max.y && min.z <= max.z;
+  const position = geometry.attributes.position as Position | undefined;
+  if (!position) return false;
+  const version = versionOf(position);
+  let cached = boxes.get(geometry);
+  if (!cached) {
+    cached = { position, version: -1, box: box3.create() };
+    boxes.set(geometry, cached);
+  }
+  if (cached.position !== position || cached.version !== version) {
+    const { box } = cached;
+    box3.empty(box);
+    for (let i = 0; i < position.count; i++) {
+      const x = position.getX(i);
+      const y = position.getY(i);
+      const z = position.getZ(i);
+      box[0] = Math.min(box[0], x);
+      box[1] = Math.min(box[1], y);
+      box[2] = Math.min(box[2], z);
+      box[3] = Math.max(box[3], x);
+      box[4] = Math.max(box[4], y);
+      box[5] = Math.max(box[5], z);
+    }
+    cached.position = position;
+    cached.version = version;
+  }
+  box3.copy(out, cached.box);
+  return out[0] <= out[3] && out[1] <= out[4] && out[2] <= out[5];
 }
 
 /** `mesh`'s instances, placed again when they move or the geometry's bounding box changes. */
