@@ -127,11 +127,6 @@ function runsInto(obstacles: Obstacles, previous: Vec3 | null, position: Vec3, r
   return touches(obstacles, position, radius) || (previous !== null && obstacles.cast(previous, position, 0) < 1);
 }
 
-/** How far a sphere of `radius` gets from `distance` off `point` toward the camera out to `position`: `1` all the way. */
-function wayBack(obstacles: Obstacles, point: Vec3, distance: number, position: Vec3, radius: number): number {
-  return obstacles.cast(vec3.scaleAndAdd(scratchWay, point, scratchDirection, distance), position, radius);
-}
-
 /**
  * Lifts `out` above the `terrain` and keeps it out of `obstacles`, on its target's side, keeping the target where it
  * was on screen. Returns `true` while the camera moves.
@@ -168,12 +163,7 @@ export function update(
   const distance = point ? vec3.length(vec3.subtract(scratchDirection, out.position, point)) : 0;
   if (walls && point && distance >= lineOfSight.ON_TARGET) {
     vec3.scale(scratchDirection, scratchDirection, 1 / distance);
-    const returning = state.displacement > 0 && state.distance < distance;
-    let back = returning && !held ? wayBack(walls, point, state.distance, out.position, radius) : 1;
-    // Swept clear on its way back, the camera neither touches nor passes anything.
-    const ranInto =
-      held ||
-      ((!returning || back < 1) && runsInto(walls, state.hasPrevious ? state.previous : null, out.position, radius));
+    const ranInto = held || runsInto(walls, state.hasPrevious ? state.previous : null, out.position, radius);
     vec3.copy(state.previous, out.position);
     let goal = distance;
     // An obstacle it ran into keeps the camera on its target's side until nothing stands between them.
@@ -182,10 +172,11 @@ export function update(
       state.colliding = fraction < 1;
       if (state.colliding) goal = Math.max(0, fraction * distance - lineOfSight.PRECISION);
     }
-    if (!state.colliding && returning) {
+    if (!state.colliding && state.displacement > 0) {
       // On its way back the camera stops before what it meets.
-      if (held) back = wayBack(walls, point, state.distance, out.position, radius);
-      if (back < 1) goal = state.distance + Math.max(0, back * (distance - state.distance) - lineOfSight.PRECISION);
+      const from = Math.min(state.distance, distance);
+      const back = walls.cast(vec3.scaleAndAdd(scratchWay, point, scratchDirection, from), out.position, radius);
+      if (back < 1) goal = from + Math.max(0, back * (distance - from) - lineOfSight.PRECISION);
     }
     moving =
       obstacleDistance.update(state, distance, goal, decollision.smoothingTime, 0, decollision.damping, dt) || moving;

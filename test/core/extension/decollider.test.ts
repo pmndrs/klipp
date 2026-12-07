@@ -214,22 +214,21 @@ describe('decollider.update', () => {
     expect(out.position[2]).toBeCloseTo(6.799, 3);
   });
 
+  it('stops a camera moving back out that swings through a wall in one frame', () => {
+    const { out, state, frame } = setup({ decollision: { damping: 0.5 } });
+    frame(walls(10.1), null);
+    frame(walls(20), null);
+    expect(state.displacement).toBeGreaterThan(0);
+    frame(planes(0, 3), null, [6, 0, 8]);
+    expect(out.position[0]).toBeLessThan(3);
+  });
+
   it('moves back out with decollision damping once the camera is clear', () => {
     const { out, frame } = setup({ decollision: { damping: 0.5 } });
     frame(walls(10.1), null);
     expect(frame(walls(20), null)).toBe(true);
     expect(out.position[2]).toBeGreaterThan(9.899);
     expect(out.position[2]).toBeLessThan(10);
-  });
-
-  it('casts only its way back while the camera moves back out clear', () => {
-    const { frame } = setup({ decollision: { damping: 0.5 } });
-    frame(walls(10.1), null);
-    frame(walls(20), null);
-    let casts = 0;
-    const clear: Obstacles = { cast: () => (casts++, 1) };
-    expect(frame(clear, null)).toBe(true);
-    expect(casts).toBe(1);
   });
 
   it('holds the nearest push for smoothingTime', () => {
