@@ -1,0 +1,75 @@
+---
+title: Decollider
+description: Keeps the camera above the ground and out of obstacles.
+nav: 43
+---
+
+Lifts the camera above its `terrain` and keeps it out of [`klipp.obstacles`](/advanced/obstacles). A camera that runs into an obstacle moves toward its target until it's in front of it, and slides along it while it stands between them.
+
+## Settings
+
+| Setting | Description | Default |
+| ------- | ----------- | ------- |
+| `obstacles` | Obstacles of its own, instead of `klipp.obstacles`. | |
+| `terrain` | The ground to keep the camera above. | |
+| `cameraRadius` | Distance the camera keeps from obstacles and the ground, in world units. | `0.4` |
+| `decollision.enabled` | Keeps the camera out of obstacles. | `true` |
+| `decollision.damping` | Seconds to move back once the camera is clear. See [Damping](/getting-started/core-concepts#damping). | `0.5` |
+| `decollision.smoothingTime` | Seconds the camera stays as near as obstacles last moved it. | `0` |
+| `terrainResolution.enabled` | Keeps the camera above the `terrain`. | `true` |
+| `terrainResolution.maximumRaycast` | How far above the camera, or above its target when lower, to look for the ground. | `10` |
+| `terrainResolution.damping` | Seconds to come back down once the ground falls away. | `0.5` |
+
+`state.colliding` tells whether an obstacle holds the camera.
+
+## Usage
+
+<Tabs defaultValue="core" syncKey="integration">
+  <TabsList>
+    <TabsTrigger value="core">Core</TabsTrigger>
+    <TabsTrigger value="three">three.js</TabsTrigger>
+    <TabsTrigger value="r3f">React Three Fiber</TabsTrigger>
+  </TabsList>
+  <TabsContent value="core">
+
+```ts
+import { DecolliderExtension } from '@pmndrs/klipp';
+
+klipp.obstacles = obstacles; // anything with cast(from, to, radius), see Obstacles
+camera.addExtension(new DecolliderExtension({ terrain: ground, cameraRadius: 0.3 }));
+```
+
+  </TabsContent>
+  <TabsContent value="three">
+
+```ts
+import { DecolliderExtension } from '@pmndrs/klipp';
+import { MeshObstaclesThree } from '@pmndrs/klipp/three';
+
+klipp.obstacles = new MeshObstaclesThree([rocks, buildings]);
+const terrain = new MeshObstaclesThree([ground]);
+klipp.registerUpdate(() => terrain.update());
+camera.addExtension(new DecolliderExtension({ terrain }));
+```
+
+  </TabsContent>
+  <TabsContent value="r3f">
+
+```tsx
+const groundRef = useRef<MeshObstaclesThree>(null);
+
+<Klipp>
+  <MeshObstacles>{/* rocks, buildings */}</MeshObstacles>
+  <MeshObstacles ref={groundRef} register={false}>{/* ground */}</MeshObstacles>
+  <VirtualCamera name="follow" priority={10}>
+    <Body.Follow target={playerRef} offset={[0, 2, 6]} />
+    <Aim.HardLookAt target={playerRef} />
+    <Extension.Decollider terrain={groundRef} />
+  </VirtualCamera>
+</Klipp>
+```
+
+`ref` gives you the `DecolliderExtension`.
+
+  </TabsContent>
+</Tabs>

@@ -5,11 +5,12 @@ import type { Obstacles } from '../Obstacles';
 import { withDefaults } from '../params';
 
 import * as cameraSpace from '../aim/cameraSpace';
-import * as damping from '../damping/damping';
 import { lookRotation } from '../aim/lookRotation';
-import type { DamperState, DampingConstant } from '../damping/damping';
+import type { DampingConstant } from '../damping/damping';
 
 import * as lineOfSight from './lineOfSight';
+import * as obstacleDistance from './obstacleDistance';
+import type { ObstacleDistanceState } from './obstacleDistance';
 
 export type DeoccluderParams = {
   /** Distance the camera keeps from obstacles, in world units. */
@@ -43,32 +44,17 @@ export const createParams = (settings?: Partial<DeoccluderParams>): DeoccluderPa
     settings,
   );
 
-export type DeoccluderState = {
+export type DeoccluderState = ObstacleDistanceState & {
   /** Whether an obstacle stood between the target and the camera this frame. */
   occluded: boolean;
   /** Seconds obstacles have stood in the way, counting down from `minimumOcclusionTime` while the way is clear. */
   occludedTime: number;
-  /** How far the camera was moved toward its target this frame. */
-  displacement: number;
-  /** Distance from the target to the camera this frame, once moved. */
-  distance: number;
-  /** The nearest distance obstacles moved the camera to within the last `smoothingTime`. */
-  heldDistance: number;
-  /** Seconds since `heldDistance` was set. */
-  heldTime: number;
-  damper: DamperState;
-  hasPrevious: boolean;
 };
 
 export const createState = (): DeoccluderState => ({
+  ...obstacleDistance.createState(),
   occluded: false,
   occludedTime: 0,
-  displacement: 0,
-  distance: 0,
-  heldDistance: 0,
-  heldTime: Infinity,
-  damper: damping.createState(),
-  hasPrevious: false,
 });
 
 /** Gap left before the surface the camera stops at, so the next cast doesn't start on it. */
@@ -82,14 +68,9 @@ const to: Vec3 = [0, 0, 0];
 const local: Vec3 = [0, 0, 0];
 const look: Quat = [0, 0, 0, 1];
 
-const isInstant = (time: DampingConstant): boolean => typeof time === 'number' && time <= 0;
-
 function forget(state: DeoccluderState): boolean {
-  state.hasPrevious = false;
+  obstacleDistance.reset(state);
   state.occludedTime = 0;
-  state.heldTime = Infinity;
-  state.displacement = 0;
-  damping.reset(state.damper);
   return false;
 }
 
@@ -133,42 +114,22 @@ export function update(
   state.occludedTime = state.occluded
     ? state.occludedTime + dt
     : Math.max(Math.min(state.occludedTime, params.minimumOcclusionTime) - dt, 0);
-  if (goal < distance && (state.heldTime >= params.smoothingTime || goal < state.heldDistance)) {
-    state.heldDistance = goal;
-    state.heldTime = 0;
-  }
-  const holding = state.heldTime < params.smoothingTime && state.heldDistance < goal;
-  if (holding) goal = state.heldDistance;
-  state.heldTime += dt;
-
-  const displacement = distance - goal;
-  const time = displacement > state.displacement ? params.dampingWhenOccluded : params.damping;
-  let next = goal;
-  if (state.hasPrevious && (displacement > 0 || state.displacement > 0) && !isInstant(time)) {
-    const { damper } = state;
-    // From last frame's distance or the Body's less last frame's move, whichever is nearer the goal, so the
-    // Body's own moves pass undamped.
-    const kept = state.distance;
-    const followed = distance - state.displacement;
-    if (!damper.hasUpdated) damping.start(damper);
-    damper.value = Math.abs(goal - kept) < Math.abs(goal - followed) ? kept : followed;
-    // Speed gathered toward an earlier goal never carries the camera away from this one.
-    if ((goal - damper.value) * damper.velocity < 0) damper.velocity = 0;
-    next = Math.min(damping.damp(damper, goal, time, dt).value, distance);
-  } else {
-    damping.reset(state.damper);
-  }
-
-  state.displacement = distance - next;
-  state.distance = next;
-  state.hasPrevious = true;
+  const moving = obstacleDistance.update(
+    state,
+    distance,
+    goal,
+    params.smoothingTime,
+    params.dampingWhenOccluded,
+    params.damping,
+    dt,
+  );
   if (state.displacement > 0) {
     cameraSpace.fromWorld(local, out.position, out.quaternion, point);
-    vec3.scaleAndAdd(out.position, point, direction, next);
+    vec3.scaleAndAdd(out.position, point, direction, state.distance);
     if (local[2] < 0) {
       lookRotation(look, out.position, point, out.referenceUp, out.quaternion);
       cameraSpace.rotateToDirection(out.quaternion, look, local);
     }
   }
-  return next !== goal || waiting || holding;
+  return moving || waiting;
 }

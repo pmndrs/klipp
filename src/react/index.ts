@@ -25,6 +25,7 @@ export { KlippControls, type KlippControlsEventProps, type KlippControlsProps } 
 export { Extension } from './extension/Extension';
 export { CameraOffset, type CameraOffsetProps } from './extension/CameraOffset';
 export { Confiner, type ConfinerProps } from './extension/Confiner';
+export { Decollider, type DecolliderProps } from './extension/Decollider';
 export { Deoccluder, type DeoccluderProps } from './extension/Deoccluder';
 export { FollowZoom, type FollowZoomProps } from './extension/FollowZoom';
 export { GroupFraming, type GroupFramingProps } from './extension/GroupFraming';

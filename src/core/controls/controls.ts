@@ -353,7 +353,7 @@ export const createPanTransition = (): PanTransition => ({
 export function startPan(transition: PanTransition, pan: Vec3, goal: Vec3, time: DampingConstant): void {
   vec3.copy(transition.goal, goal);
   transition.damping = time;
-  if (typeof time === 'number' && time <= 0) {
+  if (damping.isInstant(time)) {
     transition.active = false;
     vec3.copy(pan, goal);
     return;

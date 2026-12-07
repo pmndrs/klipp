@@ -18,6 +18,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as cameraState from '../../src/core/cameraState';
 import * as deoccluder from '../../src/core/extension/deoccluder';
 import * as triangleTree from '../../src/core/obstacles/triangleTree';
+import { DecolliderExtension } from '../../src/core/extension/DecolliderExtension';
 import { DeoccluderExtension } from '../../src/core/extension/DeoccluderExtension';
 import { ShotQualityEvaluatorExtension } from '../../src/core/extension/ShotQualityEvaluatorExtension';
 import type { Obstacles } from '../../src/core/Obstacles';
@@ -250,6 +251,12 @@ const frameScenes: [string, () => Scene][] = [
 for (const [name, create] of frameScenes) {
   group(`Camera frame with obstacles, ${name} @obstacles`, () => {
     bench(
+      'Decollider',
+      cameraFrames(create, (camera, obstacles) => {
+        camera.addExtension(new DecolliderExtension({ obstacles }));
+      }),
+    );
+    bench(
       'Deoccluder',
       cameraFrames(create, (camera, obstacles) => {
         camera.addExtension(new DeoccluderExtension({ obstacles }));
@@ -270,6 +277,24 @@ for (const [name, create] of frameScenes) {
     );
   });
 }
+
+/** The terrain with the camera circling low enough to go under its hills part of the way. */
+const lowOverTerrain = (): Scene => ({ ...terrain(), height: 1 });
+
+group('Camera frame with terrain, 320k triangles @obstacles', () => {
+  bench(
+    'Decollider, terrain',
+    cameraFrames(lowOverTerrain, (camera, terrain) => {
+      camera.addExtension(new DecolliderExtension({ terrain }));
+    }),
+  );
+  bench(
+    'Decollider, terrain also as obstacles',
+    cameraFrames(lowOverTerrain, (camera, terrain) => {
+      camera.addExtension(new DecolliderExtension({ obstacles: terrain, terrain }));
+    }),
+  );
+});
 
 /** `triangles` in a seeded random order, as in a mesh whose triangles follow no pattern in space. */
 function shuffled(triangles: Uint32Array): Uint32Array {

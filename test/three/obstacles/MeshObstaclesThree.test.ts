@@ -38,6 +38,12 @@ describe('MeshObstaclesThree', () => {
     expect(obstacles.cast([0, 0, 10], [0, 0, 0], 0.5)).toBeCloseTo(0.44, 9);
   });
 
+  it('gets a sphere that starts on a face nowhere, whichever way it goes', () => {
+    const obstacles = new MeshObstaclesThree([wall()]);
+    expect(obstacles.cast([0, 0, 4.7], [0, 0, 0], 0.5)).toBe(0);
+    expect(obstacles.cast([0, 0, 4.7], [0, 0, 10], 0.5)).toBe(0);
+  });
+
   it('touches an edge beside the line, within the radius', () => {
     const pole = box([0.1, 10, 0.1], [0.5, 0, 5]);
     const obstacles = new MeshObstaclesThree([pole]);

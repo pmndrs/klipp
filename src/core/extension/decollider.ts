@@ -1,0 +1,203 @@
+import { clamp, vec3, type Quat, type Vec3 } from 'math';
+
+import type { CameraState } from '../cameraState';
+import type { Obstacles } from '../Obstacles';
+import { withDefaults } from '../params';
+
+import * as cameraSpace from '../aim/cameraSpace';
+import * as damping from '../damping/damping';
+import { lookRotation } from '../aim/lookRotation';
+import type { DamperState, DampingConstant } from '../damping/damping';
+
+import * as lineOfSight from './lineOfSight';
+import * as obstacleDistance from './obstacleDistance';
+import type { ObstacleDistanceState } from './obstacleDistance';
+
+export type DecolliderDecollision = {
+  enabled: boolean;
+  /** Response time for moving back once the camera is clear of obstacles. */
+  damping: DampingConstant;
+  /** Seconds the camera stays at least as near as obstacles last moved it, so obstacles in a row don't bounce it. */
+  smoothingTime: number;
+};
+
+export type DecolliderTerrainResolution = {
+  enabled: boolean;
+  /** How far above the camera, or above its target when the camera is lower, to look for the ground, in world units. */
+  maximumRaycast: number;
+  /** Response time for coming back down once the ground falls away. */
+  damping: DampingConstant;
+};
+
+export type DecolliderParams = {
+  /** Distance the camera keeps from obstacles and the ground, in world units. */
+  cameraRadius: number;
+  /** Keeps the camera out of obstacles, on its target's side. */
+  decollision: DecolliderDecollision;
+  /** Keeps the camera above the ground. */
+  terrainResolution: DecolliderTerrainResolution;
+};
+
+/** Settings of a Decollider. `decollision` and `terrainResolution` fill in the fields left out. */
+export type DecolliderSettings = Partial<Pick<DecolliderParams, 'cameraRadius'>> & {
+  decollision?: Partial<DecolliderDecollision>;
+  terrainResolution?: Partial<DecolliderTerrainResolution>;
+};
+
+/** Every setting from `settings`, or its default. */
+export const createParams = ({
+  cameraRadius = 0.4,
+  decollision,
+  terrainResolution,
+}: DecolliderSettings = {}): DecolliderParams => ({
+  cameraRadius,
+  decollision: withDefaults({ enabled: true, damping: 0.5, smoothingTime: 0 }, decollision),
+  terrainResolution: withDefaults({ enabled: true, maximumRaycast: 10, damping: 0.5 }, terrainResolution),
+});
+
+export type DecolliderState = ObstacleDistanceState & {
+  /** Whether the camera ran into an obstacle that still stands between it and its target. */
+  colliding: boolean;
+  /** Where the camera was before the push last frame. */
+  previous: Vec3;
+  /** How far the camera was lifted above the ground this frame. */
+  lift: number;
+  /** Height of the camera along `referenceUp` before the lift this frame. */
+  heightBeforeLift: number;
+  liftDamper: DamperState;
+};
+
+export const createState = (): DecolliderState => ({
+  ...obstacleDistance.createState(),
+  colliding: false,
+  previous: [0, 0, 0],
+  lift: 0,
+  heightBeforeLift: 0,
+  liftDamper: damping.createState(),
+});
+
+/** Gap left before the surface the camera stops at, so the next cast doesn't start on it. */
+const PRECISION = 1e-3;
+
+const up: Vec3 = [0, 0, 0];
+const above: Vec3 = [0, 0, 0];
+const direction: Vec3 = [0, 0, 0];
+const ahead: Vec3 = [0, 0, 0];
+const way: Vec3 = [0, 0, 0];
+const local: Vec3 = [0, 0, 0];
+const look: Quat = [0, 0, 0, 1];
+
+function forget(state: DecolliderState): void {
+  obstacleDistance.reset(state);
+  state.colliding = false;
+  state.lift = 0;
+  damping.reset(state.liftDamper);
+}
+
+/** How far to lift `position` along `up` to stand `radius` above the ground, looking from `height` above it. */
+function groundLift(terrain: Obstacles, position: Vec3, point: Vec3 | null, radius: number, height: number): number {
+  if (height <= 0) return 0;
+  // The target stands above the ground, so looking from above it finds the ground over a camera far below it.
+  const reach = height + (point ? Math.max(0, vec3.dot(vec3.subtract(above, point, position), up)) : 0);
+  const fraction = clamp(terrain.cast(vec3.scaleAndAdd(above, position, up, reach), position, radius), 0, 1);
+  return fraction < 1 ? (1 - fraction) * reach + PRECISION : 0;
+}
+
+/** Lowers the lift from last frame's toward `needed`, never below it. */
+function settleLift(state: DecolliderState, needed: number, rise: number, time: DampingConstant, dt: number): number {
+  const damper = state.liftDamper;
+  if (needed >= state.lift || damping.isInstant(time)) {
+    damping.reset(damper);
+    return needed;
+  }
+  if (!damper.hasUpdated) damping.start(damper);
+  // A camera that rises on its own keeps its height, so the lift never carries it higher.
+  damper.value = Math.max(needed, state.lift - Math.max(rise, 0));
+  return Math.max(damping.damp(damper, needed, time, dt).value, needed);
+}
+
+/** Whether a sphere of `radius` at `position` touches an obstacle: a cast that starts on one gets nowhere. */
+function touches(obstacles: Obstacles, position: Vec3, radius: number): boolean {
+  return obstacles.cast(position, vec3.scaleAndAdd(ahead, position, direction, -PRECISION), radius) <= 0;
+}
+
+/** Whether the camera touches an obstacle at `position`, or passed into or through one on its way from `previous`. */
+function runsInto(obstacles: Obstacles, previous: Vec3 | null, position: Vec3, radius: number): boolean {
+  // A sphere swept clear from last frame's spot neither touches nor passes anything.
+  if (previous && obstacles.cast(previous, position, radius) >= 1) return false;
+  return touches(obstacles, position, radius) || (previous !== null && obstacles.cast(previous, position, 0) < 1);
+}
+
+/**
+ * Lifts `out` above the `terrain` and keeps it out of `obstacles`, on its target's side, keeping the target where it
+ * was on screen. Returns `true` while the camera moves.
+ */
+export function update(
+  out: CameraState,
+  state: DecolliderState,
+  params: DecolliderParams,
+  obstacles: Obstacles | null,
+  terrain: Obstacles | null,
+  dt: number,
+  justActivated: boolean,
+): boolean {
+  if (justActivated) forget(state);
+  const held = state.colliding;
+  state.colliding = false;
+  const { decollision, terrainResolution } = params;
+  const radius = Math.max(params.cameraRadius, 0);
+  const ground = terrainResolution.enabled ? terrain : null;
+  const height = terrainResolution.maximumRaycast;
+  const point = lineOfSight.target(out);
+  if (point) cameraSpace.fromWorld(local, out.position, out.quaternion, point);
+  vec3.normalize(up, out.referenceUp);
+
+  const heightBeforeLift = vec3.dot(out.position, up);
+  const needed = ground ? groundLift(ground, out.position, point, radius, height) : 0;
+  state.lift = settleLift(state, needed, heightBeforeLift - state.heightBeforeLift, terrainResolution.damping, dt);
+  state.heightBeforeLift = heightBeforeLift;
+  let moving = state.lift !== needed;
+  let moved = state.lift > 0;
+  vec3.scaleAndAdd(out.position, out.position, up, state.lift);
+
+  const walls = decollision.enabled ? obstacles : null;
+  const distance = point ? vec3.length(vec3.subtract(direction, out.position, point)) : 0;
+  if (walls && point && distance >= PRECISION) {
+    vec3.scale(direction, direction, 1 / distance);
+    const ranInto = held || runsInto(walls, state.hasPrevious ? state.previous : null, out.position, radius);
+    vec3.copy(state.previous, out.position);
+    let goal = distance;
+    // An obstacle it ran into keeps the camera on its target's side until nothing stands between them.
+    if (ranInto) {
+      const fraction = lineOfSight.cast(walls, point, out.position, radius);
+      state.colliding = fraction < 1;
+      if (state.colliding) goal = Math.max(0, fraction * distance - PRECISION);
+    }
+    if (!state.colliding && state.displacement > 0) {
+      // On its way back the camera stops before what it meets.
+      const from = Math.min(state.distance, distance);
+      const back = walls.cast(vec3.scaleAndAdd(way, point, direction, from), out.position, radius);
+      if (back < 1) goal = from + Math.max(0, back * (distance - from) - PRECISION);
+    }
+    moving =
+      obstacleDistance.update(state, distance, goal, decollision.smoothingTime, 0, decollision.damping, dt) || moving;
+    if (state.displacement > 0) {
+      moved = true;
+      vec3.scaleAndAdd(out.position, point, direction, state.distance);
+      // Pushed toward the target, the camera can sink into the ground, which lifts it again at once.
+      const again = ground ? groundLift(ground, out.position, point, radius, height) : 0;
+      if (again > 0) {
+        vec3.scaleAndAdd(out.position, out.position, up, again);
+        state.lift = 0;
+      }
+    }
+  } else {
+    obstacleDistance.reset(state);
+  }
+
+  if (point && moved && local[2] < 0) {
+    lookRotation(look, out.position, point, out.referenceUp, out.quaternion);
+    cameraSpace.rotateToDirection(out.quaternion, look, local);
+  }
+  return moving;
+}

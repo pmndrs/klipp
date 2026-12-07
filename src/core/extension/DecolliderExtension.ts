@@ -1,0 +1,51 @@
+import type { CameraState } from '../cameraState';
+import type { Obstacles } from '../Obstacles';
+import type { VirtualCamera } from '../VirtualCamera';
+
+import * as decollider from './decollider';
+import type {
+  DecolliderDecollision,
+  DecolliderParams,
+  DecolliderSettings,
+  DecolliderTerrainResolution,
+} from './decollider';
+
+export type DecolliderOptions = DecolliderSettings & {
+  /** Obstacles of its own to push the camera out of, in place of the camera's `klipp.obstacles`. */
+  obstacles?: Obstacles | null;
+  /** The ground to keep the camera above. */
+  terrain?: Obstacles | null;
+};
+
+/** Keeps the camera above the `terrain` and out of `klipp.obstacles`, after the Aim. */
+export class DecolliderExtension implements DecolliderParams {
+  declare cameraRadius: number;
+  declare decollision: DecolliderDecollision;
+  declare terrainResolution: DecolliderTerrainResolution;
+
+  /** Obstacles of its own to push the camera out of, in place of the camera's `klipp.obstacles`. */
+  obstacles: Obstacles | null;
+  /** The ground to keep the camera above. */
+  terrain: Obstacles | null;
+  readonly state = decollider.createState();
+  readonly applyAfter = 'aim';
+  /** The camera the extension is on, set by the camera. */
+  camera: VirtualCamera | null = null;
+
+  constructor({ obstacles = null, terrain = null, ...settings }: DecolliderOptions = {}) {
+    this.obstacles = obstacles;
+    this.terrain = terrain;
+    Object.assign(this, decollider.createParams(settings));
+  }
+
+  update = (out: CameraState, dt: number, justActivated: boolean): boolean =>
+    decollider.update(
+      out,
+      this.state,
+      this,
+      this.obstacles ?? this.camera?.klipp?.obstacles ?? null,
+      this.terrain,
+      dt,
+      justActivated,
+    );
+}

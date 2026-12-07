@@ -1,7 +1,7 @@
 ---
 title: ShotQualityEvaluator
 description: Judges whether the camera sees its target and how far it is.
-nav: 48
+nav: 49
 ---
 
 Rates the shot without moving the camera, so [`ClearShot`](/groups/clear-shot) can pick the best camera. While the target is out of view or behind an obstacle, the shot's `shotQuality` is scaled by `0.2`. Near `optimalDistance` from the target, it grows up to `1 + maxQualityBoost` times. It judges the Aim's target, or the Body's without one, and casts against [`klipp.obstacles`](/advanced/obstacles) or its own `obstacles`.
