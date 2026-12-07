@@ -4,33 +4,31 @@ description: Picks the winning camera, blends between shots and drives the real 
 nav: 10
 ---
 
-The camera director: it runs every [virtual camera](/api/virtual-camera), picks the winner, blends between shots, and puts the result on your camera.
-
-`Klipp` works with any renderer: put its `shot` on your camera after `update`. Integrations write it for you, like `KlippThree` for three.js and `<Klipp>` for React Three Fiber.
+The camera director: it runs every [virtual camera](/api/virtual-camera), picks the winner, blends between shots, and puts the result on your camera. On the core, put its `shot` on your camera after `update`. `KlippThree` and `<Klipp>` do it for you.
 
 ## Members
 
 | Member | Description |
 | ------ | ----------- |
-| `add(camera)`, `remove(camera)` | Adds or removes a [virtual camera](/api/virtual-camera). Adding moves it from any other klipp. |
-| `update(dt)` | Runs one frame. Returns `true` while something is still moving or the shot changed. |
-| `shot` | The current shot, see below. |
-| `setSize(width, height)` | The viewport size in CSS pixels, for pieces that frame by screen position and for panning [`KlippControls`](/controls/klipp-controls). |
+| `add(camera)`, `remove(camera)` | Adds or removes a [virtual camera](/api/virtual-camera). |
+| `update(dt)` | Runs one frame. Returns `true` while something moves or the shot changed. |
+| `shot` | The current shot, see [below](#the-shot). |
+| `setSize(width, height)` | The viewport size in CSS pixels, for pieces that frame on screen. |
 | `setInsets(insets)`, `insets` | How many CSS pixels of the viewport UI covers on each side. See [Insets](#insets). |
-| `insetsDamping` | Response time for the shot to follow new insets, `0` by default. |
-| `orthographic` | Whether the camera being driven is orthographic. See [Orthographic cameras](#orthographic-cameras). |
+| `insetsDamping` | Seconds for the shot to follow new insets. `0` by default. |
+| `orthographic` | Whether the driven camera is orthographic. See [Orthographic cameras](#orthographic-cameras). |
 | `up` | Which way is up in the scene, `[0, 1, 0]` by default. See [Up](#up). |
-| `obstacles` | The scene's [obstacles](/advanced/obstacles), for pieces like [`Deoccluder`](/extension/deoccluder). `null` by default. |
-| `defaultBlend`, `customBlends` | The blends, changeable at any time. |
+| `obstacles` | The scene's [obstacles](/advanced/obstacles). `null` by default. |
+| `defaultBlend`, `customBlends` | The [blends](/blending/introduction). |
 | `registerUpdate(fn)` | Runs `fn` every frame before the cameras, for input. Returns a function that stops it. |
-| `requestFrame()` | Asks for one more frame, through `subscribeFrameRequest`. |
-| `subscribeFrameRequest(listener)` | Calls `listener` when something changes between frames, for a loop that runs only [on demand](/advanced/on-demand-rendering). Returns a function that stops it. |
-| `mode` | `'enabled'`, `'standby'` or `'disabled'`. See below. |
+| `requestFrame()` | Asks for one more frame. |
+| `subscribeFrameRequest(listener)` | Calls `listener` when a frame is needed, for rendering [on demand](/advanced/on-demand-rendering). Returns a function that stops it. |
+| `mode` | `'enabled'`, `'standby'` or `'disabled'`. See [below](#mode). |
 | `activeCameraName`, `isActive(name)` | The winner, the camera the shot is heading to. |
 | `activeCameraState` | The winner's own state, before blending. |
 | `liveCameraName`, `isLive(name)` | The camera fully on screen, once the blend into it has finished. |
 | `isBlending` | Whether a blend is in progress. |
-| `weightOf(name)` | The share of the camera named `name` in the shot, from `0` to `1`. A camera in a group has its own [`screenWeight`](/api/virtual-camera#members). |
+| `weightOf(name)` | A camera's share of the shot, from `0` to `1`. For a camera in a group, read its [`screenWeight`](/api/virtual-camera#members). |
 
 Klipp is also an event target, see [Events](/api/events).
 
@@ -42,7 +40,7 @@ Klipp is also an event target, see [Events](/api/events).
 | `'standby'` | yes | no |
 | `'disabled'` | no | no |
 
-Use `'standby'` to hand the camera to something else for a while (an editor, a photo mode). Klipp keeps its cameras updated in the background, so they're ready the moment you switch back.
+`'standby'` hands the camera to something else for a while, like an editor or a photo mode. The cameras keep updating, so they're ready when you switch back.
 
 ## The shot
 
@@ -50,39 +48,35 @@ Use `'standby'` to hand the camera to something else for a while (an editor, a p
 
 | Field | Description |
 | ----- | ----------- |
-| `position`, `quaternion` | Where the camera is and how it's turned: `[x, y, z]` and `[x, y, z, w]`. |
-| `fov`, `near`, `far` | Lens settings, `fov` in degrees. |
-| `orthographicSize` | Half the view's height in world units, used by an orthographic camera instead of `fov`. |
-| `viewOffset` | Shifts the view without moving the camera, as a fraction of half the viewport, [insets](#insets) included. `[0, 0]` is centered. |
-| `shotQuality` | How good the shot is, `1` for a plain one. See [ShotQualityEvaluator](/extension/shot-quality-evaluator). |
+| `position`, `quaternion` | `[x, y, z]` and `[x, y, z, w]`. |
+| `fov`, `near`, `far` | The lens, `fov` in degrees. |
+| `orthographicSize` | Half the view's height in world units, for an orthographic camera. |
+| `viewOffset` | Shifts the view without moving the camera, as a fraction of half the viewport. `[0, 0]` is centered. |
+| `shotQuality` | How good the shot is. See [ShotQualityEvaluator](/extension/shot-quality-evaluator). |
 
-To react only when `shot` changes, override `write`, see [Building on the core](/getting-started/building-on-the-core#your-own-integration).
+To react only when the shot changes, override `write`, see [Building on the core](/getting-started/building-on-the-core#your-own-integration).
 
 ## Orthographic cameras
 
-An orthographic camera shows `orthographicSize` world units above and below the center of the view, at any distance. Each virtual camera has its own size, like its `fov`: set it with [`Lens`](/extension/lens) or in `initialState`, and blends move between sizes.
+An orthographic camera shows `orthographicSize` world units above and below the center of the view. Each virtual camera has its own size, set with [`Lens`](/extension/lens) or in `initialState`, and blends move between sizes.
 
-`orthographic` tells the pieces whether the camera being driven is orthographic. `KlippThree` and `<Klipp>` set it from their camera, also when it is swapped, for example for drei's `<OrthographicCamera makeDefault>`. On the core, set it yourself.
-
-`KlippThree` writes the size through the camera's `zoom`, so after a resize the same part of the world stays in view. New virtual cameras start from the size of the camera `KlippThree` was created with, like `<Canvas orthographic camera={{ zoom: 50 }}>`.
+`KlippThree` and `<Klipp>` set `orthographic` from their camera. On the core, set it yourself. New virtual cameras start from the size of the camera `KlippThree` was created with, like `<Canvas orthographic camera={{ zoom: 50 }}>`.
 
 ## Up
 
-`up` is the direction the scene treats as up. Every camera starts each frame from it as its `referenceUp`, unless its `initialState` sets one, so orbits turn around it, `worldSpace` offsets keep `y` along it, and blend hints arc around it. A scene from a tool with `z` up, like Blender or CAD, sets it to `[0, 0, 1]`.
+`up` is the direction the scene treats as up. Orbits turn around it, `worldSpace` offsets keep `y` along it, and blend hints arc around it. For a scene with `z` up, like one from Blender or CAD, set it to `[0, 0, 1]`.
 
-`KlippThree` and `<Klipp>` take it from their camera's `up`, like `<Canvas camera={{ up: [0, 0, 1] }}>`. On the core, pass `up` to `Klipp` or set it at any time.
+`KlippThree` and `<Klipp>` take it from their camera's `up`, like `<Canvas camera={{ up: [0, 0, 1] }}>`. On the core, pass it to `Klipp`.
 
 ## Insets
 
-UI over part of the canvas, like a side panel or a drawer, covers part of the shot. `setInsets` tells Klipp how many CSS pixels it covers on each side, `0` for a side left out, and the shot is centered in the rest:
+When UI covers part of the canvas, like a side panel, `setInsets` tells Klipp how many CSS pixels it covers on each side, and the shot is centered in the rest:
 
 ```ts
 klipp.setInsets({ right: panel.offsetWidth });
 ```
 
-The insets move the center of the view through `shot.viewOffset`, and a camera's own `viewOffset` shifts the view within the uncovered part. They apply to every camera, and only the shot has them, not `activeCameraState`. `insetsDamping` eases the shot when they change. On the core, put `shot.viewOffset` on your camera.
-
-Pieces that frame on screen, like the composers, `GroupFraming`, `FollowZoom` and `fit` on `KlippControls`, frame in the uncovered part, and debug zones are drawn in it.
+The insets reach your camera through `shot.viewOffset`: on the core, put it on your camera. Pieces that frame on screen, like the composers and `GroupFraming`, frame in the uncovered part.
 
 ## Usage
 

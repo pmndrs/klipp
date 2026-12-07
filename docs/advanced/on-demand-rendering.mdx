@@ -4,9 +4,9 @@ description: Render only while the camera is moving.
 nav: 90
 ---
 
-`klipp.update` returns `true` while anything is still moving (a blend, damping catching up, a shake), or the shot changed this frame. Render only then, and skip frames while the camera has settled.
+`klipp.update` returns `true` while something moves, like a blend, damping or a shake, or the shot changed this frame. Render only then.
 
-Keep calling `update` every frame, even while nothing renders: it notices on its own when a target moves. A loop that stops calling `update` while idle starts again from `klipp.subscribeFrameRequest(listener)` and `impulseField.subscribeImpulses(listener)`, called whenever something changes through Klipp between frames.
+Keep calling `update` every frame, even while nothing renders: that's how it notices a target moving. A loop that stops calling `update` while idle can restart from `klipp.subscribeFrameRequest(listener)` and `impulseField.subscribeImpulses(listener)`, called whenever something changes through Klipp between frames.
 
 ## Usage
 

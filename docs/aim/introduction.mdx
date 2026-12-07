@@ -4,7 +4,7 @@ description: Decides where the camera looks.
 nav: 30
 ---
 
-An Aim rotates the camera. It never moves it, that's the [Body](/body/introduction)'s job. Each virtual camera has at most one Aim: setting another replaces it. It always runs after the Body.
+An Aim decides where the camera looks, and the [Body](/body/introduction) where it is. A camera has at most one Aim, and without one it keeps its starting rotation, [`initialState`](/api/virtual-camera#initialstate).
 
 ## Which one?
 
@@ -15,8 +15,6 @@ An Aim rotates the camera. It never moves it, that's the [Body](/body/introducti
 | [`RotateWithFollowTarget`](/aim/rotate-with-follow-target) | Copying a target's rotation: first person, mounted cameras. |
 | [`PanTilt`](/aim/pan-tilt) | Letting the user look around with the mouse or touch. |
 | [`SplineDollyLookAtTargets`](/aim/spline-dolly-look-at-targets) | Looking along a [`SplineDolly`](/body/spline-dolly) path, or at points placed along it. |
-
-Without an Aim the camera keeps its starting rotation, [`initialState`](/api/virtual-camera#initialstate).
 
 ## Usage
 

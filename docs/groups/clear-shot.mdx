@@ -4,9 +4,7 @@ description: Shows the camera with the best shot, like one with a clear view of 
 nav: 78
 ---
 
-Shows the child camera with the best `shotQuality`, which each child rates with a [`ShotQualityEvaluator`](/extension/shot-quality-evaluator). A child has to stay the best for `activateAfter` before the group heads to it, and the shot stays on a child for at least `minDuration`.
-
-Every time the group becomes the active camera, it cuts to the best child.
+Shows the child camera with the best `shotQuality`, rated by a [`ShotQualityEvaluator`](/extension/shot-quality-evaluator) on each child. Every time the group becomes the active camera, it cuts to the best child.
 
 ## Settings
 
@@ -14,7 +12,7 @@ Every time the group becomes the active camera, it cuts to the best child.
 | ------- | ----------- | ------- |
 | `activateAfter` | Seconds a child has to stay the best before the group heads to it. | `0` |
 | `minDuration` | Seconds the shot stays on a child before the group may head to another. | `0` |
-| `defaultBlend` | Blend between children that has no `customBlends` entry. See [Blending](/blending/introduction). | 2 s ease-in-out |
+| `defaultBlend` | Blend between children without a `customBlends` entry. See [Blending](/blending/introduction). | 2 s ease-in-out |
 | `customBlends` | Blends between particular children. | `[]` |
 
 ## Usage

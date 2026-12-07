@@ -4,7 +4,7 @@ description: One-off camera shakes from events like explosions and hits.
 nav: 55
 ---
 
-Fire an impulse from anywhere in your game, and every camera listening to it reacts. Impulses live in an `ImpulseField`. The shared `impulseField` is enough unless you want separate event streams:
+Fire an impulse from anywhere in your game, and every camera with an `ImpulseListener`, a [Noise](/noise/introduction), reacts to it. Impulses live in an `ImpulseField`, and the shared `impulseField` is enough unless you want separate streams:
 
 ```ts
 import { impulseField, ImpulseShapes } from '@pmndrs/klipp';
@@ -20,38 +20,30 @@ function onExplosion(position: [number, number, number]) {
 }
 ```
 
-A camera reacts once it has an `ImpulseListener`, a [Noise](/noise/introduction).
-
 ## Generating an impulse
 
 | Option | Description | Default |
 | ------ | ----------- | ------- |
 | `position` | Where the impulse happens, in world space. | |
-| `direction` | Which way, and how far, the camera gets pushed at the peak. A bigger vector is a stronger kick. | `[0, 0, 0]` |
+| `direction` | Which way and how far the camera gets pushed at the peak. | `[0, 0, 0]` |
 | `shape` | How the strength changes over time: `ImpulseShapes.recoil`, `bump`, `explosion`, `rumble`, or your own `(t) => number`. | `ImpulseShapes.bump` |
 | `duration` | Length in seconds. | `0.4` |
-| `radius` | Distance from `position` where the impulse is felt at full strength. | `0` |
-| `dissipationDistance` | Distance beyond `radius` over which it fades out. `0` means it's felt everywhere. | `0` |
+| `radius` | Distance from `position` where it's felt at full strength. | `0` |
+| `dissipationDistance` | Distance past `radius` over which it fades out. `0` means it's felt everywhere. | `0` |
 | `propagationSpeed` | How fast it travels, in units per second, so faraway cameras feel it later. | `Infinity` |
-| `channel` | Bitmask to target specific listeners. See `channelMask` below. | `1` |
+| `channel` | Bitmask to reach only some listeners, see `channelMask`. | `1` |
 
 ## Listener settings
 
 | Setting | Description | Default |
 | ------- | ----------- | ------- |
-| `gain` | Multiplies the impulse strength. `0` mutes this listener. | `1` |
-| `shake` | Adds a rattle on top of the push. See below. | |
-| `cameraSpace` | Treat `direction` relative to the camera instead of the world. See below. | `false` |
-| `channelMask` | Only react to impulses where `channel & channelMask` is not `0`. | `1` |
-| `field` | A separate `ImpulseField` to listen to instead of the shared `impulseField`. | `impulseField` |
+| `gain` | Multiplies the impulse strength. `0` mutes the listener. | `1` |
+| `shake` | Adds a rattle on top of the push: a [`BasicMultiChannelPerlin`](/noise/basic-multi-channel-perlin) that grows and fades with the impulse. | |
+| `cameraSpace` | Read `direction` relative to the camera instead of the world. | `false` |
+| `channelMask` | Only react to impulses where `channel & channelMask` isn't `0`. | `1` |
+| `field` | An `ImpulseField` to listen to instead of the shared `impulseField`. | `impulseField` |
 
-## Adding a rattle
-
-An impulse on its own only pushes the camera. `shake` adds rotation and jitter that grows and fades with it. It's a [`BasicMultiChannelPerlin`](/noise/basic-multi-channel-perlin) whose `amplitudeGain` follows the impulse strength.
-
-## Camera-relative impulses
-
-By default `direction` is in world space, which suits explosions: the camera gets pushed away from where it happened. For recoil or a landing thump, use `cameraSpace` so the same `direction` always kicks the same way on screen.
+By default `direction` is in world space, which suits explosions. For recoil or a landing thump, use `cameraSpace`, so the same `direction` always kicks the same way on screen.
 
 ## Usage
 

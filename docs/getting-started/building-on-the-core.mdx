@@ -4,7 +4,7 @@ description: Integrate Klipp with your own renderer or engine, or use the data a
 nav: 5
 ---
 
-The core is the whole camera system. An integration only adapts the two places where it meets your world: where the shot goes, and where the targets come from. Klipp's own integrations are built exactly this way.
+An integration adapts the core in two places: where the shot goes, and where the targets come from. Klipp's own integrations are built this way.
 
 ## Your own integration
 
@@ -12,7 +12,7 @@ The core is the whole camera system. An integration only adapts the two places w
 
 <Step>Put the shot on your camera</Step>
 
-Read `klipp.shot` after `update`. To update your camera only when the shot changes, extend `Klipp` and override `write` instead:
+Read `klipp.shot` after `update`. To update your camera only when the shot changes, extend `Klipp` and override `write`:
 
 ```ts title="EngineKlipp.ts"
 import { Klipp, type CameraState } from '@pmndrs/klipp';
@@ -27,7 +27,7 @@ class EngineKlipp extends Klipp {
 
 <Step>Read your targets</Step>
 
-Every piece with a target reads it through `readTarget`. By default the target is a `TargetPose` you fill in yourself. To follow your engine's objects directly, extend the piece and fill the pose from them:
+Pieces read their target through `readTarget`, which by default returns the `TargetPose` you fill in yourself. To follow your engine's objects directly, extend the piece and fill the pose from them:
 
 ```ts title="EngineFollow.ts"
 import { quat, vec3 } from 'math';
@@ -48,23 +48,21 @@ class EngineFollow extends FollowBody<EngineObject | null> {
 camera.body = new EngineFollow(player, { offset: [0, 3, 8] });
 ```
 
-The same works for `HardLockToTargetBody`, `OrbitFollowBody`, `PositionComposerBody`, `SplineDollyBody`, `HardLookAtAim`, `RotateWithFollowTargetAim`, `RotationComposerAim`, `PanTiltAim` and `KlippControls`. `FollowZoomExtension` reads its target the same way, `ConfinerExtension` its bounds through `readBounds`, `GroupFramingExtension` its members through `readMembers` and `KlippControls` its pan bounds through `readPanBounds`.
+Some pieces read other things through their own method: `readLookAt` on `SplineDollyLookAtTargetsAim`, `readBounds` on `ConfinerExtension`, `readMembers` on `GroupFramingExtension` and `readPanBounds` on `KlippControls`.
 
 </Steps>
 
-Name your classes after the core one with a suffix of your own, like `FollowBodyThree`, which is `FollowBody` reading an `Object3D`.
-
-For logic of your own, write a [custom piece](/advanced/custom-components).
+Name your classes after the core one with a suffix, like `FollowBodyThree`. For logic of your own, write a [custom piece](/advanced/custom-components).
 
 ## Data and functions
 
-Under its classes, every piece is plain data and functions on [`math`](https://github.com/pmndrs/math), in a namespace named after it, with the same three parts. For example, `FollowBody` has:
+Under its class, every piece is plain data and functions on [`math`](https://github.com/pmndrs/math), in a namespace named after it. For `FollowBody`, that's `follow`:
 
-- `FollowParams`, and `follow.createParams(settings)` for the defaults: its settings (`offset`, `damping`, ...).
-- `FollowState` and `follow.createState()`: the memory it keeps between frames, like damping velocity.
-- `follow.update(out, state, params, ...)`: advances one frame and writes into a `CameraState`.
+- `follow.createParams(settings)` makes its settings, a `FollowParams`.
+- `follow.createState()` makes its memory between frames, a `FollowState`.
+- `follow.update(out, state, params, ...)` runs one frame and writes into a `CameraState`.
 
-A class is a thin wrapper that passes itself as `params`. Calling the functions directly gives you full control, for example from an ECS or a simulation:
+Call the functions directly for full control, for example from an ECS or a simulation:
 
 ```ts
 import { cameraState, follow, targetPose, hardLookAt } from '@pmndrs/klipp';
@@ -82,9 +80,9 @@ function frame(dt: number, justActivated: boolean) {
 
 In a scene with another [up](/api/klipp#up), pass it as the last argument of a Body's `update` and of `klippState.tick`, like `follow.update(camera, state, params, player, dt, justActivated, [0, 0, 1])`.
 
-`justActivated` is `true` on a camera's first frame, and again when it turns back on, so smoothing starts from the right place. Virtual cameras pass it for you.
+`justActivated` is `true` on a camera's first frame and when it turns back on, so smoothing starts from the right place.
 
-Picking the camera and blending works the same way. `klippState.tick` returns the shot, and pushes transitions to `state.events` as data:
+Choosing the camera and blending work the same way. `klippState.tick` returns the shot and pushes transitions to `state.events`:
 
 ```ts
 import { klippState, cameraState } from '@pmndrs/klipp';
@@ -102,7 +100,7 @@ function frame(dt: number) {
 
 ### With an ECS
 
-Because state is plain data, it can live in components. A sketch with [Koota](https://github.com/pmndrs/koota):
+State is plain data, so it can live in components. A sketch with [Koota](https://github.com/pmndrs/koota):
 
 ```ts
 import { createWorld, trait } from 'koota';
@@ -124,18 +122,19 @@ function frame(dt: number) {
 
 ### What's available
 
-Each piece is a namespace with the same names: `update` runs one frame, `createState()` makes its memory and `createParams()` its settings. The other namespaces are the parts they share.
+The namespaces of the pieces, and of the parts they share:
 
 | Area | Namespaces |
 | ---- | ---------- |
 | Body | `follow`, `hardLockToTarget`, `orbitFollow`, `positionComposer`, `splineDolly` |
 | Aim | `hardLookAt`, `panTilt`, `rotateWithFollowTarget`, `rotationComposer`, `splineDollyLookAtTargets` |
-| Extension | `cameraOffset`, `confiner`, `followZoom`, `groupFraming`, `lens`, `recomposer` |
+| Extension | `cameraOffset`, `confiner`, `deoccluder`, `followZoom`, `groupFraming`, `lens`, `recomposer`, `shotQualityEvaluator`, `splineRoll` |
 | Noise | `basicMultiChannelPerlin`, `impulseListener`, `impulses` |
 | Following a target | `tracker` (shared by `follow` and `orbitFollow`), `threeRing` (the `threeRing` orbit style), `spline` (paths) |
 | Controls | `controls` (`KlippControls`) |
-| Groups | `mixing`, `sequencer` |
+| Groups | `clearShot`, `mixing`, `sequencer` |
 | Targets | `targetExtent`, `targetPose` |
+| Obstacles | `meshTable`, `triangleTree` |
 | Input | `consumedInput`, `inputAxis`, `inputMapping` |
 | Choosing the camera | `klippState` |
 | Blending | `blend`, `cameraState.lerp` |

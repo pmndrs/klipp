@@ -6,14 +6,14 @@ nav: 80
 
 ## Framing zones
 
-[`PositionComposer`](/body/position-composer), [`RotationComposer`](/aim/rotation-composer) and [`GroupFraming`](/extension/group-framing) can draw their zones on top of the canvas.
+[`PositionComposer`](/body/position-composer), [`RotationComposer`](/aim/rotation-composer) and [`GroupFraming`](/extension/group-framing) can draw their zones over the canvas:
 
 | Piece | Draws |
 | ----- | ----- |
 | `PositionComposer`, `RotationComposer` | `deadZone` in green, `hardLimit` in red, and a crosshair at `screenPosition`. |
 | `GroupFraming` | `padding` in blue. |
 
-Each element has a CSS class you can restyle: `klipp-debug-deadzone`, `klipp-debug-hardlimit`, `klipp-debug-groupframing` and `klipp-debug-crosshair`.
+Restyle them through their CSS classes: `klipp-debug-deadzone`, `klipp-debug-hardlimit`, `klipp-debug-groupframing` and `klipp-debug-crosshair`.
 
 ```css
 .klipp-debug-deadzone {
@@ -23,15 +23,15 @@ Each element has a CSS class you can restyle: `klipp-debug-deadzone`, `klipp-deb
 
 ## Camera frustums
 
-A frustum helper draws a camera in the scene, so you can see where an inactive camera is and what it's looking at. Off screen, a camera updates only now and then by default, so its frustum moves in steps. Give it [`standbyUpdate: 'always'`](/api/virtual-camera#standbyupdate) to see it move smoothly.
+A frustum helper draws a camera in the scene, to show where an inactive camera is and what it looks at. Off screen, a camera updates only now and then, so its frustum moves in steps. Give it [`standbyUpdate: 'always'`](/api/virtual-camera#standbyupdate) to see it move smoothly.
 
 ## Orbits
 
-An orbit helper draws where an [`OrbitFollow`](/body/orbit-follow) camera can move, around the point it tracks: the circle `horizontal` moves it along in orange, the arc `vertical` moves it along in blue, and the three rings of `'threeRing'` in gray.
+An orbit helper draws where an [`OrbitFollow`](/body/orbit-follow) camera can move: the `horizontal` circle in orange, the `vertical` arc in blue, and the three rings of `'threeRing'` in gray.
 
 ## Paths
 
-A path helper draws a [`SplineDolly`](/body/spline-dolly)'s path in orange, its knots in blue, and the point of the path the camera is at in white.
+A path helper draws a [`SplineDolly`](/body/spline-dolly)'s path in orange, its knots in blue, and the camera's point on it in white.
 
 ## Usage
 

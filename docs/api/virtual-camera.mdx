@@ -4,13 +4,7 @@ description: A single shot that competes for the screen.
 nav: 11
 ---
 
-A virtual camera describes one shot. Its pieces decide where the camera is and where it looks, and its `priority` decides when it's on screen.
-
-## Choosing the winner
-
-- The active camera with the highest `priority` wins.
-- On a tie, the camera that was added, or set active, most recently wins.
-- To switch shots, change `priority`, or turn a camera on or off. Either one triggers a blend.
+A virtual camera is one shot. Its pieces decide where the camera is and where it looks. Its `priority` decides when it's on screen: the active camera with the highest `priority` wins, and on a tie, the one added or turned on last. Changing `priority` or `active` blends to the new winner.
 
 ## Members
 
@@ -18,40 +12,38 @@ A virtual camera describes one shot. Its pieces decide where the camera is and w
 | ------ | ----------- |
 | `body`, `aim` | The Body and Aim. Setting one replaces the previous. |
 | `setBody(piece)`, `setAim(piece)` | The same, returning a function that removes the piece. |
-| `addExtension(piece)`, `addNoise(piece)` | Adds an Extension or Noise. They stack, in the order added, with a few Extensions running earlier, see [Extensions](/extension/introduction). Each returns a function that removes it. |
-| `name`, `priority`, `active`, `hints` | The settings below, changeable at any time. |
+| `addExtension(piece)`, `addNoise(piece)` | Adds an [Extension](/extension/introduction) or [Noise](/noise/introduction). Each returns a function that removes it. |
+| `name`, `priority`, `active`, `hints` | The settings below. |
 | `state` | The camera's own shot, written by its pieces every frame. |
-| `screenWeight` | This camera's share of the shot, from `0` to `1`, through every [group](/groups/introduction) it is in. |
-| `whileOnScreen(start, { blendThreshold })` | Calls `start` while this camera is on screen, and the function it returns once it leaves. See [On screen](/api/events#on-screen). Returns a function that stops. |
+| `screenWeight` | The camera's share of the shot, from `0` to `1`, also inside a [group](/groups/introduction). |
+| `whileOnScreen(start, { blendThreshold })` | Calls `start` while the camera is on screen, and the function it returns once it leaves. See [On screen](/api/events#on-screen). Returns a function that stops it. |
 
 ## Settings
 
 | Setting | Description | Default |
 | ------- | ----------- | ------- |
-| `name` | Unique name. Used by [custom blends](/blending/introduction#custom-blends) and [events](/api/events). | required |
+| `name` | Unique name, for [custom blends](/blending/introduction#custom-blends) and [events](/api/events). | required |
 | `priority` | The active camera with the highest priority is on screen. | `0` |
-| `active` | Whether this camera takes part at all. `false` also stops its pieces from running. Turning it back on starts it fresh. | `true` |
+| `active` | Whether the camera takes part. Turned off, its pieces stop. Turned back on, they start fresh. | `true` |
 | `hints` | Changes the shape of blends in and out of this camera. See [Blend hints](/blending/introduction#blend-hints). | `BlendHints.none` |
-| `initialState` | Starting pose, applied once. See below. | the real camera's pose |
-| `standbyUpdate` | How this camera updates while another one is on screen: `'always'`, `'roundRobin'` or `'never'`. See below. | `'roundRobin'` |
+| `initialState` | Where the camera starts. See [below](#initialstate). | the real camera's pose |
+| `standbyUpdate` | How the camera updates while another one is on screen. See [below](#standbyupdate). | `'roundRobin'` |
 
 ## `initialState`
 
-Sets where the camera starts. A camera without a Body or Aim stays there.
-
-It takes any camera state field, most commonly `position`, `quaternion` and `fov`. Pieces with damping ease in from it on the camera's first activation instead of snapping. In three.js and React, vectors also accept a `Vector3` or a single number, and `quaternion` a `Quaternion`.
+Sets where the camera starts, with any camera state field, most often `position`, `quaternion` and `fov`. A camera without a Body or Aim stays there, and pieces with damping ease in from it.
 
 ## `standbyUpdate`
 
-Cameras off screen don't need to update every frame: nobody sees them. By default they take turns, so many cameras cost about as much as two:
+Cameras off screen don't need to update every frame. By default they take turns, so many cameras cost about as much as two:
 
 | Value | Off screen, the camera |
 | ----- | ---------------------- |
-| `'roundRobin'` | takes turns with the other `'roundRobin'` cameras: one of them updates per frame. |
+| `'roundRobin'` | takes turns with the other `'roundRobin'` cameras, one per frame. |
 | `'always'` | updates every frame. |
 | `'never'` | waits until it wins. |
 
-The camera the shot heads to always updates. While a camera is off screen, its `state` is only as fresh as its last update: use `'always'` for a camera whose `state` you read every frame, like one shown with a frustum helper.
+Use `'always'` for a camera whose `state` you read every frame, like one shown with a frustum helper.
 
 ## Usage
 

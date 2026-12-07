@@ -4,29 +4,25 @@ description: Shows its cameras one after another, like a cutscene.
 nav: 76
 ---
 
-Shows its child cameras one after another. Each step of `instructions` names a child, how long to hold it and how to blend into it.
+Shows its child cameras one after another, like a cutscene. Each step of `instructions` names a child, how long to hold it and how to blend into it. The sequencer starts over from the first step every time it becomes the active camera.
 
-Every time the sequencer becomes the active camera, it starts over and cuts to the first step: entering the sequencer is blended by Klipp already. Until then, it waits.
-
-`next()`, `previous()` and `goTo(index)` jump to another step while the sequencer runs, for example from prev/next buttons. The jump blends in with the new step's `blend` and holds it from the start. `next()` and `previous()` wrap around only with `loop`. `restart()` cuts back to the first step.
-
-Without `loop`, the last step stays on screen. `isFinished` turns `true` once it has been held, so you can turn the sequencer off and go back to the other cameras.
+`next()`, `previous()` and `goTo(index)` jump to another step, like from buttons. `next()` and `previous()` wrap around only with `loop`, and `restart()` cuts back to the first step. Without `loop`, the last step stays on screen, and `isFinished` turns `true` once it has been held, so you can turn the sequencer off.
 
 ## Settings
 
 | Setting | Description | Default |
 | ------- | ----------- | ------- |
-| `instructions` | The steps, in order. | `[]` |
-| `loop` | Start over after the last step's `hold`. Without it, the last step stays on screen. | `false` |
-| `paused` | Keep holding the current step instead of moving on. | `false` |
-| `defaultBlend` | Blend into a step that has no `blend` of its own. See [Blending](/blending/introduction). | 2 s ease-in-out |
+| `instructions` | The steps, in order. See below. | `[]` |
+| `loop` | Start over after the last step. | `false` |
+| `paused` | Keep holding the current step. | `false` |
+| `defaultBlend` | Blend into a step without a `blend` of its own. See [Blending](/blending/introduction). | 2 s ease-in-out |
 
 Each step:
 
 | Field | Description |
 | ----- | ----------- |
 | `camera` | Name of the child camera to show. |
-| `hold` | Seconds to stay on it. Counts once the blend into it has finished, so damped blends work too. |
+| `hold` | Seconds to stay on it, counted once the blend into it has finished. |
 | `blend` | Blend into this camera. |
 
 ## Usage

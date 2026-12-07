@@ -4,21 +4,25 @@ description: Adjusts the lens and the shot the Body and Aim build.
 nav: 40
 ---
 
-Extensions tweak a shot once the Body and Aim are done. You can add as many as you like to one virtual camera, and they run in the order they were added. A few are the exception. `Lens` runs first, so the Body and Aim frame with its lens. `FollowZoom`, `Confiner` and `SplineRoll` run right after the Body, so the Aim frames with what they change. `ShotQualityEvaluator` runs last, after the Noise, so it judges the finished shot. `addExtension` returns a function that removes one.
+Extensions adjust the shot after the Body and Aim. A camera takes any number of them, run in the order they were added, except for a few:
+
+- `Lens` runs first, so the Body and Aim frame with its lens.
+- `Confiner`, `FollowZoom` and `SplineRoll` run right after the Body, so the Aim frames with what they change.
+- `ShotQualityEvaluator` runs last, after the Noise, to judge the finished shot.
 
 ## Which one?
 
 | Extension | Use it for |
 | --------- | ---------- |
-| [`CameraOffset`](/extension/camera-offset) | Moving the camera off center in its own space, like an over-the-shoulder view. |
-| [`Confiner`](/extension/confiner) | Keeping the camera inside a box or a sphere, slowing down near the edge. |
+| [`CameraOffset`](/extension/camera-offset) | Moving the camera off center, like an over-the-shoulder view. |
+| [`Confiner`](/extension/confiner) | Keeping the camera inside a box or a sphere. |
 | [`Deoccluder`](/extension/deoccluder) | Keeping the target in sight by moving the camera in front of obstacles. |
-| [`FollowZoom`](/extension/follow-zoom) | Keeping a target the same size on screen by changing the field of view, like a dolly zoom. |
-| [`GroupFraming`](/extension/group-framing) | Keeping several targets in view by moving the camera closer or farther. |
-| [`Lens`](/extension/lens) | Changing `fov`, `near` and `far`, with damping. |
-| [`Recomposer`](/extension/recomposer) | A final turn, dutch roll or zoom on top of the finished shot. |
-| [`ShotQualityEvaluator`](/extension/shot-quality-evaluator) | Judging whether the camera sees its target and how far it is. |
-| [`SplineRoll`](/extension/spline-roll) | Banking a spline dolly's path at points along it, like a roller coaster. |
+| [`FollowZoom`](/extension/follow-zoom) | Keeping a target the same size on screen by changing the field of view. |
+| [`GroupFraming`](/extension/group-framing) | Keeping several targets in view. |
+| [`Lens`](/extension/lens) | Setting `fov`, `near` and `far` with damping, and zooming from input. |
+| [`Recomposer`](/extension/recomposer) | A final turn, dutch roll or zoom on top of the shot. |
+| [`ShotQualityEvaluator`](/extension/shot-quality-evaluator) | Rating how well the camera sees its target. |
+| [`SplineRoll`](/extension/spline-roll) | Banking a spline dolly's path, like a roller coaster. |
 
 ## Usage
 

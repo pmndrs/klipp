@@ -4,19 +4,17 @@ description: Lets the user look around with the mouse or touch.
 nav: 34
 ---
 
-Free look-around. `pan` turns the camera left and right, `tilt` up and down, both in degrees. Each one is an [`InputAxis`](/input/input-axis), so it can be driven by the mouse and touch through an [input controller](/input/input-controller), or from code, for example in a cutscene.
+Free look-around: `pan` turns the camera left and right, `tilt` up and down. Both are [`InputAxis`](/input/input-axis), driven by an [input controller](/input/input-controller) or from code.
 
-To start facing a specific direction, pass a `quaternion` to the camera's [`initialState`](/api/virtual-camera#initialstate). Later on, `setFromRotation(rotation, { damping })` and `lookAt(point, { damping })` on the Aim turn the camera there: `0`, the default, jumps, and above it the camera eases there until input takes over. On `PanTiltAimThree` they also take a `Quaternion` and a `Vector3`.
-
-`forward(out, flatten)` writes the direction the camera looks along, from the axes alone, so Noise and impulses don't change it. `flatten` keeps it level, for movement relative to the camera.
+To start facing a specific direction, pass a `quaternion` in the camera's [`initialState`](/api/virtual-camera#initialstate). Later, `setFromRotation(rotation, { damping })` and `lookAt(point, { damping })` turn the camera there, at once with the default `damping` of `0`. `forward(out, flatten)` writes the direction the camera faces, for movement relative to the camera, and `flatten` keeps it level. It reads the axes alone, so Noise and impulses don't change it.
 
 ## Settings
 
 | Setting | Description | Default |
 | ------- | ----------- | ------- |
-| `target` | Makes `pan` and `tilt` relative to this target's rotation, for example a vehicle's cockpit. Omit for world space. | |
-| `pan`, `tilt` | Settings for each axis, like `range`, `wrap`, `damping`, `recentering` or `autoMove`. Later on, change them on `aim.pan` and `aim.tilt`. | see [Axes](#axes) |
-| `autoNormalize` | React only. Keep `pan` inside its range after each drag while it wraps. `autoNormalize` on the axis elsewhere. | `false` |
+| `target` | Makes `pan` and `tilt` relative to the target's rotation, like a vehicle's cockpit. Leave it out for world space. | |
+| `pan`, `tilt` | Settings for each axis, like `range`, `wrap`, `damping`, `recentering` or `autoMove`. Later, change them on `aim.pan` and `aim.tilt`. | see [Axes](#axes) |
+| `autoNormalize` | React only. Keep `pan` inside its range after each drag. On the core and in three.js, set it on the axis. | `false` |
 
 ## Axes
 
@@ -25,7 +23,7 @@ To start facing a specific direction, pass a `quaternion` to the camera's [`init
 | `pan` | `[-180, 180]` | `0`, facing forward | yes |
 | `tilt` | `[-90, 90]` | `0`, level | no |
 
-Every axis starts at its `center`.
+Both axes are in degrees and start at their `center`.
 
 ## Usage
 

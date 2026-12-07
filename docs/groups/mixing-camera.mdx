@@ -4,11 +4,9 @@ description: Mixes its cameras into one shot by weight.
 nav: 77
 ---
 
-Mixes its child cameras into one shot. Each child's share is its weight over the sum of all weights, and a weight of `0` or less leaves the child out. With one weighted child, the shot is that child's.
+Mixes its child cameras into one shot by weight: each child's share is its weight over the sum of all weights, and a weight of `0` or less leaves it out. Unlike a blend, nothing runs on a timer. You set the weights, every frame if you like, from a slider, a distance or a speed. [Blend hints](/blending/introduction#blend-hints) on the children apply.
 
-Unlike a blend, nothing here runs on a timer: you set the weights, every frame if you like, from a slider, a distance or a speed. Mixing works the same way as a blend at that point, so [blend hints](/blending/introduction) on the children apply.
-
-The child with the highest weight is the live one: transitions on `children` follow it.
+The child with the highest weight is the live one, and transitions on `children` follow it.
 
 ## Settings
 

@@ -4,16 +4,14 @@ description: Always looks straight at the target.
 nav: 31
 ---
 
-Rotates the camera so the target is always in the center of the screen. It's always instant. For a smooth look-at, use [`RotationComposer`](/aim/rotation-composer) with `damping`.
-
-Which way is up comes from the Body, for example from Follow's [`bindingMode`](/body/follow#bindingmode).
+Keeps the target in the center of the screen, instantly. For a smooth look-at, use [`RotationComposer`](/aim/rotation-composer) with `damping`. Which way is up comes from the Body, like Follow's [`bindingMode`](/body/follow#bindingmode).
 
 ## Settings
 
 | Setting | Description | Default |
 | ------- | ----------- | ------- |
 | `target` | What to look at. See [Targets](/getting-started/core-concepts#targets). | |
-| `lookAt` | `'target'`, or `'body'` to look at the point the Body tracks instead. With Body `damping`, the camera then moves without turning. | `'target'` |
+| `lookAt` | `'target'`, or `'body'` to look at the point the Body tracks. With Body `damping`, the camera then moves without turning. | `'target'` |
 
 ## Usage
 

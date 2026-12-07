@@ -4,27 +4,27 @@ description: A single controllable value with limits, damping, recentering and a
 nav: 62
 ---
 
-An `InputAxis` is one value the user controls, like `pan` or `tilt` on [`PanTilt`](/aim/pan-tilt). An [input controller](/input/input-controller) feeds it drags, but you can drive it from code as well. It also works on its own: call `update(dt)` once per frame.
+An `InputAxis` is one value the user controls, like `pan` on [`PanTilt`](/aim/pan-tilt). An [input controller](/input/input-controller) feeds it drags, or you drive it from code. On its own, call `update(dt)` once per frame.
 
 ## Settings
 
 | Setting | Description | Default |
 | ------- | ----------- | ------- |
 | `value` | The current value. | `0` |
-| `center` | The value `recentering` returns to. | `0` |
+| `center` | The value it recenters to. | `0` |
 | `range` | `[min, max]` limits, or `null` for none. | `null` |
 | `wrap` | Loop around at the edges of `range` instead of stopping. | `false` |
 | `damping` | Seconds to catch up with the input. See [Damping](/getting-started/core-concepts#damping). | `0` |
 | `maxSpeed` | Maximum change per second. | `Infinity` |
-| `recentering` | Return to `center` after a while without input. See below. | off |
-| `autoMove` | Move on its own after a while without input. See below. | off |
+| `recentering` | Return to `center` after a while without input. See [Recentering](#recentering). | off |
+| `autoMove` | Move on its own after a while without input. See [Auto move](#auto-move). | off |
 | `autoNormalize` | With `wrap` on, bring `value` back inside `range` after each drag. | `false` |
 
-In settings, `recentering` and `autoMove` take any of their fields, and the rest keep their defaults.
+`recentering` and `autoMove` take any of their fields, and the rest keep their defaults.
 
 ## Recentering
 
-Once the user lets go and `wait` seconds pass without input, the value eases back to `center` over `time` seconds. Any new input cancels it. `triggerRecentering()` starts it right away, also while recentering is off. `wait` and `time` default to `1`.
+After `wait` seconds without input, the value eases back to `center` over `time` seconds, until new input. `triggerRecentering()` starts it right away, even while it's off. `wait` and `time` default to `1`.
 
 ```ts
 axis.recentering = { enabled: true, wait: 1, time: 0.5 };
@@ -32,7 +32,7 @@ axis.recentering = { enabled: true, wait: 1, time: 0.5 };
 
 ## Auto move
 
-After `wait` seconds without input, the value moves at `speed` per second. It speeds up over `time` seconds and, on an axis that doesn't wrap, slows to a stop at each end of `range` and turns back. Input and `easeTo` stop it, and it waits again. It replaces recentering on its axis. `speed` defaults to `12`, `wait` and `time` to `1`.
+After `wait` seconds without input, the value moves at `speed` per second, speeding up over `time` seconds, and slows down and turns back at the ends of a `range` that doesn't wrap. Input or `easeTo` stops it until the next wait. It replaces recentering on its axis. `speed` defaults to `12`, `wait` and `time` to `1`.
 
 ```ts
 const axis = new InputAxis({ autoMove: { enabled: true } });
