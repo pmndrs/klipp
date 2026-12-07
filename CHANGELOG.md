@@ -56,9 +56,6 @@ All notable changes to `@pmndrs/klipp` are listed here. Versions follow [semver]
   ([#189](https://github.com/pmndrs/klipp/pull/189))
 - `RotationComposer` and `PositionComposer` track the target's speed only with `lookaheadTime`, about 15-25% less
   time without it. ([#189](https://github.com/pmndrs/klipp/pull/189))
-- `MeshObstacles` builds the tree of a geometry 2 to 2.5 times as fast and with fewer temporary allocations, so
-  `prepare()` and the first cast against a large mesh take less than half as long.
-  ([#194](https://github.com/pmndrs/klipp/pull/194))
 
 ### 🐛 Bug Fixes
 
