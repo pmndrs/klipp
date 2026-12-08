@@ -39,7 +39,22 @@ describe('meshTable', () => {
     const cast = vi.fn<MeshCaster<TestMesh>['cast']>(() => 0.4);
     expect(meshTable.cast(table, { cast }, [0, 0, 0], [0, 0, 10], 0.5)).toBe(0.4);
     expect(cast).toHaveBeenCalledOnce();
-    expect(cast).toHaveBeenCalledWith(near, at(0, 0, 5), [0, 0, 0], [0, 0, 10], 0.5, 1);
+    expect(cast).toHaveBeenCalledWith(near, at(0, 0, 5), [0, 0, 0], [0, 0, 10], 0.5, 1, false);
+  });
+
+  it('stops at the first touch it finds when asked only whether anything blocks the way', () => {
+    const table = meshTable.create<TestMesh>();
+    meshTable.add(table, square(), at(0, 0, 3), squareBox);
+    meshTable.add(table, square(), at(0, 0, 5), squareBox);
+    const cast = vi.fn<MeshCaster<TestMesh>['cast']>(() => 0.6);
+    expect(meshTable.cast(table, { cast }, [0, 0, 0], [0, 0, 10], 0)).toBe(0.6);
+    expect(cast).toHaveBeenCalledTimes(2);
+    cast.mockClear();
+    expect(meshTable.blocks(table, { cast }, [0, 0, 0], [0, 0, 10], 0)).toBe(true);
+    expect(cast).toHaveBeenCalledOnce();
+    expect(cast).toHaveBeenCalledWith(expect.anything(), at(0, 0, 3), [0, 0, 0], [0, 0, 10], 0, 1, true);
+    expect(meshTable.blocks(table, caster, [0, 0, 0], [0, 0, 10], 0)).toBe(true);
+    expect(meshTable.blocks(table, caster, [0, 0, 0], [0, 0, 2], 0.5)).toBe(false);
   });
 
   it('leaves out a mesh whose box stays out of reach, however near its middle', () => {
@@ -102,11 +117,14 @@ describe('meshTable', () => {
       radius: random(),
     }));
     const castAll = () => casts.map(({ from, to, radius }) => meshTable.cast(table, caster, from, to, radius));
+    const blockedAll = () => casts.map(({ from, to, radius }) => meshTable.blocks(table, caster, from, to, radius));
 
     const oneByOne = castAll();
+    expect(blockedAll()).toEqual(oneByOne.map((fraction) => fraction < 1));
     table[boxIndex] = boxTree.fromBoxes(table.boxes, table.count);
     instances[boxIndex] = boxTree.fromBoxes(instances.boxes, instances.count);
     expect(castAll()).toEqual(oneByOne);
+    expect(blockedAll()).toEqual(oneByOne.map((fraction) => fraction < 1));
     expect(oneByOne.filter((fraction) => fraction < 1).length).toBeGreaterThan(100);
   });
 

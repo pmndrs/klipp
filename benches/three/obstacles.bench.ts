@@ -146,6 +146,23 @@ function casting(create: () => Scene, obstaclesOf: (objects: Object3D[]) => Obst
   };
 }
 
+/** Asks around `create`'s scene whether anything is in the way, through `blocks` where the obstacles have it. */
+function blocking(create: () => Scene, obstaclesOf: (objects: Object3D[]) => Obstacles, radius = cameraRadius) {
+  return function* () {
+    const scene = create();
+    const obstacles = obstaclesOf(scene.objects);
+    const casts = castsAround(scene);
+    const blocked = (from: Vec3, to: Vec3) =>
+      obstacles.blocks ? obstacles.blocks(from, to, radius) : obstacles.cast(from, to, radius) < 1;
+    for (const { from, to } of casts) blocked(from, to);
+    let i = 0;
+    yield () => {
+      const cast = casts[i++ % casts.length];
+      return blocked(cast.from, cast.to);
+    };
+  };
+}
+
 const scenes: [string, () => Scene][] = [
   ['8 meshes, 400 triangles (example)', pillars],
   ['841 meshes, 10k triangles (city)', () => city()],
@@ -178,6 +195,12 @@ for (const [name, create] of scenes) {
       'MeshObstaclesThree, cast a ray',
       casting(create, (objects) => new MeshObstaclesThree(objects), 0),
     );
+    bench(
+      'MeshObstaclesThree, blocks',
+      blocking(create, (objects) => new MeshObstaclesThree(objects)),
+    );
+    bench('MeshObstaclesThree, blocks in a static scene', blocking(create, staticScene));
+    bench('MeshObstaclesThree, blocks a ray in a static scene', blocking(create, staticScene, 0));
   });
 }
 

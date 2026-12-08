@@ -30,9 +30,13 @@ export class MeshObstacles<M> implements Obstacles {
   }
 
   cast = (from: Vec3, to: Vec3, radius: number): number => {
-    if (this.needsUpdate) this.read();
-    if (!this.autoUpdate && !this.indexed) this.index();
+    this.ready();
     return meshTable.cast(this.table, this.caster, from, to, radius);
+  };
+
+  blocks = (from: Vec3, to: Vec3, radius: number): boolean => {
+    this.ready();
+    return meshTable.blocks(this.table, this.caster, from, to, radius);
   };
 
   /** Called by `Klipp` at the start of each frame: sets `needsUpdate` with `autoUpdate`. */
@@ -50,6 +54,11 @@ export class MeshObstacles<M> implements Obstacles {
 
   /** Where an integration adds its scene's meshes to `table`, with `meshTable.add` and `meshTable.addInstances`. */
   protected readScene(_table: MeshTable<M>): void {}
+
+  private ready(): void {
+    if (this.needsUpdate) this.read();
+    if (!this.autoUpdate && !this.indexed) this.index();
+  }
 
   private read(): void {
     meshTable.clear(this.table);

@@ -115,9 +115,17 @@ let reach = 0;
 
 /**
  * Fraction of `delta` below `max` at which a sphere of `radius` moving from `from` first touches a triangle of `tree`
- * placed by `matrix`, or `max` without one.
+ * placed by `matrix`, or `max` without one. With `anyTouch` it stops at the first touch it finds.
  */
-export function cast(tree: TriangleTree, matrix: Mat4, from: Vec3, delta: Vec3, radius: number, max: number): number {
+export function cast(
+  tree: TriangleTree,
+  matrix: Mat4,
+  from: Vec3,
+  delta: Vec3,
+  radius: number,
+  max: number,
+  anyTouch = false,
+): number {
   const { positions, triangles, boxes, nodes } = tree;
   if (nodes.length === 0) return max;
   const { inverse, invertible, stretch, even } = placementOf(tree, matrix);
@@ -148,6 +156,7 @@ export function cast(tree: TriangleTree, matrix: Mat4, from: Vec3, delta: Vec3, 
         place(scratchVertexC, positions, triangles[i * 3 + 2], even ? null : matrix);
         best = sweep(scratchVertexA, scratchVertexB, scratchVertexC, sweepFrom, sweepDelta, sweepRadius, best);
       }
+      if (anyTouch && best < max) return best;
       continue;
     }
     const left = node + 1;

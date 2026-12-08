@@ -95,7 +95,7 @@ export function update(
   const nearest = Math.max(params.minimumDistanceFromTarget, 0);
   if (!state.offScreen && obstacles && distance > nearest) {
     vec3.scaleAndAdd(scratchFrom, point, scratchDirection, nearest / distance);
-    state.occluded = lineOfSight.cast(obstacles, scratchFrom, out.position, Math.max(params.cameraRadius, 0)) < 1;
+    state.occluded = lineOfSight.blocked(obstacles, scratchFrom, out.position, Math.max(params.cameraRadius, 0));
   }
   if (state.occluded || state.offScreen) out.shotQuality *= UNSEEN_SHOT_QUALITY;
 

@@ -73,6 +73,22 @@ describe('shotQualityEvaluator.update', () => {
     expect(judge(walls(-0.3, 5))).toBeCloseTo(0.2, 12);
   });
 
+  it('asks only whether anything blocks a ray, and casts a sphere all the way', () => {
+    const { judge, params } = setup({ minimumDistanceFromTarget: 0 });
+    const wall = walls(5);
+    const blocks = vi.fn((from: Vec3, to: Vec3, radius: number) => wall.cast(from, to, radius) < 1);
+    const obstacles = { ...wall, blocks };
+    const cast = vi.spyOn(obstacles, 'cast');
+    expect(judge(obstacles)).toBeCloseTo(0.2, 12);
+    expect(blocks).toHaveBeenCalledOnce();
+    expect(cast).not.toHaveBeenCalled();
+
+    params.cameraRadius = 0.5;
+    expect(judge(obstacles)).toBeCloseTo(0.2, 12);
+    expect(blocks).toHaveBeenCalledOnce();
+    expect(cast).toHaveBeenCalled();
+  });
+
   it('scales the shot quality to 0.2 once for a target out of view, without casting for it', () => {
     const { state, judge } = setup();
     expect(judge(null, [0, 0, 20])).toBeCloseTo(0.2, 12);

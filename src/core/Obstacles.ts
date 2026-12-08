@@ -7,6 +7,8 @@ export type Obstacles = {
    * all. A `radius` of `0` casts a ray.
    */
   cast(from: Vec3, to: Vec3, radius: number): number;
+  /** Whether `cast` gives less than `1`, which it can answer at the first touch it finds instead of the nearest. */
+  blocks?(from: Vec3, to: Vec3, radius: number): boolean;
   /** Called at the start of each frame of the `Klipp` they belong to, before any camera. */
   update?(): void;
 };

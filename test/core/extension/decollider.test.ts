@@ -200,6 +200,20 @@ describe('decollider.update', () => {
     expect(out.position[2]).toBeCloseTo(9.299, 6);
   });
 
+  it('asks only whether anything blocks the way from last frame', () => {
+    const { out, frame } = setup();
+    const slab = walls(9.5, 9.6);
+    const asked: [Vec3, Vec3, number][] = [];
+    const blocks = (from: Vec3, to: Vec3, radius: number) => {
+      asked.push([[...from], [...to], radius]);
+      return slab.cast(from, to, radius) < 1;
+    };
+    frame({ ...slab, blocks }, null, [0, 0, 9]);
+    frame({ ...slab, blocks }, null, [0, 0, 11]);
+    expect(out.position[2]).toBeCloseTo(9.299, 6);
+    expect(asked).toContainEqual([[0, 0, 9], [0, 0, 11], 0.2]);
+  });
+
   it('slides a camera behind an obstacle it ran into along it', () => {
     const { out, frame } = setup();
     frame(walls(5), null, [0, 0, 4]);
