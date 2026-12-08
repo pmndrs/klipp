@@ -118,7 +118,7 @@
     "vue": "^3.5.46"
   },
   "dependencies": {
-    "math": "0.0.0-canary-20261026-7c55d752"
+    "math": "0.0.0-canary-20261203-14f51529"
   },
   "lint-staged": {
     "*.{ts,tsx,js,jsx,json,yml,yaml,md,css,html}": "prettier --write"

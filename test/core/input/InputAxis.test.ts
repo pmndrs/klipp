@@ -141,6 +141,16 @@ describe('InputAxis', () => {
       expect(axis.value).toBeCloseTo(-170, 5);
     });
 
+    it('normalize() leaves a value inside the range exactly as is, and folds the top of the range to its bottom', () => {
+      const inside = new InputAxis({ value: 0.1, center: 0, range: [-180, 180], wrap: true });
+      inside.normalize();
+      expect(inside.value).toBe(0.1);
+
+      const top = new InputAxis({ value: 180, center: 0, range: [-180, 180], wrap: true });
+      top.normalize();
+      expect(top.value).toBe(-180);
+    });
+
     it('normalize() leaves a non-wrapping or unranged axis alone', () => {
       const clamped = new InputAxis({ value: 5, center: 0, range: [-10, 10] });
       clamped.normalize();

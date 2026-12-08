@@ -149,7 +149,7 @@ export function dampQuaternion(
   quat.multiply(scratchDelta, target, scratchOutInverse);
   if (scratchDelta[3] < 0) vec4.negate(scratchDelta, scratchDelta);
 
-  const angle = 2 * Math.acos(clamp(scratchDelta[3], -1, 1));
+  const angle = quat.getAxisAngle(scratchAxis, scratchDelta);
   if (angle < 1e-5) {
     // Keep the spring state ready for a later reset.
     state.value = 0;
@@ -160,7 +160,5 @@ export function dampQuaternion(
 
   state.value = 0;
   const dampedAngle = damp(state, angle, damping, dt, maxSpeed).value;
-  const halfSin = Math.sin(angle / 2);
-  vec3.set(scratchAxis, scratchDelta[0] / halfSin, scratchDelta[1] / halfSin, scratchDelta[2] / halfSin);
   return quat.multiply(out, quat.setAxisAngle(scratchStep, scratchAxis, dampedAngle), out);
 }

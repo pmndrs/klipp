@@ -1,4 +1,4 @@
-import { clamp, type Vec3 } from 'math';
+import { clamp, vec2, vec3, type Vec2, type Vec3 } from 'math';
 
 /** A horizontal ring around the target. */
 export type Orbit = {
@@ -13,19 +13,21 @@ export type Orbits = { top: Orbit; center: Orbit; bottom: Orbit };
 /** A smooth curve through the rings, as `[height, radius]` knots with Bezier control points between them. */
 export type ThreeRingState = {
   /** An extrapolated end, bottom, center, top and another extrapolated end. */
-  knots: number[];
-  ctrl1: number[];
-  ctrl2: number[];
+  knots: Vec2[];
+  ctrl1: Vec2[];
+  ctrl2: Vec2[];
   /** Settings the curve was built for. */
   builtFor: number[];
 };
 
 const knotCount = 5;
 
+const createPoints = (count: number): Vec2[] => Array.from({ length: count }, (): Vec2 => [0, 0]);
+
 export const createState = (): ThreeRingState => ({
-  knots: new Array<number>(knotCount * 2).fill(0),
-  ctrl1: new Array<number>(knotCount * 2).fill(0),
-  ctrl2: new Array<number>(knotCount * 2).fill(0),
+  knots: createPoints(knotCount),
+  ctrl1: createPoints(knotCount - 1),
+  ctrl2: createPoints(knotCount - 1),
   builtFor: new Array<number>(7).fill(Number.NaN),
 });
 
@@ -42,11 +44,6 @@ function isBuiltFor(state: ThreeRingState, orbits: Orbits, splineCurvature: numb
   );
 }
 
-function setKnot(knots: number[], index: number, height: number, radius: number): void {
-  knots[index * 2] = height;
-  knots[index * 2 + 1] = radius;
-}
-
 const a = new Array<number>(knotCount).fill(0);
 const b = new Array<number>(knotCount).fill(0);
 const c = new Array<number>(knotCount).fill(0);
@@ -56,7 +53,7 @@ const r = new Array<number>(knotCount).fill(0);
 function computeControlPoints({ knots, ctrl1, ctrl2 }: ThreeRingState): void {
   const n = knotCount - 1;
   for (let axis = 0; axis < 2; axis++) {
-    const k = (i: number): number => knots[i * 2 + axis];
+    const k = (i: number): number => knots[i][axis];
     a[0] = 0;
     b[0] = 2;
     c[0] = 1;
@@ -77,28 +74,27 @@ function computeControlPoints({ knots, ctrl1, ctrl2 }: ThreeRingState): void {
       b[i] -= m * c[i - 1];
       r[i] -= m * r[i - 1];
     }
-    ctrl1[(n - 1) * 2 + axis] = r[n - 1] / b[n - 1];
-    for (let i = n - 2; i >= 0; i--) ctrl1[i * 2 + axis] = (r[i] - c[i] * ctrl1[(i + 1) * 2 + axis]) / b[i];
-    for (let i = 0; i < n - 1; i++) ctrl2[i * 2 + axis] = 2 * k(i + 1) - ctrl1[(i + 1) * 2 + axis];
-    ctrl2[(n - 1) * 2 + axis] = 0.5 * (k(n) + ctrl1[(n - 1) * 2 + axis]);
+    ctrl1[n - 1][axis] = r[n - 1] / b[n - 1];
+    for (let i = n - 2; i >= 0; i--) ctrl1[i][axis] = (r[i] - c[i] * ctrl1[i + 1][axis]) / b[i];
+    for (let i = 0; i < n - 1; i++) ctrl2[i][axis] = 2 * k(i + 1) - ctrl1[i + 1][axis];
+    ctrl2[n - 1][axis] = 0.5 * (k(n) + ctrl1[n - 1][axis]);
   }
 }
 
 function build(state: ThreeRingState, orbits: Orbits, splineCurvature: number): void {
   const { bottom, center, top } = orbits;
   const { knots, builtFor } = state;
-  setKnot(knots, 1, bottom.height, bottom.radius);
-  setKnot(knots, 2, center.height, center.radius);
-  setKnot(knots, 3, top.height, top.radius);
+  vec2.set(knots[1], bottom.height, bottom.radius);
+  vec2.set(knots[2], center.height, center.radius);
+  vec2.set(knots[3], top.height, top.radius);
   // The ends continue past the outer rings and pull toward the target as the curvature grows.
   const keep = 1 - clamp(splineCurvature, 0, 1);
-  setKnot(
-    knots,
-    0,
+  vec2.set(
+    knots[0],
     keep * (1.5 * bottom.height - 0.5 * center.height),
     keep * (1.5 * bottom.radius - 0.5 * center.radius),
   );
-  setKnot(knots, 4, keep * (1.5 * top.height - 0.5 * center.height), keep * (1.5 * top.radius - 0.5 * center.radius));
+  vec2.set(knots[4], keep * (1.5 * top.height - 0.5 * center.height), keep * (1.5 * top.radius - 0.5 * center.radius));
   computeControlPoints(state);
 
   builtFor[0] = bottom.height;
@@ -109,6 +105,8 @@ function build(state: ThreeRingState, orbits: Orbits, splineCurvature: number): 
   builtFor[5] = top.radius;
   builtFor[6] = splineCurvature;
 }
+
+const scratchPoint: Vec2 = [0, 0];
 
 /**
  * Writes the point of the curve at `t` to `out` as `[0, height, radius]`: `0` is the bottom ring, `0.5` the center
@@ -124,15 +122,6 @@ export function point(out: Vec3, state: ThreeRingState, orbits: Orbits, splineCu
     s -= 1;
     segment = 2;
   }
-  const d = 1 - s;
-  const w0 = d * d * d;
-  const w1 = 3 * d * d * s;
-  const w2 = 3 * d * s * s;
-  const w3 = s * s * s;
-  const i = segment * 2;
-  const j = (segment + 1) * 2;
-  out[0] = 0;
-  out[1] = w0 * knots[i] + w1 * ctrl1[i] + w2 * ctrl2[i] + w3 * knots[j];
-  out[2] = w0 * knots[i + 1] + w1 * ctrl1[i + 1] + w2 * ctrl2[i + 1] + w3 * knots[j + 1];
-  return out;
+  const curve = vec2.bezier(scratchPoint, knots[segment], ctrl1[segment], ctrl2[segment], knots[segment + 1], s);
+  return vec3.set(out, 0, curve[0], curve[1]);
 }

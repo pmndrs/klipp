@@ -1,4 +1,4 @@
-import { clamp, repeat } from 'math';
+import { clamp, wrap } from 'math';
 
 import { withDefaults } from '../params';
 
@@ -157,10 +157,9 @@ export function stopEasing(axis: InputAxisData): void {
 export function normalize(axis: InputAxisData): void {
   if (!axis.wrap || !axis.range) return;
   const [min, max] = axis.range;
-  const span = max - min;
   const before = axis.value;
-  axis.value = min + repeat(axis.value - min, span);
-  axis.rawValue = min + repeat(axis.rawValue - min, span);
+  axis.value = wrap(axis.value, min, max);
+  axis.rawValue = wrap(axis.rawValue, min, max);
   axis.easeGoal += axis.value - before;
 }
 

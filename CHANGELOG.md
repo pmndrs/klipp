@@ -4,71 +4,40 @@ All notable changes to `@pmndrs/klipp` are listed here. Versions follow [semver]
 
 ## 0.20.0 - Unreleased
 
+This release keeps the camera clear of the scene: `Deoccluder`, `Decollider`, `ShotQualityEvaluator` and `ClearShot`, casting against your physics engine or the meshes of the scene.
+
 ### ⚠️ Breaking Changes
 
-- `InputSystem.mouse` holds the buttons as `MouseButtons` bitmasks in `held`, `pressed` and `released` instead of
-  the `buttons` sets. Read a button with `(inputSystem.mouse.held & MouseButtons.left) !== 0`.
-  ([#184](https://github.com/pmndrs/klipp/pull/184))
-- A `TargetSlot` from `TargetRegistry` holds this frame's transform only after `readSlot(slot)`: the registry reads a
-  target from the scene on its first use in a frame, not on `refresh()`.
-  ([#189](https://github.com/pmndrs/klipp/pull/189))
+- `InputSystem.mouse` holds the buttons as `MouseButtons` bitmasks in `held`, `pressed` and `released` instead of the `buttons` sets: `(inputSystem.mouse.held & MouseButtons.left) !== 0`. ([#184](https://github.com/pmndrs/klipp/pull/184))
+- A `TargetSlot` from `TargetRegistry` holds this frame's transform only after `readSlot(slot)`, not after `refresh()`. ([#189](https://github.com/pmndrs/klipp/pull/189))
 
 ### ✨ New Features
 
-- [`Deoccluder`](https://pmndrs.github.io/klipp/docs/extension/deoccluder) moves the camera in front of obstacles
-  between it and its target, and back once the way is clear. `minimumOcclusionTime` lets obstacles that only pass by
-  go, and `smoothingTime` keeps a row of obstacles from bouncing the camera.
-  ([#186](https://github.com/pmndrs/klipp/pull/186))
-- [`Decollider`](https://pmndrs.github.io/klipp/docs/extension/decollider) lifts the camera above its `terrain` and
-  keeps it out of obstacles, sliding it along walls it runs into. ([#197](https://github.com/pmndrs/klipp/pull/197))
-- [`ShotQualityEvaluator`](https://pmndrs.github.io/klipp/docs/extension/shot-quality-evaluator) judges the finished
-  shot: the camera's `shotQuality` is scaled by `0.2` while its target is hidden or out of view, and grows near
-  `optimalDistance`. `Deoccluder` scales it by `0.8` while an obstacle stands in the way. Extensions with
-  `applyAfter: 'finalize'` run after the Noise. ([#188](https://github.com/pmndrs/klipp/pull/188))
-- [`ClearShot`](https://pmndrs.github.io/klipp/docs/groups/clear-shot) shows the child camera with the best
-  `shotQuality`, like one with a clear view of its target. `activateAfter` and `minDuration` keep it from switching
-  back and forth. ([#196](https://github.com/pmndrs/klipp/pull/196))
-- [Obstacles](https://pmndrs.github.io/klipp/docs/advanced/obstacles): `klipp.obstacles`, or `<Klipp obstacles>`, is the
-  collision world pieces cast against, through `cast(from, to, radius)`
-  ([#186](https://github.com/pmndrs/klipp/pull/186)), and `blocks(from, to, radius)` when they only ask whether
-  anything is in the way ([#198](https://github.com/pmndrs/klipp/pull/198)).
-  - Cast against your physics engine, like Rapier or crashcat.
-  - Or use `MeshObstaclesThree`, which casts against the meshes of a three.js scene, every instance of an
-    `InstancedMesh` and skinned meshes included. With `autoUpdate = false`, a scene that stays put is read once.
-  - `MeshObstacles` in the core does the same for any renderer.
-  - In React Three Fiber, `<MeshObstacles>` casts against the meshes of its children and adds them to the
-    obstacles of the `<Klipp>` around it. The `obstacles` of `Deoccluder` and `ShotQualityEvaluator` take a ref
-    too. ([#191](https://github.com/pmndrs/klipp/pull/191))
-  - `combineObstacles` makes one of several: the nearest hit of all, and every `update`.
-    ([#191](https://github.com/pmndrs/klipp/pull/191))
-  - `ignore` of `MeshObstaclesThree` takes refs too. ([#191](https://github.com/pmndrs/klipp/pull/191))
-  - `<Klipp obstacles>` takes a ref too, so one `<MeshObstacles register={false}>` can serve several `<Klipp>`.
-    ([#192](https://github.com/pmndrs/klipp/pull/192))
-- [`Confiner`](https://pmndrs.github.io/klipp/docs/extension/confiner) and `panBounds` of `KlippControls` take a box
-  turned any way, `{ center, halfExtents, rotation }`, like a street off the world's axes. In three.js also an `OBB`.
-  ([#199](https://github.com/pmndrs/klipp/pull/199))
+- [`Deoccluder`](https://pmndrs.github.io/klipp/docs/extension/deoccluder) moves the camera in front of obstacles between it and its target. `minimumOcclusionTime` ignores obstacles that only pass by, and `smoothingTime` keeps a row of them from bouncing the camera. ([#186](https://github.com/pmndrs/klipp/pull/186))
+- [`Decollider`](https://pmndrs.github.io/klipp/docs/extension/decollider) keeps the camera out of obstacles and above its `terrain`. ([#197](https://github.com/pmndrs/klipp/pull/197))
+- [`ShotQualityEvaluator`](https://pmndrs.github.io/klipp/docs/extension/shot-quality-evaluator) scales the camera's `shotQuality` by `0.2` while its target is hidden or out of view, and raises it near `optimalDistance`. `Deoccluder` scales it by `0.8` while an obstacle stands in the way. ([#188](https://github.com/pmndrs/klipp/pull/188))
+- [`ClearShot`](https://pmndrs.github.io/klipp/docs/groups/clear-shot) shows the child camera with the best `shotQuality`. `activateAfter` and `minDuration` keep it from switching back and forth. ([#196](https://github.com/pmndrs/klipp/pull/196))
+- Extensions with `applyAfter: 'finalize'` run after the Noise. ([#188](https://github.com/pmndrs/klipp/pull/188))
+- [Obstacles](https://pmndrs.github.io/klipp/docs/advanced/obstacles): `klipp.obstacles`, or `<Klipp obstacles>`, is the collision world pieces cast against, through `cast(from, to, radius)` and the optional `blocks(from, to, radius)`. ([#186](https://github.com/pmndrs/klipp/pull/186), [#198](https://github.com/pmndrs/klipp/pull/198))
+  - Cast against your physics engine, like Rapier or crashcat, or against the meshes of a three.js scene with `MeshObstaclesThree`, `InstancedMesh` and `SkinnedMesh` included. `autoUpdate = false` reads a static scene once. ([#186](https://github.com/pmndrs/klipp/pull/186))
+  - `MeshObstacles` in the core does the same for any renderer. ([#186](https://github.com/pmndrs/klipp/pull/186))
+  - `<MeshObstacles>` in React Three Fiber adds the meshes of its children to the obstacles of its `<Klipp>`. ([#191](https://github.com/pmndrs/klipp/pull/191))
+  - `combineObstacles` makes one of several. ([#191](https://github.com/pmndrs/klipp/pull/191))
+  - `<Klipp obstacles>`, the `obstacles` of pieces, the `terrain` of `Decollider` and the `ignore` of `MeshObstaclesThree` take refs. ([#191](https://github.com/pmndrs/klipp/pull/191), [#192](https://github.com/pmndrs/klipp/pull/192))
+- [`Confiner`](https://pmndrs.github.io/klipp/docs/extension/confiner) and `panBounds` of `KlippControls` take an oriented box, `{ center, halfExtents, rotation }`, or a three.js `OBB`. ([#199](https://github.com/pmndrs/klipp/pull/199))
 
 ### ⚡ Performance
 
-- Every frame is cheaper: damping the viewport insets, mapping mouse buttons with modifier keys and reading mouse
-  input no longer go through property lookups by key. A camera frame in three.js takes about 7% less time, and
-  mouse input about 20-50% less. ([#184](https://github.com/pmndrs/klipp/pull/184))
-- Targets are read from the scene only when a camera uses them, so cameras on standby with targets of their own cost
-  nothing for those targets: one running camera among 50 targets reads its target about 4 times faster.
-  ([#189](https://github.com/pmndrs/klipp/pull/189))
-- Pieces without damping skip the damping math: Follow and OrbitFollow by about 30%, `KlippControls` by 15-25%.
-  ([#189](https://github.com/pmndrs/klipp/pull/189))
-- `RotationComposer` and `PositionComposer` track the target's speed only with `lookaheadTime`, about 15-25% less
-  time without it. ([#189](https://github.com/pmndrs/klipp/pull/189))
+- A camera frame in three.js takes about 7% less time, and mouse input 20-50% less. ([#184](https://github.com/pmndrs/klipp/pull/184))
+- Targets are read only when a camera uses them: one running camera among 50 targets reads its target about 4 times faster. ([#189](https://github.com/pmndrs/klipp/pull/189))
+- Pieces without damping skip the damping math: `Follow` and `OrbitFollow` take about 30% less time, `KlippControls` 15-25%. ([#189](https://github.com/pmndrs/klipp/pull/189))
+- `RotationComposer` and `PositionComposer` without `lookaheadTime` take 15-25% less time. ([#189](https://github.com/pmndrs/klipp/pull/189))
 
 ### 🐛 Bug Fixes
 
-- `klipp.shot` holds the whole shot of the last frame, also one where the camera didn't move, so its targets and shot
-  quality are up to date. ([#188](https://github.com/pmndrs/klipp/pull/188))
-- In three.js, a target moved in a `klipp.registerUpdate` callback is followed in the same frame, not one frame late.
-  ([#189](https://github.com/pmndrs/klipp/pull/189))
-- With on-demand rendering, a `SequencerCamera` asks for frames while it plays, so it moves on to its next step
-  also when nothing else in the scene moves. ([#196](https://github.com/pmndrs/klipp/pull/196))
+- `klipp.shot` is up to date also on frames where the camera doesn't move. ([#188](https://github.com/pmndrs/klipp/pull/188))
+- In three.js, a target moved in a `klipp.registerUpdate` callback is followed in the same frame, not one frame late. ([#189](https://github.com/pmndrs/klipp/pull/189))
+- With on-demand rendering, a `SequencerCamera` moves on to its next step also when nothing else in the scene moves. ([#196](https://github.com/pmndrs/klipp/pull/196))
 
 ## [0.19.0](https://github.com/pmndrs/klipp/releases/tag/v0.19.0) - 2026-11-25 - Full Control
 
