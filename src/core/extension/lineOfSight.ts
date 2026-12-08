@@ -3,6 +3,8 @@ import { clamp, vec3, type Vec3 } from 'math';
 import type { CameraState } from '../cameraState';
 import type { Obstacles } from '../Obstacles';
 
+import { blocks } from '../obstacles/blocks';
+
 /** How near the camera a target counts as the point it stands on. */
 export const ON_TARGET = 1e-3;
 
@@ -25,4 +27,9 @@ export function cast(obstacles: Obstacles, from: Vec3, to: Vec3, radius: number)
   if (fraction > 0 || radius <= 0) return fraction;
   const line = clamp(obstacles.cast(from, to, 0), 0, 1);
   return line < 1 ? Math.max(0, line - radius / vec3.distance(from, to)) : 1;
+}
+
+/** Whether `cast` gives less than `1`, answered at the first touch for a ray. */
+export function blocked(obstacles: Obstacles, from: Vec3, to: Vec3, radius: number): boolean {
+  return radius > 0 ? cast(obstacles, from, to, radius) < 1 : blocks(obstacles, from, to, 0);
 }

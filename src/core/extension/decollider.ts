@@ -8,6 +8,7 @@ import * as cameraSpace from '../aim/cameraSpace';
 import * as damping from '../damping/damping';
 import { lookRotation } from '../aim/lookRotation';
 import type { DamperState, DampingConstant } from '../damping/damping';
+import { blocks } from '../obstacles/blocks';
 
 import * as lineOfSight from './lineOfSight';
 import * as obstacleDistance from './obstacleDistance';
@@ -128,8 +129,8 @@ function touches(obstacles: Obstacles, position: Vec3, radius: number): boolean 
 /** Whether the camera touches an obstacle at `position`, or passed into or through one on its way from `previous`. */
 function runsInto(obstacles: Obstacles, previous: Vec3 | null, position: Vec3, radius: number): boolean {
   // A sphere swept clear from last frame's spot neither touches nor passes anything.
-  if (previous && obstacles.cast(previous, position, radius) >= 1) return false;
-  return touches(obstacles, position, radius) || (previous !== null && obstacles.cast(previous, position, 0) < 1);
+  if (previous && !blocks(obstacles, previous, position, radius)) return false;
+  return touches(obstacles, position, radius) || (previous !== null && blocks(obstacles, previous, position, 0));
 }
 
 /** How far from its target an obstacle holds the camera: `nearest` at least, unless the line meets it first. */

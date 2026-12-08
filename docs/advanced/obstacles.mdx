@@ -4,18 +4,20 @@ description: The collision world that pieces like Deoccluder cast against.
 nav: 92
 ---
 
-Klipp keeps no collision world of its own. Pieces like [`Deoccluder`](/extension/deoccluder) ask yours through one function:
+Klipp keeps no collision world of its own. Pieces like [`Deoccluder`](/extension/deoccluder) ask yours through `cast`:
 
 ```ts
 type Obstacles = {
   /** How far a sphere of `radius` gets from `from` to `to` before touching an obstacle: `1` all the way, `0` not at all. */
   cast(from: Vec3, to: Vec3, radius: number): number;
+  /** Whether `cast` gives less than `1`, answered at the first touch found. */
+  blocks?(from: Vec3, to: Vec3, radius: number): boolean;
   /** Called at the start of each frame of the Klipp they belong to. */
   update?(): void;
 };
 ```
 
-A `radius` of `0` casts a ray. Set the obstacles on `klipp.obstacles`, or `<Klipp obstacles>`, for every camera, or on a piece's own `obstacles` for a different set, like one without the player. Klipp calls `update()` on `klipp.obstacles`. For a piece's own obstacles, call it from `klipp.registerUpdate(() => obstacles.update())`, which its React component does for you.
+A `radius` of `0` casts a ray. Without `blocks`, Klipp asks `cast`. Set the obstacles on `klipp.obstacles`, or `<Klipp obstacles>`, for every camera, or on a piece's own `obstacles` for a different set, like one without the player. Klipp calls `update()` on `klipp.obstacles`. For a piece's own obstacles, call it from `klipp.registerUpdate(() => obstacles.update())`, which its React component does for you.
 
 `combineObstacles` makes one of several, with the nearest hit of all. Put first the one that most often blocks near the target: the others then cast only up to its hit.
 
@@ -49,7 +51,7 @@ const moving = new MeshObstaclesThree([doors, platforms]);
 klipp.obstacles = combineObstacles([moving, level]);
 ```
 
-`caster` replaces how one mesh is tested: `cast(mesh, matrix, from, to, radius, max)` returns the share of the way to the first touch.
+`caster` replaces how one mesh is tested: `cast(mesh, matrix, from, to, radius, max, anyTouch)` returns the share of the way to the first touch, or with `anyTouch` to any touch it finds.
 
 ## Meshes in React Three Fiber
 

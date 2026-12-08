@@ -53,6 +53,16 @@ describe('MeshObstacles', () => {
     expect(obstacles.reads).toBe(2);
   });
 
+  it('tells whether anything blocks the way, from the scene read the same way as for a cast', () => {
+    const obstacles = new Squares([square(5)]);
+    expect(obstacles.blocks([0, 0, 0], [0, 0, 10], 0)).toBe(true);
+    expect(obstacles.blocks([0, 0, 0], [0, 0, 4], 0.5)).toBe(false);
+    obstacles.meshes.push(square(3));
+    obstacles.update();
+    expect(obstacles.blocks([0, 0, 0], [0, 0, 4], 0)).toBe(true);
+    expect(obstacles.reads).toBe(2);
+  });
+
   it('reads the scene again when asked to', () => {
     const obstacles = new Squares([square(5)]);
     obstacles.cast([0, 0, 0], [0, 0, 10], 0);

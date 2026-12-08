@@ -1,6 +1,7 @@
 import { useEffect, useMemo } from 'react';
 
 import type { Obstacles } from '../core/Obstacles';
+import { blocks } from '../core/obstacles/blocks';
 
 import type { RefLike } from '../three/resolve/Target';
 
@@ -12,6 +13,10 @@ export const refObstacles = (
   fallback: () => Obstacles | null = () => null,
 ): Obstacles => ({
   cast: (from, to, radius) => (ref.current ?? fallback())?.cast(from, to, radius) ?? 1,
+  blocks: (from, to, radius) => {
+    const obstacles = ref.current ?? fallback();
+    return obstacles !== null && blocks(obstacles, from, to, radius);
+  },
   update: () => ref.current?.update?.(),
 });
 

@@ -12,9 +12,10 @@ import type { TriangleTree } from './triangleTree';
 export type MeshCaster<M> = {
   /**
    * How far a sphere of `radius` gets from `from` to `to` before touching `mesh` placed by `matrix`, valid only during
-   * the call: `1` all the way. `max` is the nearest touch found so far, past which nothing counts.
+   * the call: `1` all the way. `max` is the nearest touch found so far, past which nothing counts. With `anyTouch` any
+   * touch below `max` will do, so it can stop at the first one it finds.
    */
-  cast(mesh: M, matrix: Mat4, from: Vec3, to: Vec3, radius: number, max: number): number;
+  cast(mesh: M, matrix: Mat4, from: Vec3, to: Vec3, radius: number, max: number, anyTouch: boolean): number;
   /** Does now what the first `cast` against `mesh` would set up. */
   prepare?(mesh: M): void;
 };
@@ -45,6 +46,7 @@ type Way = {
 
 type CastScratch = {
   to: Vec3;
+  anyTouch: boolean;
   world: Way;
   local: Way;
   matrix: Mat4;
@@ -94,6 +96,7 @@ export function create<M>(): MeshTable<M> {
     instances: [],
     [castScratch]: {
       to: [0, 0, 0],
+      anyTouch: false,
       world: createWay(),
       local: createWay(),
       matrix: mat4.create(),
@@ -208,7 +211,24 @@ function placeBox(out: Float64Array, at: number, box: Box3, m: ArrayLike<number>
 
 /** How far a sphere of `radius` gets from `from` to `to` among `table`'s meshes: `1` all the way. */
 export function cast<M>(table: MeshTable<M>, caster: MeshCaster<M>, from: Vec3, to: Vec3, radius: number): number {
+  return castTable(table, caster, from, to, radius, false);
+}
+
+/** Whether a sphere of `radius` touches any of `table`'s meshes from `from` to `to`, ending at the first touch. */
+export function blocks<M>(table: MeshTable<M>, caster: MeshCaster<M>, from: Vec3, to: Vec3, radius: number): boolean {
+  return castTable(table, caster, from, to, radius, true) < 1;
+}
+
+function castTable<M>(
+  table: MeshTable<M>,
+  caster: MeshCaster<M>,
+  from: Vec3,
+  to: Vec3,
+  radius: number,
+  anyTouch: boolean,
+): number {
   const scratch = table[castScratch];
+  scratch.anyTouch = anyTouch;
   const { world } = scratch;
   vec3.subtract(world.delta, to, from);
   if (!(vec3.squaredLength(world.delta) > 0)) return 1;
@@ -225,6 +245,7 @@ export function cast<M>(table: MeshTable<M>, caster: MeshCaster<M>, from: Vec3, 
   const { count, boxes } = table;
   for (let i = nextInReach(world, boxes, 0, count); i < count; i = nextInReach(world, boxes, i + 1, count)) {
     castMesh(table, caster, i);
+    if (foundAnyTouch(scratch)) break;
   }
   return world.max;
 }
@@ -257,7 +278,12 @@ function castInstances<M>(table: MeshTable<M>, caster: MeshCaster<M>, mesh: M, i
   }
   for (let i = nextInReach(local, boxes, 0, count); i < count; i = nextInReach(local, boxes, i + 1, count)) {
     castInstance(table, caster, mesh, instances, i);
+    if (foundAnyTouch(scratch)) return;
   }
+}
+
+function foundAnyTouch(scratch: CastScratch): boolean {
+  return scratch.anyTouch && scratch.world.max < 1;
 }
 
 function castInstance<M>(table: MeshTable<M>, caster: MeshCaster<M>, mesh: M, instances: MeshInstances, i: number) {
@@ -283,6 +309,7 @@ function castIndexed<M>(
 ): void {
   const { boxes, nodes, order } = index;
   if (nodes.length === 0) return;
+  const scratch = table[castScratch];
   const { stackNodes, stackEntries } = way;
   let top = push(way, 0, enterBox(way, boxes, 0), 0);
   while (top > 0) {
@@ -296,6 +323,7 @@ function castIndexed<M>(
         if (enterBox(way, items, i) === Infinity) continue;
         if (instances) castInstance(table, caster, mesh!, instances, i);
         else castMesh(table, caster, i);
+        if (foundAnyTouch(scratch)) return;
       }
       continue;
     }
@@ -341,8 +369,8 @@ function enterBox(way: Way, boxes: Float32Array | Float64Array, i: number): numb
 }
 
 function castPlaced<M>(table: MeshTable<M>, caster: MeshCaster<M>, mesh: M, matrix: Mat4): void {
-  const { world, to } = table[castScratch];
-  world.max = Math.min(world.max, caster.cast(mesh, matrix, world.from, to, world.reach, world.max));
+  const { world, to, anyTouch } = table[castScratch];
+  world.max = Math.min(world.max, caster.cast(mesh, matrix, world.from, to, world.reach, world.max, anyTouch));
 }
 
 /** The first of the boxes from `start` to `end` in `boxes` within reach of `way`, or `end`. */
@@ -375,9 +403,9 @@ function nextInReach(way: Way, boxes: Float64Array, start: number, end: number):
 export function createTreeCaster<M>(treeOf: (mesh: M) => TriangleTree | null): MeshCaster<M> {
   const delta: Vec3 = [0, 0, 0];
   return {
-    cast: (mesh, matrix, from, to, radius, max) => {
+    cast: (mesh, matrix, from, to, radius, max, anyTouch) => {
       const tree = treeOf(mesh);
-      return tree ? triangleTree.cast(tree, matrix, from, vec3.subtract(delta, to, from), radius, max) : 1;
+      return tree ? triangleTree.cast(tree, matrix, from, vec3.subtract(delta, to, from), radius, max, anyTouch) : 1;
     },
     prepare: (mesh) => {
       treeOf(mesh);

@@ -130,7 +130,7 @@ describe('triangleTree.sweep', () => {
 });
 
 describe('triangleTree', () => {
-  it('finds the first touch of all its triangles, placed by any matrix', () => {
+  it('finds the first touch of all its triangles, placed by any matrix, or any touch when asked for one', () => {
     const random = randomFrom(11);
     const count = 400;
     const positions = new Float32Array(count * 9);
@@ -148,6 +148,7 @@ describe('triangleTree', () => {
     const place = (out: Vec3, vertex: number, matrix: Mat4) =>
       vec3.transformMat4(out, vec3.fromBuffer(out, positions, vertex * 3), matrix);
 
+    let stoppedEarly = 0;
     for (const matrix of [mat4.create(), sheared(), turned(2.5), turned(-0.4)]) {
       for (let n = 0; n < 200; n++) {
         const from: Vec3 = [(random() - 0.5) * 30, (random() - 0.5) * 30, (random() - 0.5) * 30];
@@ -161,8 +162,13 @@ describe('triangleTree', () => {
           expected = triangleTree.sweep(a, b, c, from, delta, radius, expected);
         }
         expect(triangleTree.cast(tree, matrix, from, delta, radius, 1)).toBeCloseTo(expected, 12);
+        const any = triangleTree.cast(tree, matrix, from, delta, radius, 1, true);
+        if (expected < 1) expect(any).toBeGreaterThanOrEqual(expected - 1e-12);
+        expect(any < 1).toBe(expected < 1);
+        if (any > expected + 1e-9) stoppedEarly++;
       }
     }
+    expect(stoppedEarly).toBeGreaterThan(0);
   });
 
   it('casts against nothing in a tree without triangles', () => {

@@ -39,6 +39,20 @@ describe('combineObstacles', () => {
     expect(reaches).toEqual([]);
   });
 
+  it('tells whether any of them blocks the way, asking each one in turn until one does', () => {
+    const asked: string[] = [];
+    const clear: Obstacles = { cast: () => 1, blocks: () => (asked.push('clear'), false) };
+    const blocking: Obstacles = { cast: () => 0.5, blocks: () => (asked.push('blocking'), true) };
+    const castOnly: Obstacles = { cast: () => (asked.push('castOnly'), 0.4) };
+    expect(combineObstacles([clear, blocking, castOnly]).blocks!([0, 0, 0], [0, 0, 10], 0)).toBe(true);
+    expect(asked).toEqual(['clear', 'blocking']);
+
+    asked.length = 0;
+    expect(combineObstacles([clear, castOnly]).blocks!([0, 0, 0], [0, 0, 10], 0)).toBe(true);
+    expect(asked).toEqual(['clear', 'castOnly']);
+    expect(combineObstacles([clear, at(1)]).blocks!([0, 0, 0], [0, 0, 10], 0)).toBe(false);
+  });
+
   it('nests, each one with its own reach', () => {
     const inner = combineObstacles([wall(8), combineObstacles([wall(5), wall(6)])]);
     const outer = combineObstacles([wall(9), inner, combineObstacles([wall(7)])]);

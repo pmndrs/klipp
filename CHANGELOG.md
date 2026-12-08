@@ -29,7 +29,8 @@ All notable changes to `@pmndrs/klipp` are listed here. Versions follow [semver]
   `shotQuality`, like one with a clear view of its target. `activateAfter` and `minDuration` keep it from switching
   back and forth. ([#196](https://github.com/pmndrs/klipp/pull/196))
 - [Obstacles](https://pmndrs.github.io/klipp/docs/advanced/obstacles): `klipp.obstacles`, or `<Klipp obstacles>`, is the
-  collision world pieces cast against, through one `cast(from, to, radius)`.
+  collision world pieces cast against, through `cast(from, to, radius)`, and `blocks(from, to, radius)` when they
+  only ask whether anything is in the way.
   ([#186](https://github.com/pmndrs/klipp/pull/186))
   - Cast against your physics engine, like Rapier or crashcat.
   - Or use `MeshObstaclesThree`, which casts against the meshes of a three.js scene, every instance of an

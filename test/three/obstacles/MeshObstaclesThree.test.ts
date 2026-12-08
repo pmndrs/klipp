@@ -175,7 +175,7 @@ describe('MeshObstaclesThree', () => {
     const obstacles = new MeshObstaclesThree([near, far], { caster: { cast } });
     expect(obstacles.cast([0, 0, 0], [0, 0, 10], 0.5)).toBe(0.3);
     expect(cast).toHaveBeenCalledOnce();
-    expect(cast).toHaveBeenCalledWith(near, near.matrixWorld.elements, [0, 0, 0], [0, 0, 10], 0.5, 1);
+    expect(cast).toHaveBeenCalledWith(near, near.matrixWorld.elements, [0, 0, 0], [0, 0, 10], 0.5, 1, false);
   });
 
   it('lets a caster hand meshes on to the default one', () => {

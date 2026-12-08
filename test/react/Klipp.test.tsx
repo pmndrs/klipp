@@ -196,10 +196,12 @@ describe('Klipp / useKlipp', () => {
       </Klipp>,
     );
     expect(klipp!.obstacles!.cast([0, 0, 0], [0, 0, 1], 0)).toBe(1);
+    expect(klipp!.obstacles!.blocks?.([0, 0, 0], [0, 0, 1], 0)).toBe(false);
 
     ref.current = { cast: () => 0.3, update: () => void updates++ };
     klipp!.obstacles!.update?.();
     expect(klipp!.obstacles!.cast([0, 0, 0], [0, 0, 1], 0)).toBe(0.3);
+    expect(klipp!.obstacles!.blocks?.([0, 0, 0], [0, 0, 1], 0)).toBe(true);
     expect(updates).toBe(1);
   });
 
