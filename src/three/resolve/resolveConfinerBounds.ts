@@ -1,20 +1,30 @@
-import type { Box3 as Box3Math, Sphere as SphereMath } from 'math/shapes';
+import type { Box3 as Box3Math, OBB3, Sphere as SphereMath } from 'math/shapes';
 import type { Box3, Sphere } from 'three';
+import type { OBB } from 'three/addons/math/OBB.js';
 
 import type { ConfinerBounds } from '../../core/extension/confiner';
 
-/** A three.js `Box3` or `Sphere`, or core bounds. */
-export type ConfinerBoundsThree = Box3 | Sphere | ConfinerBounds | null;
+/** A three.js `Box3`, `Sphere` or `OBB`, or core bounds. */
+export type ConfinerBoundsThree = Box3 | Sphere | OBB | ConfinerBounds | null;
 
 /** Where `resolveConfinerBounds` writes three.js bounds, so they are read every frame without allocating. */
-export type ConfinerBoundsScratch = { box: Box3Math; sphere: SphereMath };
+export type ConfinerBoundsScratch = { box: Box3Math; sphere: SphereMath; orientedBox: OBB3 };
 
 export const createConfinerBoundsScratch = (): ConfinerBoundsScratch => ({
   box: [0, 0, 0, 0, 0, 0],
   sphere: { center: [0, 0, 0], radius: 0 },
+  orientedBox: { center: [0, 0, 0], halfExtents: [0, 0, 0], rotation: [1, 0, 0, 0, 1, 0, 0, 0, 1] },
 });
 
-/** `bounds` as core bounds, copied into `scratch` when they are a three.js `Box3` or `Sphere`. */
+/** `bounds` as core bounds, copied into `scratch` when they are a three.js `Box3`, `Sphere` or `OBB`. */
+export function resolveConfinerBounds(
+  scratch: ConfinerBoundsScratch,
+  bounds: Box3 | Sphere | Box3Math | SphereMath,
+): Box3Math | SphereMath;
+export function resolveConfinerBounds(
+  scratch: ConfinerBoundsScratch,
+  bounds: ConfinerBoundsThree,
+): ConfinerBounds | null;
 export function resolveConfinerBounds(
   scratch: ConfinerBoundsScratch,
   bounds: ConfinerBoundsThree,
@@ -34,6 +44,13 @@ export function resolveConfinerBounds(
     bounds.center.toArray(scratch.sphere.center);
     scratch.sphere.radius = bounds.radius;
     return scratch.sphere;
+  }
+  if (bounds && 'halfSize' in bounds) {
+    const { orientedBox } = scratch;
+    bounds.center.toArray(orientedBox.center);
+    bounds.halfSize.toArray(orientedBox.halfExtents);
+    bounds.rotation.toArray(orientedBox.rotation);
+    return orientedBox;
   }
   return bounds;
 }

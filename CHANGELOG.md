@@ -29,9 +29,9 @@ All notable changes to `@pmndrs/klipp` are listed here. Versions follow [semver]
   `shotQuality`, like one with a clear view of its target. `activateAfter` and `minDuration` keep it from switching
   back and forth. ([#196](https://github.com/pmndrs/klipp/pull/196))
 - [Obstacles](https://pmndrs.github.io/klipp/docs/advanced/obstacles): `klipp.obstacles`, or `<Klipp obstacles>`, is the
-  collision world pieces cast against, through `cast(from, to, radius)`, and `blocks(from, to, radius)` when they
-  only ask whether anything is in the way.
-  ([#186](https://github.com/pmndrs/klipp/pull/186))
+  collision world pieces cast against, through `cast(from, to, radius)`
+  ([#186](https://github.com/pmndrs/klipp/pull/186)), and `blocks(from, to, radius)` when they only ask whether
+  anything is in the way ([#198](https://github.com/pmndrs/klipp/pull/198)).
   - Cast against your physics engine, like Rapier or crashcat.
   - Or use `MeshObstaclesThree`, which casts against the meshes of a three.js scene, every instance of an
     `InstancedMesh` and skinned meshes included. With `autoUpdate = false`, a scene that stays put is read once.
@@ -44,6 +44,9 @@ All notable changes to `@pmndrs/klipp` are listed here. Versions follow [semver]
   - `ignore` of `MeshObstaclesThree` takes refs too. ([#191](https://github.com/pmndrs/klipp/pull/191))
   - `<Klipp obstacles>` takes a ref too, so one `<MeshObstacles register={false}>` can serve several `<Klipp>`.
     ([#192](https://github.com/pmndrs/klipp/pull/192))
+- [`Confiner`](https://pmndrs.github.io/klipp/docs/extension/confiner) and `panBounds` of `KlippControls` take a box
+  turned any way, `{ center, halfExtents, rotation }`, like a street off the world's axes. In three.js also an `OBB`.
+  ([#199](https://github.com/pmndrs/klipp/pull/199))
 
 ### ⚡ Performance
 

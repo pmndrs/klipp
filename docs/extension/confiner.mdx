@@ -10,7 +10,7 @@ Keeps the camera inside a box or a sphere, like a room it must not leave. When t
 
 | Setting | Description | Default |
 | ------- | ----------- | ------- |
-| `bounds` | The box, `[minX, minY, minZ, maxX, maxY, maxZ]`, or the sphere, `{ center, radius }`. In three.js and React also a `Box3` or a `Sphere`, read every frame. | |
+| `bounds` | The box, `[minX, minY, minZ, maxX, maxY, maxZ]`, the sphere, `{ center, radius }`, or a box turned any way, `{ center, halfExtents, rotation }`, with its axes as the columns of `rotation`. In three.js and React also a `Box3`, a `Sphere` or an `OBB`, read every frame. | |
 | `slowingDistance` | Width of the zone inside the edge where the camera slows down, in world units. | `0` |
 
 ## Usage

@@ -1,11 +1,14 @@
 import { clamp, vec3, type Vec3 } from 'math';
-import type { Box3, Sphere } from 'math/shapes';
+import type { Box3, OBB3, Sphere } from 'math/shapes';
 
 import type { CameraState } from '../cameraState';
 import { withDefaults } from '../params';
 
-/** A box, `[minX, minY, minZ, maxX, maxY, maxZ]`, or a sphere, `{ center, radius }`. */
-export type ConfinerBounds = Box3 | Sphere;
+/**
+ * A box, `[minX, minY, minZ, maxX, maxY, maxZ]`, a sphere, `{ center, radius }`, or an oriented box,
+ * `{ center, halfExtents, rotation }`, whose `rotation` holds its axes as columns.
+ */
+export type ConfinerBounds = Box3 | Sphere | OBB3;
 
 export type ConfinerParams = {
   /** Width of the zone inside the edge where the camera slows down, in world units. `0` stops it at the edge. */
@@ -30,9 +33,32 @@ function softClamp(value: number, min: number, max: number, slowing: number): nu
   return value;
 }
 
-/** Whether `bounds` hold no point: a box with a min above its max, or a sphere with a negative radius. */
-export const isEmpty = (bounds: ConfinerBounds): boolean =>
-  Array.isArray(bounds) ? bounds[0] > bounds[3] || bounds[1] > bounds[4] || bounds[2] > bounds[5] : bounds.radius < 0;
+/**
+ * Whether `bounds` hold no point: a box with a min above its max, a sphere with a negative radius, or an oriented box
+ * with a negative half extent.
+ */
+export function isEmpty(bounds: ConfinerBounds): boolean {
+  if (Array.isArray(bounds)) return bounds[0] > bounds[3] || bounds[1] > bounds[4] || bounds[2] > bounds[5];
+  if ('radius' in bounds) return bounds.radius < 0;
+  const half = bounds.halfExtents;
+  return half[0] < 0 || half[1] < 0 || half[2] < 0;
+}
+
+const scratchFrom: Vec3 = [0, 0, 0];
+const scratchTo: Vec3 = [0, 0, 0];
+
+/** `point` along the axes of `box`, from its center. */
+function toBox(out: Vec3, box: OBB3, point: Vec3): Vec3 {
+  const r = box.rotation;
+  const x = point[0] - box.center[0];
+  const y = point[1] - box.center[1];
+  const z = point[2] - box.center[2];
+  return vec3.set(out, x * r[0] + y * r[1] + z * r[2], x * r[3] + y * r[4] + z * r[5], x * r[6] + y * r[7] + z * r[8]);
+}
+
+/** `local` along the axes of `box` back in world space. */
+const fromBox = (out: Vec3, box: OBB3, local: Vec3): Vec3 =>
+  vec3.add(out, vec3.transformMat3(out, local, box.rotation), box.center);
 
 /** `point` kept inside `bounds`, easing in over `slowingDistance` from the edge. Empty bounds keep it as is. */
 export function confinePoint(out: Vec3, bounds: ConfinerBounds, point: Vec3, slowingDistance = 0): Vec3 {
@@ -44,6 +70,12 @@ export function confinePoint(out: Vec3, bounds: ConfinerBounds, point: Vec3, slo
       softClamp(point[1], bounds[1], bounds[4], slowingDistance),
       softClamp(point[2], bounds[2], bounds[5], slowingDistance),
     );
+  }
+  if ('halfExtents' in bounds) {
+    const local = toBox(scratchTo, bounds, point);
+    const half = bounds.halfExtents;
+    for (let i = 0; i < 3; i++) local[i] = softClamp(local[i], -half[i], half[i], slowingDistance);
+    return fromBox(out, bounds, local);
   }
   const distance = vec3.distance(point, bounds.center);
   if (distance === 0) return vec3.copy(out, point);
@@ -81,6 +113,13 @@ export function confineStep(out: Vec3, bounds: ConfinerBounds, from: Vec3, to: V
       stepAxis(from[1], to[1], bounds[1], bounds[4], slowingDistance),
       stepAxis(from[2], to[2], bounds[2], bounds[5], slowingDistance),
     );
+  }
+  if ('halfExtents' in bounds) {
+    const start = toBox(scratchFrom, bounds, from);
+    const end = toBox(scratchTo, bounds, to);
+    const half = bounds.halfExtents;
+    for (let i = 0; i < 3; i++) end[i] = stepAxis(start[i], end[i], -half[i], half[i], slowingDistance);
+    return fromBox(out, bounds, end);
   }
   const reached = vec3.distance(to, bounds.center);
   if (reached === 0) return vec3.copy(out, to);
