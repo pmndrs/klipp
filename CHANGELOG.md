@@ -46,6 +46,7 @@ All notable changes to `@pmndrs/klipp` are listed here. Versions follow [semver]
     ([#192](https://github.com/pmndrs/klipp/pull/192))
 - [`Confiner`](https://pmndrs.github.io/klipp/docs/extension/confiner) and `panBounds` of `KlippControls` take a box
   turned any way, `{ center, halfExtents, rotation }`, like a street off the world's axes. In three.js also an `OBB`.
+  ([#199](https://github.com/pmndrs/klipp/pull/199))
 
 ### ⚡ Performance
 
