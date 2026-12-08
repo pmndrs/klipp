@@ -10,7 +10,7 @@ import { useInvalidateOnRender } from '../useInvalidateOnRender';
 import { useVirtualCamera } from '../VirtualCameraContext';
 
 export type ConfinerProps = ConfinerOptions & {
-  /** The box or sphere to keep the camera in: a three.js `Box3` or `Sphere`, or core bounds. */
+  /** The box or sphere to keep the camera in: a three.js `Box3`, `Sphere` or `OBB`, or core bounds. */
   bounds?: ConfinerBoundsThree;
   ref?: Ref<ConfinerExtensionThree>;
 };

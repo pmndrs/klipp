@@ -7,7 +7,7 @@ import {
   type ConfinerBoundsThree,
 } from '../resolve/resolveConfinerBounds';
 
-/** `ConfinerExtension` reading a three.js `Box3` or `Sphere`, also when it changes. */
+/** `ConfinerExtension` reading a three.js `Box3`, `Sphere` or `OBB`, also when it changes. */
 export class ConfinerExtensionThree extends ConfinerExtension<ConfinerBoundsThree> {
   private readonly scratch = createConfinerBoundsScratch();
 

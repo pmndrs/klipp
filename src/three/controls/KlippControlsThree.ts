@@ -68,7 +68,7 @@ export type KlippControlsThreeOptions = Omit<
 };
 
 /**
- * `KlippControls` orbiting an `Object3D`, ref or fixed point, and taking a three.js `Box3` or `Sphere` as pan bounds.
+ * `KlippControls` orbiting an `Object3D`, ref or fixed point, and taking a three.js `Box3`, `Sphere` or `OBB` as pan bounds.
  * Without a target, it orbits the world origin.
  */
 export class KlippControlsThree extends KlippControls<Target, ConfinerBoundsThree> {

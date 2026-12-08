@@ -1,4 +1,5 @@
 import { quat, vec3, type Vec3 } from 'math';
+import type { OBB3 } from 'math/shapes';
 import { describe, expect, it, vi } from 'vitest';
 
 import * as consumedInput from '../../../src/core/input/consumedInput';
@@ -389,6 +390,14 @@ describe('KlippControls', () => {
     const sphere = setup({ target, panBounds: { center: [0, 0, 0], radius: 2 } });
     sphere.klipp.update(1 / 60);
     expectVec3(sphere.controls.state.target, [2, 0, 0]);
+  });
+
+  it('keeps the center of the orbit inside an oriented box along its axes', () => {
+    const s = Math.SQRT1_2;
+    const turned: OBB3 = { center: [0, 0, 0], halfExtents: [1, 1, 1], rotation: [s, 0, -s, 0, 1, 0, s, 0, s] };
+    const { klipp, controls } = setup({ target: pointAt(5, 0, 0), panBounds: turned });
+    klipp.update(1 / 60);
+    expectVec3(controls.state.target, [Math.SQRT2, 0, 0]);
   });
 
   it('measures panBounds on the center of the orbit, with orbit.targetOffset', () => {

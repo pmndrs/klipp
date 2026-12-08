@@ -16,7 +16,7 @@ nav: 6
 
 **Pan lock.** `panLock` stops panning along the axes it holds: `{ y: true }` pans on the ground, `{ y: true, z: true }` only left and right. With `frame: 'view'`, the default, `x` and `z` turn with the camera. With `frame: 'orbit'` they are the axes of `orbit.bindingMode`: the world's, or the target's with `lockToTarget`.
 
-**Pan bounds.** With `panBounds`, a box `[minX, minY, minZ, maxX, maxY, maxZ]` or a sphere `{ center, radius }` in world space, the center of the orbit stays inside it, also when the target moves out. Within `panSlowingDistance` of an edge, panning toward it slows down the closer the center gets. In three.js and React `panBounds` also takes a `Box3` or a `Sphere`, read every frame.
+**Pan bounds.** With `panBounds`, a box `[minX, minY, minZ, maxX, maxY, maxZ]`, a sphere `{ center, radius }` or a box turned any way `{ center, halfExtents, rotation }` in world space, the center of the orbit stays inside it, also when the target moves out. Within `panSlowingDistance` of an edge, panning toward it slows down the closer the center gets. In three.js and React `panBounds` also takes a `Box3`, a `Sphere` or an `OBB`, read every frame.
 
 **Target.** The camera orbits an `Object3D`, a ref or a fixed point, and follows it when it moves. Without a target it orbits the world origin, and panning moves it freely. With `orbit.damping`, the camera glides to a new target instead of jumping.
 
