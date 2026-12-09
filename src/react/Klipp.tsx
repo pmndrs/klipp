@@ -13,7 +13,7 @@ import type { RefLike } from '../three/resolve/Target';
 
 import { CameraMixerContext, type CameraMixerScope } from './CameraMixerContext';
 import { KlippContext, ObstaclesContext, useKlipp } from './KlippContext';
-import { useCameraEvent, type CameraTransitionEventProps } from './useCameraEvent';
+import { useMixerEvent, type CameraTransitionEventProps } from './useCameraEvent';
 import { refObstacles } from './useObstacles';
 
 /** Bound `dt` under `frameloop="demand"` after an idle gap, so the blend doesn't jump forward in one frame. */
@@ -115,11 +115,11 @@ function KlippEvents({
 }: CameraTransitionEventProps) {
   const klipp = useKlipp();
 
-  useCameraEvent(klipp, 'activated', onActivated);
-  useCameraEvent(klipp, 'deactivated', onDeactivated);
-  useCameraEvent(klipp, 'blendCreated', onBlendCreated);
-  useCameraEvent(klipp, 'blendFinished', onBlendFinished);
-  useCameraEvent(klipp, 'cut', onCut);
+  useMixerEvent(klipp, 'activated', onActivated);
+  useMixerEvent(klipp, 'deactivated', onDeactivated);
+  useMixerEvent(klipp, 'blendCreated', onBlendCreated);
+  useMixerEvent(klipp, 'blendFinished', onBlendFinished);
+  useMixerEvent(klipp, 'cut', onCut);
 
   return null;
 }
