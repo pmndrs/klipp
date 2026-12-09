@@ -164,7 +164,9 @@ export function connect(state: TouchState, element: HTMLElement, onInput?: () =>
   };
 
   const liftAll = (): void => {
+    if (pending.count === 0) return;
     pending.count = 0;
+    onInput?.();
   };
   const onVisibilityChange = (): void => {
     if (document.hidden) liftAll();

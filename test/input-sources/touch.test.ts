@@ -149,6 +149,23 @@ describe('touch', () => {
     expect(liftedBy(() => send('lostpointercapture', 0, 0, 1))).toBe(true);
   });
 
+  it('asks for input once when a lost focus or hidden tab lifts the fingers, and not without any', () => {
+    const { onInput, send } = setup();
+    window.dispatchEvent(new Event('blur'));
+    expect(onInput).not.toHaveBeenCalled();
+
+    send('pointerdown', 0, 0, 1);
+    onInput.mockClear();
+    window.dispatchEvent(new Event('blur'));
+    expect(onInput).toHaveBeenCalledTimes(1);
+
+    send('pointerdown', 0, 0, 1);
+    onInput.mockClear();
+    Object.defineProperty(document, 'hidden', { value: true, configurable: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+    expect(onInput).toHaveBeenCalledTimes(1);
+  });
+
   it('only starts touches inside interactiveArea', () => {
     const { state, send } = setup();
     state.interactiveArea = { x: 0.5, y: 0, width: 0.5, height: 1 };

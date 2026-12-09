@@ -180,6 +180,40 @@ describe('mouse', () => {
     expect(releasedBy(() => send('lostpointercapture'))).toBe(true);
   });
 
+  it('asks for input once when a lost focus or hidden tab releases a drag, and not without one', () => {
+    const { onInput, send } = setup();
+    window.dispatchEvent(new Event('blur'));
+    expect(onInput).not.toHaveBeenCalled();
+
+    send('pointerdown', { buttons: LEFT });
+    onInput.mockClear();
+    window.dispatchEvent(new Event('blur'));
+    expect(onInput).toHaveBeenCalledTimes(1);
+
+    send('pointerdown', { buttons: LEFT });
+    onInput.mockClear();
+    Object.defineProperty(document, 'hidden', { value: true, configurable: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+    expect(onInput).toHaveBeenCalledTimes(1);
+  });
+
+  it('releases on a move with no button held, when the pointerup went elsewhere', () => {
+    const { state, onInput, send } = setup();
+    send('pointerdown', { buttons: LEFT });
+    send('pointermove', { x: 5, buttons: 0 });
+    mouse.update(state);
+    expect(state.held).toBe(0);
+
+    onInput.mockClear();
+    for (let i = 0; i < 10; i++) send('pointermove', { x: 10 + i });
+    expect(onInput).not.toHaveBeenCalled();
+
+    send('pointerdown', { id: 2, buttons: LEFT });
+    send('pointermove', { id: 2, x: 30, buttons: LEFT });
+    mouse.update(state);
+    expect(state.held).toBe(LEFT);
+  });
+
   it('only starts drags inside interactiveArea, and keeps a started drag going outside it', () => {
     const { state, send } = setup();
     state.interactiveArea = { x: 0.5, y: 0, width: 0.5, height: 1 };
