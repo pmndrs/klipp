@@ -322,6 +322,19 @@ describe('decollider.update', () => {
     expect(out.position[1]).toBeCloseTo(2.701, 3);
   });
 
+  it('keeps coming down with terrainResolution damping after a push sank the camera into the ground', () => {
+    const settings = { terrainResolution: { damping: 0.5 } };
+    const pushed = setup(settings);
+    const free = setup(settings);
+    pushed.frame(walls(5), ground(-0.05), [0, -1, 4]);
+    pushed.frame(walls(5), ground(-0.05), [0, -1, 10]);
+    free.frame(null, ground(-0.05), [0, -1, 10]);
+    pushed.frame(walls(5), ground(-0.55), [0, -1, 10]);
+    free.frame(null, ground(-0.55), [0, -1, 10]);
+    expect(free.state.lift).toBeGreaterThan(0.652);
+    expect(pushed.state.lift).toBeCloseTo(free.state.lift, 9);
+  });
+
   it('starts over undamped on activation', () => {
     const { out, frame } = setup({ terrainResolution: { damping: 1 }, decollision: { damping: 1 } });
     frame(walls(10.1), ground(0), [0, -1, 10]);

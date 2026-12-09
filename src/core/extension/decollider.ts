@@ -217,10 +217,7 @@ export function update(
       vec3.scaleAndAdd(out.position, point, scratchDirection, state.distance);
       // Pushed toward the target, the camera can sink into the ground, which lifts it again at once.
       const again = ground ? groundLift(ground, out.position, point, radius, height) : 0;
-      if (again > 0) {
-        vec3.scaleAndAdd(out.position, out.position, scratchUp, again);
-        state.lift = 0;
-      }
+      if (again > 0) vec3.scaleAndAdd(out.position, out.position, scratchUp, again);
     }
   } else {
     obstacleDistance.reset(state);
