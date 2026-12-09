@@ -63,6 +63,20 @@ describe('KlippThree', () => {
     expect(camera.view).toMatchObject({ enabled: true, offsetX: -320, offsetY: -120 });
   });
 
+  it('keeps the camera aspect when writing a view offset before setSize', () => {
+    const camera = new PerspectiveCamera(50, 16 / 9);
+    const klipp = new KlippThree(camera);
+    addCamera(klipp, 'a').addExtension({
+      update: (out) => {
+        out.viewOffset[0] = 0.5;
+      },
+    });
+    klipp.update(0.1);
+
+    expect(camera.aspect).toBeCloseTo(16 / 9, 9);
+    expect(camera.view).toMatchObject({ enabled: true, offsetX: -4 / 9 });
+  });
+
   it('drives an OrthographicCamera, its size included, and starts new virtual cameras from its own size', () => {
     const camera = new OrthographicCamera(-400, 400, 300, -300);
     camera.zoom = 100;
