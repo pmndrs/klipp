@@ -32,6 +32,7 @@ This release keeps the camera clear of the scene: `Deoccluder`, `Decollider`, `S
 - Targets are read only when a camera uses them: one running camera among 50 targets reads its target about 4 times faster. ([#189](https://github.com/pmndrs/klipp/pull/189))
 - Pieces without damping skip the damping math: `Follow` and `OrbitFollow` take about 30% less time, `KlippControls` 15-25%. ([#189](https://github.com/pmndrs/klipp/pull/189))
 - `RotationComposer` and `PositionComposer` without `lookaheadTime` take 15-25% less time. ([#189](https://github.com/pmndrs/klipp/pull/189))
+- Input axes and `SplineDollyLookAtTargets` allocate less memory every frame: about 10% less for a `KlippControls` frame with orbit, zoom and pan input, about 40% less for `SplineDollyLookAtTargets` with 3 targets. ([#204](https://github.com/pmndrs/klipp/pull/204))
 
 ### 🐛 Bug Fixes
 

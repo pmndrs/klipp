@@ -133,6 +133,8 @@ const scratchOutInverse: Quat = [0, 0, 0, 1];
 const scratchDelta: Quat = [0, 0, 0, 1];
 const scratchAxis: Vec3 = [0, 0, 0];
 const scratchStep: Quat = [0, 0, 0, 1];
+/** The `w` of a rotation by 1e-5 rad, below which `dampQuaternion` snaps to its target. */
+const convergedCos = Math.cos(5e-6);
 
 /** Damps `out` toward `target` along the shortest angular delta, `maxSpeed` in radians/sec. Mutates and returns `out`. */
 export function dampQuaternion(
@@ -149,15 +151,13 @@ export function dampQuaternion(
   quat.multiply(scratchDelta, target, scratchOutInverse);
   if (scratchDelta[3] < 0) vec4.negate(scratchDelta, scratchDelta);
 
-  const angle = quat.getAxisAngle(scratchAxis, scratchDelta);
-  if (angle < 1e-5) {
-    // Keep the spring state ready for a later reset.
+  if (scratchDelta[3] > convergedCos) {
     state.value = 0;
-    damp(state, 0, damping, dt);
-    state.velocity = 0;
+    start(state);
     return vec4.copy(out, target);
   }
 
+  const angle = quat.getAxisAngle(scratchAxis, scratchDelta);
   state.value = 0;
   const dampedAngle = damp(state, angle, damping, dt, maxSpeed).value;
   return quat.multiply(out, quat.setAxisAngle(scratchStep, scratchAxis, dampedAngle), out);

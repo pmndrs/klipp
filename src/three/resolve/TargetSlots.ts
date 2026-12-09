@@ -45,9 +45,9 @@ export class TargetSlots {
   syncReader(reader: TargetReader): void {
     if (!this.registry) return;
     const { target } = reader;
-    if (this.slots.has(reader) && this.slots.get(reader) === target) return;
     const previous = this.slots.get(reader);
-    if (previous !== undefined && isRegistrable(previous)) this.registry.release(previous);
+    if (previous === target && (target !== undefined || this.slots.has(reader))) return;
+    if (isRegistrable(previous)) this.registry.release(previous);
     this.slots.set(reader, target);
     reader.targetSlot = isRegistrable(target) ? this.registry.acquire(target) : null;
   }
