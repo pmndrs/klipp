@@ -8,7 +8,7 @@ import * as basicMultiChannelPerlin from './basicMultiChannelPerlin';
 import type { BasicMultiChannelPerlinParams, BasicMultiChannelPerlinState } from './basicMultiChannelPerlin';
 
 export type BasicMultiChannelPerlinOptions = Partial<BasicMultiChannelPerlinParams> & {
-  /** Seed for the six independent Perlin channels. Random when omitted. */
+  /** Seed for the six independent Perlin channels, read once on creation. Random when omitted. */
   seed?: number;
 };
 

@@ -18,7 +18,7 @@ export function useIsActiveVirtualCamera(): boolean {
   return use(VirtualCameraActiveContext);
 }
 
-/** Whether the nearest virtual camera currently contributes to output. */
+/** Whether the nearest virtual camera is fully on screen, once the blend into it has finished. */
 export function useIsLiveVirtualCamera(): boolean {
   return use(VirtualCameraLiveContext);
 }

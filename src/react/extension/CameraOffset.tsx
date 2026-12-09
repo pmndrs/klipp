@@ -10,6 +10,7 @@ import { resolveVec3 } from '../../three/resolve/resolveVector3';
 
 import { useInvalidateOnRender } from '../useInvalidateOnRender';
 import { useVirtualCamera } from '../VirtualCameraContext';
+import { withoutCameraFields } from '../withoutCameraFields';
 
 export type CameraOffsetProps = Omit<CameraOffsetThreeOptions, 'orthographic'> & {
   ref?: Ref<CameraOffsetExtensionThree>;
@@ -18,10 +19,7 @@ export type CameraOffsetProps = Omit<CameraOffsetThreeOptions, 'orthographic'> &
 /** Moves the camera in its own space after the Body and Aim. */
 export function CameraOffset({ offset, ref, ...settings }: CameraOffsetProps) {
   const camera = useVirtualCamera();
-  const { offset: defaultOffset, ...params } = cameraOffset.createParams({
-    ...settings,
-    orthographic: camera.klipp?.orthographic ?? false,
-  });
+  const { offset: defaultOffset, ...params } = withoutCameraFields(cameraOffset.createParams(settings));
   const [extension] = useState(() => new CameraOffsetExtensionThree(params));
   Object.assign(extension, params);
   resolveVec3(extension.offset, offset ?? defaultOffset);
