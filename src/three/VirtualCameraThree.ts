@@ -59,10 +59,10 @@ export class VirtualCameraThree extends VirtualCamera {
 export function resolveInitialState(initialState: InitialCameraState): Partial<CameraState> {
   const { position, quaternion, target, lookAtTarget, referenceUp, ...rest } = initialState;
   const resolved: Partial<CameraState> = { ...rest };
-  if (position) resolved.position = resolveVector3(scratch, position).toArray();
+  if (position !== undefined) resolved.position = resolveVector3(scratch, position).toArray();
   if (quaternion) resolved.quaternion = resolveQuat(quat.create(), quaternion);
-  if (target) resolved.target = resolveVector3(scratch, target).toArray();
-  if (lookAtTarget) resolved.lookAtTarget = resolveVector3(scratch, lookAtTarget).toArray();
-  if (referenceUp) resolved.referenceUp = resolveVector3(scratch, referenceUp).toArray();
+  if (target !== undefined) resolved.target = resolveVector3(scratch, target).toArray();
+  if (lookAtTarget !== undefined) resolved.lookAtTarget = resolveVector3(scratch, lookAtTarget).toArray();
+  if (referenceUp !== undefined) resolved.referenceUp = resolveVector3(scratch, referenceUp).toArray();
   return resolved;
 }

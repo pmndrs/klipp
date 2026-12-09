@@ -8,7 +8,11 @@ import { FollowBodyThree } from '../../src/three/body/FollowBodyThree';
 import { GroupFramingExtensionThree } from '../../src/three/extension/GroupFramingExtensionThree';
 import { TargetGroup } from '../../src/three/extension/TargetGroup';
 import { KlippThree } from '../../src/three/KlippThree';
-import { VirtualCameraThree, type VirtualCameraThreeOptions } from '../../src/three/VirtualCameraThree';
+import {
+  resolveInitialState,
+  VirtualCameraThree,
+  type VirtualCameraThreeOptions,
+} from '../../src/three/VirtualCameraThree';
 
 function addCamera(klipp: KlippThree, name: string, options?: VirtualCameraThreeOptions): VirtualCameraThree {
   const camera = new VirtualCameraThree(name, options);
@@ -140,6 +144,15 @@ describe('VirtualCameraThree', () => {
       klipp.remove(manager);
       klipp.update(0.1);
       expect(klipp.targets.has(player)).toBe(false);
+    });
+  });
+});
+
+describe('resolveInitialState', () => {
+  it('resolves a number shorthand of 0 like any other', () => {
+    expect(resolveInitialState({ position: 0, lookAtTarget: 0 })).toEqual({
+      position: [0, 0, 0],
+      lookAtTarget: [0, 0, 0],
     });
   });
 });
