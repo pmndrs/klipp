@@ -47,6 +47,12 @@ This release keeps the camera clear of the scene: `Deoccluder`, `Decollider`, `S
 - A camera standing right on its look-at target keeps its rotation instead of getting a broken one. ([#203](https://github.com/pmndrs/klipp/pull/203))
 - A blend to or from a camera looking straight down at its target no longer skews the picture or spins round in one frame. ([#203](https://github.com/pmndrs/klipp/pull/203))
 - Changing a `Follow` offset or an `OrbitFollow` orbit to or from zero no longer jolts the camera's damping. ([#203](https://github.com/pmndrs/klipp/pull/203))
+- Stopping `connectControls` or unmounting `<InputController>` during a drag lets go of the axes, so the camera no longer keeps turning. ([#206](https://github.com/pmndrs/klipp/pull/206))
+- A drag whose release happened outside the element ends on the next pointer move with no button held. ([#206](https://github.com/pmndrs/klipp/pull/206))
+- Losing focus or hiding the tab during a drag asks for a frame, so with `frameloop="demand"` the release shows at once. ([#206](https://github.com/pmndrs/klipp/pull/206))
+- Ctrl + mouse wheel zooms at most 10% a notch instead of 2.7×. Trackpad pinch is unchanged. ([#206](https://github.com/pmndrs/klipp/pull/206))
+- Text selection and the long-press menu stay off during a drag in Safari on iOS. ([#206](https://github.com/pmndrs/klipp/pull/206))
+- `<DebugZoneOverlay>` draws the zones in the damped insets the shot moves with. ([#206](https://github.com/pmndrs/klipp/pull/206))
 
 ## [0.19.0](https://github.com/pmndrs/klipp/releases/tag/v0.19.0) - 2026-11-25 - Full Control
 
