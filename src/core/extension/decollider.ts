@@ -128,8 +128,8 @@ function touches(obstacles: Obstacles, position: Vec3, radius: number): boolean 
 
 /** Whether the camera touches an obstacle at `position`, or passed into or through one on its way from `previous`. */
 function runsInto(obstacles: Obstacles, previous: Vec3 | null, position: Vec3, radius: number): boolean {
-  // A sphere swept clear from last frame's spot neither touches nor passes anything.
-  if (previous && !blocks(obstacles, previous, position, radius)) return false;
+  // A sphere swept clear from last frame's spot neither touches nor passes anything. A standing one has no sweep.
+  if (previous && !vec3.equals(previous, position) && !blocks(obstacles, previous, position, radius)) return false;
   return touches(obstacles, position, radius) || (previous !== null && blocks(obstacles, previous, position, 0));
 }
 

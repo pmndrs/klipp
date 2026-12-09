@@ -13,6 +13,7 @@ import type { Obstacles } from '../../../src/core/Obstacles';
 function planes(axis: number, ...at: number[]): Obstacles {
   return {
     cast(from, to, radius) {
+      if (vec3.exactEquals(from, to)) return 1;
       let fraction = 1;
       for (const level of at) {
         const side = Math.sign(from[axis] - level) || 1;
@@ -221,6 +222,14 @@ describe('decollider.update', () => {
     frame(walls(5), null, [3, 0, 10]);
     expect(out.position[2]).toBeCloseTo(4.799, 3);
     expect(out.position[0]).toBeCloseTo(1.44, 2);
+  });
+
+  it('pushes a standing camera that an obstacle moves onto', () => {
+    const { out, state, frame } = setup();
+    frame(walls(10.5), null);
+    frame(walls(9.9), null);
+    expect(state.colliding).toBe(true);
+    expect(out.position[2]).toBeCloseTo(9.699, 6);
   });
 
   it('keeps pushing a camera that an obstacle moved over', () => {
