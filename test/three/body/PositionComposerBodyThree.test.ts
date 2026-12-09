@@ -13,6 +13,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import * as cameraState from '../../../src/core/cameraState';
 import type { CameraState } from '../../../src/core/cameraState';
+import type { TargetPose } from '../../../src/core/targetPose';
 
 import { PositionComposerBodyThree } from '../../../src/three/body/PositionComposerBodyThree';
 
@@ -597,6 +598,25 @@ describe('PositionComposerBodyThree', () => {
       grow();
       body.update(out, 0.1, false);
       expect(out.position).toEqual(afterRecalc); // recalculateSize() measured once, not every frame
+    });
+
+    it('keeps a recalculateSize() asked for while the dead zone and hard limit are off', () => {
+      const mesh = new Mesh(new BoxGeometry(2, 2, 2), new MeshBasicMaterial());
+      const body = new PositionComposerBodyThree(mesh, { deadZone: [0.6, 0.6], damping: 0 });
+      const extent = () => (body as unknown as { pose: TargetPose }).pose.extent.size;
+      const out = cameraState.create();
+      body.update(out, 0.1, false);
+      expect(extent()).toEqual([2, 2, 2]);
+
+      body.deadZone = [0, 0];
+      const position = mesh.geometry.attributes.position;
+      for (let i = 0; i < position.count; i++)
+        position.setXYZ(i, position.getX(i) * 3, position.getY(i) * 3, position.getZ(i) * 3);
+      body.recalculateSize();
+      body.update(out, 0.1, false);
+      body.deadZone = [0.6, 0.6];
+      body.update(out, 0.1, false);
+      expect(extent()).toEqual([6, 6, 6]);
     });
 
     it('an extent larger than the dead zone settles at the center instead of oscillating (real bug)', () => {

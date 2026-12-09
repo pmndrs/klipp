@@ -34,7 +34,7 @@ export class RotationComposerAimThree extends RotationComposerAim<Target> {
     this.size = size;
   }
 
-  /** Forces the auto-detected `size` to be re-measured on the next `update()`, then goes back to the cached value. */
+  /** Forces the auto-detected `size` to be re-measured the next time it is read, then goes back to the cached value. */
   recalculateSize(): void {
     this.forceSizeRecalculation = true;
   }
@@ -50,8 +50,8 @@ export class RotationComposerAimThree extends RotationComposerAim<Target> {
         this.forceSizeRecalculation,
         this.targetSlot,
       );
+      this.forceSizeRecalculation = false;
     }
-    this.forceSizeRecalculation = false;
     return this.pose;
   }
 }
