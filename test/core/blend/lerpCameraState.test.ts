@@ -2,6 +2,7 @@ import { quat, vec3, vec4, type Vec3 } from 'math';
 import { describe, expect, it } from 'vitest';
 
 import * as cameraState from '../../../src/core/cameraState';
+import { lookRotation } from '../../../src/core/aim/lookRotation';
 import { BlendHints } from '../../../src/core/blend/BlendHints';
 import type { CameraState } from '../../../src/core/cameraState';
 
@@ -543,6 +544,55 @@ describe('cameraState.lerp', () => {
       const outAt1 = cameraState.create();
       cameraState.lerp(outAt1, a, b, 1);
       expect(angleBetween(outAt1.quaternion, b.quaternion)).toBeLessThan(1e-9);
+    });
+
+    it('stays a unit rotation looking at the target when a camera looks straight down or stands on its target', () => {
+      const orbiting = stateWithLookAt([5, 5, 5], [0, 0, 0]);
+      const topDown = makeState({
+        position: [0, 10, 0],
+        quaternion: lookRotation(quat.create(), [0, 10, 0], [0, 0, 0], [0, 1, 0], quat.create()),
+        lookAtTarget: [0, 0, 0],
+        hasLookAtTarget: true,
+      });
+      for (const t of [0.5, 0.9, 1]) {
+        const out = cameraState.lerp(cameraState.create(), orbiting, topDown, t);
+        expect(quat.length(out.quaternion)).toBeCloseTo(1, 9);
+        expect(forwardDot(out.quaternion, out.position, out.lookAtTarget)).toBeCloseTo(1, 9);
+      }
+
+      const onTarget = makeState({
+        position: [1, 0, 0],
+        quaternion: yaw(30),
+        lookAtTarget: [1, 0, 0],
+        hasLookAtTarget: true,
+      });
+      const out = cameraState.lerp(cameraState.create(), orbiting, onTarget, 1);
+      expect(quat.length(out.quaternion)).toBeCloseTo(1, 9);
+      expect(angleBetween(out.quaternion, onTarget.quaternion)).toBeLessThan(1e-9);
+    });
+
+    it('turns smoothly onto and off a camera looking straight down, from any side and over the pole', () => {
+      const topDown = makeState({
+        position: [0, 10, 0],
+        quaternion: lookRotation(quat.create(), [0, 10, 0], [0, 0, 0], [0, 1, 0], quat.create()),
+        lookAtTarget: [0, 0, 0],
+        hasLookAtTarget: true,
+      });
+      const pairs: [CameraState, CameraState][] = [
+        [stateWithLookAt([-5, 5, -5], [0, 0, 0]), topDown],
+        [stateWithLookAt([0, 5, -5], [0, 0, 0]), topDown],
+        [topDown, stateWithLookAt([5, 0.5, 0], [0, 0, 0])],
+        [stateWithLookAt([5, 8, 0], [0, 0, 0]), stateWithLookAt([-5, 8, 0], [0, 0, 0])],
+      ];
+      for (const [a, b] of pairs) {
+        const previous = quat.clone(a.quaternion);
+        for (let i = 1; i <= 100; i++) {
+          const out = cameraState.lerp(cameraState.create(), a, b, i / 100);
+          expect(angleBetween(previous, out.quaternion)).toBeLessThan((10 * Math.PI) / 180);
+          quat.copy(previous, out.quaternion);
+        }
+        expect(angleBetween(previous, b.quaternion)).toBeLessThan(1e-6);
+      }
     });
 
     it('sphericalPosition still shapes position on top of the always-on lookAt rotation - the two are independent', () => {

@@ -28,4 +28,11 @@ describe('lookRotation', () => {
     expect(forwardDot(atPole, position, [0, 0, 0])).toBeCloseTo(1, 9);
     expect(vec3.dot(screenUp(atPole), [0, 0, -1])).toBeCloseTo(1, 9);
   });
+
+  it('keeps the previous rotation with the target on the camera', () => {
+    const previous = quat.setAxisAngle(quat.create(), up, 0.7);
+    const onTarget = lookRotation(quat.create(), [1, 2, 3], [1, 2, 3], up, previous);
+
+    expect(quat.exactEquals(onTarget, previous)).toBe(true);
+  });
 });

@@ -11,10 +11,11 @@ const isParallel = (direction: Vec3, up: Vec3): boolean =>
 
 /**
  * The rotation looking from `position` at `target` with `up` on top. Looking along `up`, the screen's top comes
- * from `previous`, so passing over the pole keeps the view steady.
+ * from `previous`, so passing over the pole keeps the view steady. With `target` on `position`, it stays `previous`.
  */
 export function lookRotation(out: Quat, position: Vec3, target: Vec3, up: Vec3, previous: Quat): Quat {
   vec3.subtract(scratchDirection, target, position);
+  if (vec3.squaredLength(scratchDirection) < 1e-12) return quat.copy(out, previous);
   let screenUp = up;
   if (isParallel(scratchDirection, up)) {
     vec3.transformQuat(scratchUp, basis.up, previous);

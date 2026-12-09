@@ -3,6 +3,7 @@ import {
   deltaAngle,
   lerp as lerpNumber,
   quat,
+  smoothstep,
   spherical,
   vec2,
   vec3,
@@ -15,6 +16,8 @@ import {
 import * as basis from '../basis';
 import type { CameraState } from '../cameraState';
 
+import { lookRotation } from '../aim/lookRotation';
+
 import { BlendHints } from './BlendHints';
 
 const scratchNegatedB: Quat = [0, 0, 0, 1];
@@ -24,6 +27,11 @@ const scratchOffsetB: Vec3 = [0, 0, 0];
 const scratchTarget: Vec3 = [0, 0, 0];
 const scratchSpherical: Spherical = [0, 0, 0];
 const scratchLookAtCurrent: Quat = [0, 0, 0, 1];
+const scratchLookA: Quat = [0, 0, 0, 1];
+const scratchLookB: Quat = [0, 0, 0, 1];
+const scratchRolled: Quat = [0, 0, 0, 1];
+const scratchDirection: Vec3 = [0, 0, 0];
+const scratchUp: Vec3 = [0, 0, 0];
 const scratchDeltaA: Quat = [0, 0, 0, 1];
 const scratchDeltaB: Quat = [0, 0, 0, 1];
 const scratchPitch: Quat = [0, 0, 0, 1];
@@ -31,13 +39,32 @@ const scratchPitch: Quat = [0, 0, 0, 1];
 const scratchArcUp: Quat = [0, 0, 0, 1];
 const scratchArcUpInverse: Quat = [0, 0, 0, 1];
 
+/** Looking closer than this to `up`, a blend starts turning the top of the screen away from level. */
+const poleZoneCos = Math.cos((20 * Math.PI) / 180);
+
+/**
+ * The rotation looking from `state` at its look-at target. Close to `up`, where a level top swings fast as the camera
+ * moves, the top turns toward `blended`'s.
+ */
+function lookAtNearPole(out: Quat, state: CameraState, blended: Quat): Quat {
+  const { position, lookAtTarget, referenceUp } = state;
+  lookRotation(out, position, lookAtTarget, referenceUp, blended);
+  vec3.subtract(scratchDirection, lookAtTarget, position);
+  const alongUp = Math.abs(vec3.dot(scratchDirection, referenceUp)) / vec3.length(scratchDirection);
+  const weight = smoothstep(poleZoneCos, 1, alongUp);
+  if (!(weight > 0)) return out;
+  vec3.transformQuat(scratchUp, basis.up, blended);
+  lookRotation(scratchRolled, position, lookAtTarget, scratchUp, blended);
+  return quat.slerp(out, out, scratchRolled, weight);
+}
+
 /** Interpolates look-at rotation while preserving each state's additional aim offset. */
 function lerpLookAtRotation(out: Quat, a: CameraState, b: CameraState, t: number, current: CameraState): void {
-  quat.targetTo(scratchDeltaA, a.position, a.lookAtTarget, a.referenceUp);
-  quat.multiply(scratchDeltaA, quat.conjugate(scratchDeltaA, scratchDeltaA), a.quaternion);
-  quat.targetTo(scratchDeltaB, b.position, b.lookAtTarget, b.referenceUp);
-  quat.multiply(scratchDeltaB, quat.conjugate(scratchDeltaB, scratchDeltaB), b.quaternion);
-  quat.targetTo(scratchLookAtCurrent, current.position, current.lookAtTarget, current.referenceUp);
+  lookRotation(scratchLookA, a.position, a.lookAtTarget, a.referenceUp, a.quaternion);
+  lookRotation(scratchLookB, b.position, b.lookAtTarget, b.referenceUp, b.quaternion);
+  lookAtNearPole(scratchLookAtCurrent, current, quat.slerp(out, scratchLookA, scratchLookB, t));
+  quat.multiply(scratchDeltaA, quat.conjugate(scratchDeltaA, scratchLookA), a.quaternion);
+  quat.multiply(scratchDeltaB, quat.conjugate(scratchDeltaB, scratchLookB), b.quaternion);
   quat.multiply(out, scratchLookAtCurrent, quat.slerp(out, scratchDeltaA, scratchDeltaB, t));
 }
 

@@ -38,6 +38,14 @@ This release keeps the camera clear of the scene: `Deoccluder`, `Decollider`, `S
 - `klipp.shot` is up to date also on frames where the camera doesn't move. ([#188](https://github.com/pmndrs/klipp/pull/188))
 - In three.js, a target moved in a `klipp.registerUpdate` callback is followed in the same frame, not one frame late. ([#189](https://github.com/pmndrs/klipp/pull/189))
 - With on-demand rendering, a `SequencerCamera` moves on to its next step also when nothing else in the scene moves. ([#196](https://github.com/pmndrs/klipp/pull/196))
+- A blend with a `time` ends when its time is up, also with a custom curve that stops short of 1 or overshoots it. ([#202](https://github.com/pmndrs/klipp/pull/202))
+- A NaN `dt` counts as no time passing, instead of breaking damping and blends for good. ([#202](https://github.com/pmndrs/klipp/pull/202))
+- A looping `SequencerCamera` keeps its pace instead of falling behind by up to a frame on every step. ([#202](https://github.com/pmndrs/klipp/pull/202))
+- `KlippControls.fitPoints` with no points, after another fit in the same frame, no longer breaks the camera. ([#202](https://github.com/pmndrs/klipp/pull/202))
+- Setting the same Body or Aim again no longer warns about a second one. ([#202](https://github.com/pmndrs/klipp/pull/202))
+- A camera standing right on its look-at target keeps its rotation instead of getting a broken one. ([#203](https://github.com/pmndrs/klipp/pull/203))
+- A blend to or from a camera looking straight down at its target no longer skews the picture or spins round in one frame. ([#203](https://github.com/pmndrs/klipp/pull/203))
+- Changing a `Follow` offset or an `OrbitFollow` orbit to or from zero no longer jolts the camera's damping. ([#203](https://github.com/pmndrs/klipp/pull/203))
 
 ## [0.19.0](https://github.com/pmndrs/klipp/releases/tag/v0.19.0) - 2026-11-25 - Full Control
 
