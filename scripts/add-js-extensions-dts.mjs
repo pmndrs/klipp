@@ -16,7 +16,8 @@ for (const file of walk(root).filter((f) => f.endsWith('.d.ts'))) {
   const fixed = original.replace(/(from\s+['"]|import\(['"])(\.\.?(?:\/[^'"]*)?)(['"])/g, (match, pre, spec, post) => {
     if (fs.existsSync(path.join(dir, `${spec}.d.ts`))) return `${pre}${spec}.js${post}`;
     if (fs.existsSync(path.join(dir, spec, 'index.d.ts'))) return `${pre}${spec}/index.js${post}`;
-    return match;
+    if (spec.endsWith('.js')) return match;
+    throw new Error(`${file}: cannot resolve '${spec}'`);
   });
   if (fixed !== original) fs.writeFileSync(file, fixed);
 }
