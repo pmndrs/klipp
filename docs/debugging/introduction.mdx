@@ -123,6 +123,20 @@ helper.sync(body);
 
 `helper.curve`, `helper.knots` and `helper.marker` are the three objects it draws, to restyle through their materials.
 
+**Banking**
+
+```ts
+import { SplineRollHelperThree } from '@pmndrs/klipp/three';
+
+const helper = new SplineRollHelperThree();
+scene.add(helper);
+
+// every frame, after klipp.update
+helper.sync(roll);
+```
+
+It draws the up direction along the path of the `SplineRoll`'s camera, banked by its roll. Once a helper is removed from the scene, `helper.dispose()` frees its geometry and materials.
+
   </TabsContent>
   <TabsContent value="r3f">
 
@@ -170,6 +184,14 @@ Add the `debug` prop:
 
 ```tsx
 <Body.SplineDolly spline={track} debug />
+```
+
+**Banking**
+
+Add the `debug` prop:
+
+```tsx
+<Extension.SplineRoll points={banking} debug />
 ```
 
   </TabsContent>
