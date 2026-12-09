@@ -596,4 +596,21 @@ describe('Klipp.Events', () => {
     await renderer.advanceFrames(1, 1);
     expect(calls.slice(4)).toEqual(['blendFinished {"incoming":"b"}', 'deactivated {"outgoing":"a"}']);
   });
+
+  it('hears the first camera and not the teardown, wherever it is in the tree', async () => {
+    const activated: (string | null)[] = [];
+    const renderer = await create(
+      <Klipp>
+        <VirtualCamera name="a" priority={10} />
+        <VirtualCamera name="b" priority={5} />
+        <VirtualCamera name="c" priority={1} />
+        <Klipp.Events onActivated={(event) => activated.push(event.incoming)} />
+      </Klipp>,
+    );
+    await renderer.advanceFrames(1, 0.05);
+    expect(activated).toEqual(['a']);
+
+    await renderer.unmount();
+    expect(activated).toEqual(['a']);
+  });
 });

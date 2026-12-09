@@ -8,7 +8,11 @@ import { FollowBodyThree } from '../../src/three/body/FollowBodyThree';
 import { GroupFramingExtensionThree } from '../../src/three/extension/GroupFramingExtensionThree';
 import { TargetGroup } from '../../src/three/extension/TargetGroup';
 import { KlippThree } from '../../src/three/KlippThree';
-import { VirtualCameraThree, type VirtualCameraThreeOptions } from '../../src/three/VirtualCameraThree';
+import {
+  resolveInitialState,
+  VirtualCameraThree,
+  type VirtualCameraThreeOptions,
+} from '../../src/three/VirtualCameraThree';
 
 function addCamera(klipp: KlippThree, name: string, options?: VirtualCameraThreeOptions): VirtualCameraThree {
   const camera = new VirtualCameraThree(name, options);
@@ -110,18 +114,52 @@ describe('VirtualCameraThree', () => {
       expect(klipp.targets.has(player)).toBe(true);
     });
 
+    it('releases the slots of a group swapped out', () => {
+      const { klipp, camera } = setup();
+      const before = new Object3D();
+      const after = new Object3D();
+      const extension = new GroupFramingExtensionThree(new TargetGroup([{ target: before }]));
+      camera.addExtension(extension);
+      klipp.update(0.1);
+
+      extension.group = new TargetGroup([{ target: after }]);
+      klipp.update(0.1);
+      klipp.update(0.1);
+      expect(klipp.targets.has(before)).toBe(false);
+      expect([...extension.targetSlots.keys()]).toEqual([after]);
+    });
+
+    it('reads a group shared by cameras of two KlippThree with each one this frame', () => {
+      const member = new Object3D();
+      const group = new TargetGroup([{ target: member }]);
+      const scenes = [setup(), setup()].map(({ klipp, camera }) => {
+        const extension = new GroupFramingExtensionThree(group);
+        camera.addExtension(extension);
+        return { klipp, extension };
+      });
+      for (const { klipp } of scenes) klipp.update(0.1);
+
+      member.position.set(7, 0, 0);
+      member.updateMatrixWorld();
+      for (const { klipp, extension } of scenes) {
+        klipp.update(0.1);
+        expect(group.resolveMembers(false, extension.targetSlots)[0].position).toEqual([7, 0, 0]);
+      }
+    });
+
     it('keeps group member slots while the members stay the same, even in a new array', () => {
       const { klipp, camera } = setup();
       const a = new Object3D();
       const group = new TargetGroup([{ target: a }, { target: [1, 2, 3] }]);
-      camera.addExtension(new GroupFramingExtensionThree(group));
+      const extension = new GroupFramingExtensionThree(group);
+      camera.addExtension(extension);
       klipp.update(0.1);
-      const slots = group.targetSlots;
+      const slots = extension.targetSlots;
       expect([...slots.keys()]).toEqual([a]);
 
       group.members = [{ target: a, radius: 2 }, { target: [1, 2, 3] }];
       klipp.update(0.1);
-      expect(group.targetSlots).toBe(slots);
+      expect(extension.targetSlots).toBe(slots);
     });
 
     it('in a camera group, reads targets through the KlippThree on top, also when it joins the group first', () => {
@@ -140,6 +178,15 @@ describe('VirtualCameraThree', () => {
       klipp.remove(manager);
       klipp.update(0.1);
       expect(klipp.targets.has(player)).toBe(false);
+    });
+  });
+});
+
+describe('resolveInitialState', () => {
+  it('resolves a number shorthand of 0 like any other', () => {
+    expect(resolveInitialState({ position: 0, lookAtTarget: 0 })).toEqual({
+      position: [0, 0, 0],
+      lookAtTarget: [0, 0, 0],
     });
   });
 });

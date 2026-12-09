@@ -12,7 +12,15 @@ export class CameraFrustumHelperThree extends CameraHelper {
 
   private readonly perspectiveCamera: PerspectiveCamera;
   private readonly orthographicCamera = new OrthographicCamera();
-  private readonly lens = { fov: NaN, orthographicSize: NaN, near: NaN, far: NaN, aspect: NaN };
+  private readonly lens = {
+    fov: NaN,
+    orthographicSize: NaN,
+    near: NaN,
+    far: NaN,
+    aspect: NaN,
+    offsetX: NaN,
+    offsetY: NaN,
+  };
 
   constructor(maxDistance = 1) {
     const perspectiveCamera = new PerspectiveCamera();
@@ -38,11 +46,16 @@ export class CameraFrustumHelperThree extends CameraHelper {
       lens.orthographicSize !== state.orthographicSize ||
       lens.near !== state.near ||
       lens.far !== far ||
-      lens.aspect !== aspect;
+      lens.aspect !== aspect ||
+      lens.offsetX !== state.viewOffset[0] ||
+      lens.offsetY !== state.viewOffset[1];
     if (lensChanged) {
       lens.fov = state.fov;
       lens.orthographicSize = state.orthographicSize;
       lens.aspect = aspect;
+      const [offsetX, offsetY] = state.viewOffset;
+      lens.offsetX = offsetX;
+      lens.offsetY = offsetY;
       camera.near = lens.near = state.near;
       camera.far = lens.far = far;
       if (camera === this.orthographicCamera) {
@@ -54,7 +67,10 @@ export class CameraFrustumHelperThree extends CameraHelper {
         this.perspectiveCamera.fov = state.fov;
         this.perspectiveCamera.aspect = aspect;
       }
-      camera.updateProjectionMatrix();
+      // Both update the projection matrix. The offset is a ratio of the viewport, here `aspect` wide and 1 high.
+      if (offsetX !== 0 || offsetY !== 0)
+        camera.setViewOffset(aspect, 1, (-offsetX * aspect) / 2, offsetY / 2, aspect, 1);
+      else camera.clearViewOffset();
     }
 
     scratchPosition.fromArray(state.position);

@@ -310,6 +310,20 @@ describe('Klipp / useKlipp', () => {
     expect(await tickDt('always')).toBe(2);
   });
 
+  it('under frameloop="demand", keeps the full dt of a frame the last update asked for', async () => {
+    let core: KlippThree | undefined;
+    const renderer = await create(
+      <Klipp>
+        <Reader onRead={(c) => (core = c)} />
+        <VirtualCamera name="a" priority={10} />
+      </Klipp>,
+      { frameloop: 'demand' },
+    );
+    const update = vi.spyOn(core!, 'update').mockReturnValue(true);
+    await renderer.advanceFrames(2, 0.05);
+    expect(update.mock.calls.map(([dt]) => dt)).toEqual([1 / 30, 0.05]);
+  });
+
   describe('mode', () => {
     it('"disabled": nothing runs - the real camera stays untouched, Klipp never ticks', async () => {
       let core: KlippThree | undefined;

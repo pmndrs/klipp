@@ -22,6 +22,7 @@ Maps mouse buttons, finger counts, the wheel and pinches onto axes. On the core 
 | `pointerLock` | Lock the pointer while connected. See [Pointer lock](#pointer-lock). | `false` |
 | `blendThreshold` | React only. Take input only while the camera has at least this share of the shot. On the core and in three.js, pass it to `camera.whileOnScreen`. See [On screen](/api/events#on-screen). | `1` |
 | `target` | React only. Something else with axes to control, or a ref to it, like a `PanTiltAimThree`. | parent piece, or the camera |
+| `domElement` | React only. The element to listen on. On the core and in three.js, pass it to `connect`. | the Canvas `eventSource`, else the canvas |
 
 On the core and in three.js, `suppressContextMenu`, `interactiveArea`, `lockTouchAxis` and `pointerLock` are set on the controller's `inputSystem`.
 

@@ -4,6 +4,7 @@ import { Vector3 } from 'three';
 
 import * as debugZones from '../../core/debug/debugZones';
 import * as groupFraming from '../../core/extension/groupFraming';
+import type { CameraState } from '../../core/cameraState';
 import type { GroupPositionMode } from '../../core/extension/groupFraming';
 
 import {
@@ -19,6 +20,7 @@ import { withoutCameraFields } from '../withoutCameraFields';
 
 const scratchGroupPosition = new Vector3();
 const scratchCameraPosition = new Vector3();
+const scratchBox: [number, number] = [0, 0];
 /** Minimum visible change for the debug overlay. */
 const DEBUG_BOX_EPSILON = 0.002;
 
@@ -41,7 +43,6 @@ export function GroupFraming({
   ...settings
 }: GroupFramingProps) {
   const camera = useVirtualCamera();
-  const cameraState = camera.state;
   const params = withoutCameraFields(groupFraming.createParams({ ...settings, positionMode }));
   const [group] = useState(() => new TargetGroup(members, positionMode));
   const [extension] = useState(() => new GroupFramingExtensionThree(group, params));
@@ -54,27 +55,37 @@ export function GroupFraming({
   useInvalidateOnRender();
   useEffect(() => camera.addExtension(extension), [camera, extension]);
 
+  return debug ? <GroupFramingDebug extension={extension} cameraState={camera.state} /> : null;
+}
+
+/** Draws the padding box in its own component, so its updates don't render `GroupFraming` again. */
+function GroupFramingDebug({
+  extension,
+  cameraState,
+}: {
+  extension: GroupFramingExtensionThree;
+  cameraState: CameraState;
+}) {
   const [paddingBox, setPaddingBox] = useState<[number, number] | null>(null);
 
   useFrame(() => {
-    if (!debug) return;
-    const boundsRadius = group.computeBounds(scratchGroupPosition);
+    const boundsRadius = extension.group.computeBounds(scratchGroupPosition);
     if (boundsRadius <= 0) {
       setPaddingBox((previous) => (previous === null ? previous : null));
       return;
     }
     const distance = scratchCameraPosition.fromArray(cameraState.position).distanceTo(scratchGroupPosition);
-    const next = debugZones.groupFramingPaddingBox([0, 0], extension, cameraState, distance);
+    const next = debugZones.groupFramingPaddingBox(scratchBox, extension, cameraState, distance);
     setPaddingBox((previous) =>
       previous &&
       Math.abs(previous[0] - next[0]) < DEBUG_BOX_EPSILON &&
       Math.abs(previous[1] - next[1]) < DEBUG_BOX_EPSILON
         ? previous
-        : next,
+        : [next[0], next[1]],
     );
   });
 
-  if (!debug || !paddingBox) return null;
+  if (!paddingBox) return null;
   return (
     <DebugZoneOverlay zones={[{ screenPosition: extension.screenPosition, size: paddingBox, kind: 'groupFraming' }]} />
   );

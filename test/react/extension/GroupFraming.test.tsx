@@ -1,5 +1,5 @@
 import { create } from '@react-three/test-renderer';
-import { createRef } from 'react';
+import { act, createRef } from 'react';
 import { Vector3 } from 'three';
 import { afterEach, describe, expect, it } from 'vitest';
 
@@ -127,6 +127,17 @@ describe('Extension.GroupFraming', () => {
     expect(await draw(member, false)).toBe(0);
     expect(await draw([], true)).toBe(0);
     expect(await draw(member, true)).toBe(1);
+  });
+
+  it('keeps a field set through the ref while the debug box follows it', async () => {
+    const ref = createRef<GroupFramingExtensionThree>();
+    const member = { target: new Vector3(0, 0, -10), radius: 1 };
+    const mounted = await mountInCamera(<Extension.GroupFraming ref={ref} members={[member]} padding={1} debug />);
+    await mounted.frame();
+    ref.current!.padding = 3;
+    // The box follows the new padding, which renders what draws it.
+    await act(() => mounted.frame());
+    expect(ref.current!.padding).toBe(3);
   });
 });
 

@@ -71,8 +71,10 @@ export class KlippThree extends Klipp {
     const camera = this._camera;
     if (transformChanged) writeCameraTransform(camera, result);
     if (lensChanged && (isPerspectiveCamera(camera) || isOrthographicCamera(camera))) {
-      // The view offset is a ratio of the viewport, so any size works until setSize.
-      writeCameraLens(camera, result, this.width || 1, this.height || 1);
+      // The view offset is a ratio of the viewport, and a perspective camera takes its aspect from the size given.
+      const sized = this.width > 0 && this.height > 0;
+      const width = sized ? this.width : isPerspectiveCamera(camera) ? camera.aspect : 1;
+      writeCameraLens(camera, result, width, sized ? this.height : 1);
     }
   }
 }
