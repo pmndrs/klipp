@@ -3,13 +3,13 @@ import { Aim, Body, Klipp, useVirtualCamera, VirtualCamera } from '@pmndrs/klipp
 import { useThree } from '@react-three/fiber';
 import { useControls } from 'leva';
 import { useEffect } from 'react';
-import { Euler, Matrix4, Quaternion, Vector3 } from 'three';
+import { Euler, MathUtils, Matrix4, Quaternion, Vector3 } from 'three';
 
 import { GroundClutter } from '../../scene/GroundClutter';
 import { SpectatorFrustum } from '../../scene/SpectatorFrustum';
 
 /**
- * `turn` turns the shot toward the pointer by up to `amount` radians. `orbit` slides the camera up to `amount` units
+ * `turn` turns the shot toward the pointer by up to `amount` degrees. `orbit` slides the camera up to `amount` units
  * toward it and turns back to the point the Aim looks at.
  */
 type DriftMode = 'turn' | 'orbit';
@@ -50,7 +50,9 @@ function pointerDrift(
 
       rotation.fromArray(out.quaternion);
       if (mode === 'turn') {
-        rotation.multiply(drift.setFromEuler(euler.set(y, -x, 0))).toArray(out.quaternion);
+        rotation
+          .multiply(drift.setFromEuler(euler.set(MathUtils.degToRad(y), MathUtils.degToRad(-x), 0)))
+          .toArray(out.quaternion);
       } else {
         right.set(1, 0, 0).applyQuaternion(rotation);
         up.set(0, 1, 0).applyQuaternion(rotation);
@@ -82,7 +84,7 @@ const isMode = (mode: DriftMode) => (get: (path: string) => unknown) => get('Cus
 export function PointerDrift() {
   const { mode, angle, distance, damping } = useControls('Custom piece: PointerDrift', {
     mode: { value: 'orbit' as DriftMode, options: ['turn', 'orbit'] as DriftMode[] },
-    angle: { value: 0.12, min: 0, max: 0.5, step: 0.01, label: 'angle (rad)', render: isMode('turn') },
+    angle: { value: 7, min: 0, max: 30, step: 0.5, label: 'angle (deg)', render: isMode('turn') },
     distance: { value: 3, min: 0, max: 8, step: 0.1, label: 'distance (m)', render: isMode('orbit') },
     damping: { value: 0.5, min: 0, max: 2, step: 0.05 },
   });

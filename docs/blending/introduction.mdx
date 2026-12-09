@@ -12,10 +12,10 @@ A blend either follows a curve or eases in with damping:
 
 ```ts
 { curve: BlendCurves.easeInOut, time: 1 } // takes exactly `time` seconds
-{ damping: 0.5, maxSpeed: 20 }           // eases in like a spring, see Damping
+{ damping: 0.5 }                          // eases in like a spring, see Damping
 ```
 
-A curve suits scripted transitions, [damping](/getting-started/core-concepts#damping) ones that should feel physical, especially toward a moving camera. `time: 0` is an instant cut.
+A curve suits scripted transitions, [damping](/getting-started/core-concepts#damping) ones that should feel physical, especially toward a moving camera. `time: 0` is an instant cut. With damping, `maxSpeed` caps the share of the blend covered in a second: `maxSpeed: 1` makes it last at least a second.
 
 ## Curves
 

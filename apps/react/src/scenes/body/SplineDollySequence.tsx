@@ -50,7 +50,7 @@ export function SplineDollySequence() {
     debug: true,
   });
 
-  // Each shot moves on as its own move ends, so the blend out starts while the camera still rides it.
+  // A move starts with the blend into its shot and `hold` counts after that blend, so each shot moves on as its move ends.
   const instructions: SequencerInstruction[] = shots.map(({ name, duration }) => ({
     camera: name,
     hold: Math.max(0, duration - blendTime),

@@ -42,16 +42,16 @@ camera.addNoise({ update });     // stacks
 
 ## Example: drift toward the pointer
 
-An Extension that turns the shot slightly toward the pointer, on top of any Body and Aim, in every integration. `pointer` is `{ x, y }` from `-1` to `1`:
+An Extension that turns the shot slightly toward the pointer, on top of any Body and Aim, in every integration. `pointer` is `{ x, y }` from `-1` to `1`, and `strength` is the largest turn in degrees:
 
 ```ts title="pointerDrift.ts"
-import { quat, type Euler, type Quat } from 'math';
+import { degreesToRadians, quat, type Euler, type Quat } from 'math';
 import { Damper, type CameraPiece } from '@pmndrs/klipp';
 
 const euler: Euler = [0, 0, 0, 'xyz'];
 const rotation: Quat = [0, 0, 0, 1];
 
-export function pointerDrift(pointer: { x: number; y: number }, strength = 0.1, damping = 0.4): CameraPiece {
+export function pointerDrift(pointer: { x: number; y: number }, strength = 6, damping = 0.4): CameraPiece {
   const yawDamper = new Damper();
   const pitchDamper = new Damper();
   let yaw = 0;
@@ -64,8 +64,8 @@ export function pointerDrift(pointer: { x: number; y: number }, strength = 0.1, 
         pitchDamper.reset();
       }
 
-      const targetYaw = -pointer.x * strength;
-      const targetPitch = pointer.y * strength;
+      const targetYaw = degreesToRadians(-pointer.x * strength);
+      const targetPitch = degreesToRadians(pointer.y * strength);
       yaw = yawDamper.update(yaw, targetYaw, damping, dt);
       pitch = pitchDamper.update(pitch, targetPitch, damping, dt);
 
@@ -158,7 +158,7 @@ import { useEffect } from 'react';
 import { useThree } from '@react-three/fiber';
 import { useVirtualCamera } from '@pmndrs/klipp/react';
 
-export function PointerDrift({ strength = 0.1, damping = 0.4 }) {
+export function PointerDrift({ strength = 6, damping = 0.4 }) {
   const camera = useVirtualCamera();
   const pointer = useThree((state) => state.pointer);
 

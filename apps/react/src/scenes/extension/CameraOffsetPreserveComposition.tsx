@@ -18,9 +18,10 @@ export function CameraOffsetPreserveComposition() {
     crane: { value: 2.5, min: 0, max: 5, step: 0.1 },
   });
 
+  // Priority -1 moves the offset before <Klipp> updates, so the camera uses it this frame.
   useFrame(({ clock }) => {
     if (extension.current) extension.current.offset[1] = crane * Math.sin(clock.elapsedTime * 0.7);
-  });
+  }, -1);
 
   const orthographicSize = useOrthographicSize('CameraOffset: preserveComposition', framingSize(8));
 

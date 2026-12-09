@@ -40,6 +40,7 @@ import { BlendCurves, SequencerCamera } from '@pmndrs/klipp';
 
 const cutscene = new SequencerCamera('cutscene', {
   priority: 20,
+  active: false,
   instructions: [
     { camera: 'wide', hold: 2 },
     { camera: 'close', hold: 1.5, blend: { curve: BlendCurves.cut, time: 0 } },
@@ -68,6 +69,7 @@ import { VirtualCameraThree } from '@pmndrs/klipp/three';
 
 const cutscene = new SequencerCamera('cutscene', {
   priority: 20,
+  active: false,
   instructions: [
     { camera: 'wide', hold: 2 },
     { camera: 'close', hold: 1.5, blend: { curve: BlendCurves.cut, time: 0 } },

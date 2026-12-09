@@ -160,7 +160,13 @@ function InfopointCamera({ infopoint, live }: { infopoint: Infopoint; live: bool
         ref={orbit}
         target={lookAt}
         radius={radius}
-        horizontal={{ center: horizontal, range: [horizontal - 35, horizontal + 35], damping: 0.15, recentering }}
+        horizontal={{
+          center: horizontal,
+          range: [horizontal - 35, horizontal + 35],
+          wrap: false,
+          damping: 0.15,
+          recentering,
+        }}
         vertical={{ center: vertical, range: [vertical - 20, vertical + 20], damping: 0.15, recentering }}
         radial={{ range: [Math.log(0.7), Math.log(1.4)], damping: 0.15 }}>
         <OrbitInput />

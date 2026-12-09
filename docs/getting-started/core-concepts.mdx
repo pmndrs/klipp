@@ -30,7 +30,7 @@ Every piece is a core class. In three.js, `FollowBodyThree` is `FollowBody` read
 - **Core:** a target is a `TargetPose` you keep up to date: `position`, and `rotation` with `hasRotation`. Pieces that frame by size, like the composers, also read its `extent`.
 - **three.js and React Three Fiber:** a target is an `Object3D`, a ref to one, or a fixed point, a `Vector3` or `[x, y, z]`.
 
-A target that is `null`, or a ref that is still empty, is ignored until it's set.
+A target that is `null`, or a ref that is still empty, is ignored until it's set. Pieces that turn with a target take its front to be `-Z`, the way a three.js camera looks.
 
 ## Damping
 

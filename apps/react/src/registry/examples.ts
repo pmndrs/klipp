@@ -29,9 +29,7 @@ import { SplineDollyLookAtTargets } from '../scenes/body/SplineDollyLookAtTarget
 import { SplineDollyRail } from '../scenes/body/SplineDollyRail';
 import { SplineDollyScroll } from '../scenes/body/SplineDollyScroll';
 import { SplineDollySequence } from '../scenes/body/SplineDollySequence';
-import { KlippControls } from '../scenes/controls/KlippControls';
-import { KlippControlsBlending } from '../scenes/controls/KlippControlsBlending';
-import { PointerDrift } from '../scenes/custom/PointerDrift';
+import { PointerDrift } from '../scenes/custom-pieces/PointerDrift';
 import { CameraOffset } from '../scenes/extension/CameraOffset';
 import { CameraOffsetPreserveComposition } from '../scenes/extension/CameraOffsetPreserveComposition';
 import { Confiner } from '../scenes/extension/Confiner';
@@ -53,6 +51,8 @@ import { InputFromData } from '../scenes/input/InputFromData';
 import { InputRawInput } from '../scenes/input/InputRawInput';
 import { InputTouchAndAreas } from '../scenes/input/InputTouchAndAreas';
 import { InputWheelAndPinch } from '../scenes/input/InputWheelAndPinch';
+import { KlippControls } from '../scenes/klipp-controls/KlippControls';
+import { KlippControlsBlending } from '../scenes/klipp-controls/KlippControlsBlending';
 import { Insets } from '../scenes/klipp/Insets';
 import { BasicMultiChannelPerlin } from '../scenes/noise/BasicMultiChannelPerlin';
 import { StandbyUpdate } from '../scenes/virtual-camera/StandbyUpdate';
@@ -445,7 +445,7 @@ export const categories: ExampleCategory[] = [
         title: 'Deoccluder',
         Scene: Deoccluder,
         description:
-          'The shape walks a loop past pillars, walls, a gate and crates, while `KlippControls` turns around it. `Deoccluder` moves the camera in front of whatever comes between them, along the line to the shape, and back once the way is clear. Over the low wall it sees the shape and stays put. While an obstacle stands in the way, the shot quality drops to 0.8. The obstacles are a `MeshObstaclesThree` on `<Klipp obstacles>`, read once since nothing in them moves. A hidden floor among them keeps the camera above the ground. Drag to orbit, scroll to zoom.',
+          'The shape walks a loop past pillars, walls, a gate and crates, while `KlippControls` turns around it. `Deoccluder` moves the camera in front of whatever comes between them, along the line to the shape, and back once the way is clear. Over the low wall it sees the shape and stays put. While an obstacle stands in the way, the shot quality drops to 0.8. The obstacles are the meshes inside `<MeshObstacles autoUpdate={false}>`, read once since nothing in them moves. A hidden floor among them keeps the camera above the ground. Drag to orbit, scroll to zoom.',
         spectatorPosition: [0, 26, 22],
         spectatorTarget: [0, 1, 0],
       },
@@ -490,7 +490,7 @@ export const categories: ExampleCategory[] = [
         title: 'ShotQualityEvaluator',
         Scene: ShotQualityEvaluator,
         description:
-          'A camera on a tripod watches the shape walk a loop behind a row of pillars. `ShotQualityEvaluator` judges the shot: the shot quality drops to 0.2 while a pillar hides the shape or `lookAway` turns it out of view, and grows near `optimalDistance`. The pillars are a `MeshObstaclesThree` on `<Klipp obstacles>`.',
+          'A camera on a tripod watches the shape walk a loop behind a row of pillars. `ShotQualityEvaluator` judges the shot: the shot quality drops to 0.2 while a pillar hides the shape or `lookAway` turns it out of view, and grows near `optimalDistance`. The pillars are the meshes inside `<MeshObstacles>`.',
         spectatorPosition: [16, 20, 26],
         spectatorTarget: [0, 1, 2],
       },

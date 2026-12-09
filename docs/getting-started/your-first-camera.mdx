@@ -224,14 +224,14 @@ const klipp = new KlippThree(camera, { defaultBlend: { curve: BlendCurves.easeIn
 A box that moves in a circle. A ref to it will be the target:
 
 ```tsx title="App.tsx"
-import { useRef } from 'react';
+import { useRef, type RefObject } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import type { Mesh } from 'three';
 
-function Player({ ref }) {
+function Player({ ref }: { ref: RefObject<Mesh | null> }) {
   useFrame(({ clock }) => {
     const t = clock.getElapsedTime();
-    ref.current.position.set(Math.sin(t) * 4, 0.5, Math.cos(t) * 4);
+    ref.current?.position.set(Math.sin(t) * 4, 0.5, Math.cos(t) * 4);
   });
 
   return (
@@ -256,14 +256,14 @@ export default function App() {
 
 <Step>Add `<Klipp>`</Step>
 
-`<Klipp>` drives the camera. Put it anywhere inside `<Canvas>`:
+`<Klipp>` drives the camera. Put it inside `<Canvas>`, after what moves its targets:
 
 ```tsx
 import { Klipp } from '@pmndrs/klipp/react';
 
 <Canvas>
-  <Klipp>{/* cameras go here */}</Klipp>
   <Player ref={playerRef} />
+  <Klipp>{/* cameras go here */}</Klipp>
 </Canvas>
 ```
 
@@ -310,6 +310,8 @@ export default function App() {
     <>
       <button onClick={() => setOverview(!overview)}>Toggle overview</button>
       <Canvas>
+        <Player ref={playerRef} />
+        <gridHelper args={[20, 20]} />
         <Klipp>
           <VirtualCamera name="follow" priority={10}>
             <Body.Follow target={playerRef} offset={[0, 3, 8]} damping={0.5} />
@@ -321,8 +323,6 @@ export default function App() {
             <Aim.HardLookAt target={[0, 0, 0]} />
           </VirtualCamera>
         </Klipp>
-        <Player ref={playerRef} />
-        <gridHelper args={[20, 20]} />
       </Canvas>
     </>
   );
