@@ -33,15 +33,16 @@ function softClamp(value: number, min: number, max: number, slowing: number): nu
   return value;
 }
 
+const isEmptyBox = (box: Box3): boolean => box[0] > box[3] || box[1] > box[4] || box[2] > box[5];
+const isEmptyOrientedBox = ({ halfExtents: half }: OBB3): boolean => half[0] < 0 || half[1] < 0 || half[2] < 0;
+
 /**
  * Whether `bounds` hold no point: a box with a min above its max, a sphere with a negative radius, or an oriented box
  * with a negative half extent.
  */
 export function isEmpty(bounds: ConfinerBounds): boolean {
-  if (Array.isArray(bounds)) return bounds[0] > bounds[3] || bounds[1] > bounds[4] || bounds[2] > bounds[5];
-  if ('radius' in bounds) return bounds.radius < 0;
-  const half = bounds.halfExtents;
-  return half[0] < 0 || half[1] < 0 || half[2] < 0;
+  if (Array.isArray(bounds)) return isEmptyBox(bounds);
+  return 'halfExtents' in bounds ? isEmptyOrientedBox(bounds) : bounds.radius < 0;
 }
 
 const scratchFrom: Vec3 = [0, 0, 0];
@@ -60,27 +61,36 @@ function toBox(out: Vec3, box: OBB3, point: Vec3): Vec3 {
 const fromBox = (out: Vec3, box: OBB3, local: Vec3): Vec3 =>
   vec3.add(out, vec3.transformMat3(out, local, box.rotation), box.center);
 
+function confinePointInBox(out: Vec3, box: Box3, point: Vec3, slowing: number): Vec3 {
+  if (isEmptyBox(box)) return vec3.copy(out, point);
+  return vec3.set(
+    out,
+    softClamp(point[0], box[0], box[3], slowing),
+    softClamp(point[1], box[1], box[4], slowing),
+    softClamp(point[2], box[2], box[5], slowing),
+  );
+}
+
+function confinePointInOrientedBox(out: Vec3, box: OBB3, point: Vec3, slowing: number): Vec3 {
+  if (isEmptyOrientedBox(box)) return vec3.copy(out, point);
+  const local = toBox(scratchTo, box, point);
+  const half = box.halfExtents;
+  for (let i = 0; i < 3; i++) local[i] = softClamp(local[i], -half[i], half[i], slowing);
+  return fromBox(out, box, local);
+}
+
+function confinePointInSphere(out: Vec3, sphere: Sphere, point: Vec3, slowing: number): Vec3 {
+  const distance = vec3.distance(point, sphere.center);
+  if (sphere.radius < 0 || distance === 0) return vec3.copy(out, point);
+  const confined = softClamp(distance, -sphere.radius, sphere.radius, slowing);
+  return vec3.lerp(out, sphere.center, point, confined / distance);
+}
+
 /** `point` kept inside `bounds`, easing in over `slowingDistance` from the edge. Empty bounds keep it as is. */
 export function confinePoint(out: Vec3, bounds: ConfinerBounds, point: Vec3, slowingDistance = 0): Vec3 {
-  if (isEmpty(bounds)) return vec3.copy(out, point);
-  if (Array.isArray(bounds)) {
-    return vec3.set(
-      out,
-      softClamp(point[0], bounds[0], bounds[3], slowingDistance),
-      softClamp(point[1], bounds[1], bounds[4], slowingDistance),
-      softClamp(point[2], bounds[2], bounds[5], slowingDistance),
-    );
-  }
-  if ('halfExtents' in bounds) {
-    const local = toBox(scratchTo, bounds, point);
-    const half = bounds.halfExtents;
-    for (let i = 0; i < 3; i++) local[i] = softClamp(local[i], -half[i], half[i], slowingDistance);
-    return fromBox(out, bounds, local);
-  }
-  const distance = vec3.distance(point, bounds.center);
-  if (distance === 0) return vec3.copy(out, point);
-  const confined = softClamp(distance, -bounds.radius, bounds.radius, slowingDistance);
-  return vec3.lerp(out, bounds.center, point, confined / distance);
+  if (Array.isArray(bounds)) return confinePointInBox(out, bounds, point, slowingDistance);
+  if ('halfExtents' in bounds) return confinePointInOrientedBox(out, bounds, point, slowingDistance);
+  return confinePointInSphere(out, bounds, point, slowingDistance);
 }
 
 /**
@@ -100,37 +110,40 @@ function stepAxis(from: number, to: number, min: number, max: number, slowing: n
   return clamp(to, min, max);
 }
 
+function stepInBox(out: Vec3, box: Box3, from: Vec3, to: Vec3, slowing: number): Vec3 {
+  if (isEmptyBox(box)) return vec3.copy(out, to);
+  return vec3.set(
+    out,
+    stepAxis(from[0], to[0], box[0], box[3], slowing),
+    stepAxis(from[1], to[1], box[1], box[4], slowing),
+    stepAxis(from[2], to[2], box[2], box[5], slowing),
+  );
+}
+
+function stepInOrientedBox(out: Vec3, box: OBB3, from: Vec3, to: Vec3, slowing: number): Vec3 {
+  if (isEmptyOrientedBox(box)) return vec3.copy(out, to);
+  const start = toBox(scratchFrom, box, from);
+  const end = toBox(scratchTo, box, to);
+  const half = box.halfExtents;
+  for (let i = 0; i < 3; i++) end[i] = stepAxis(start[i], end[i], -half[i], half[i], slowing);
+  return fromBox(out, box, end);
+}
+
+function stepInSphere(out: Vec3, sphere: Sphere, from: Vec3, to: Vec3, slowing: number): Vec3 {
+  const reached = vec3.distance(to, sphere.center);
+  if (sphere.radius < 0 || reached === 0) return vec3.copy(out, to);
+  const distance = stepAxis(vec3.distance(from, sphere.center), reached, -sphere.radius, sphere.radius, slowing);
+  return vec3.lerp(out, sphere.center, to, distance / reached);
+}
+
 /**
  * Where a point moving from `from` to `to` ends inside `bounds`. Within `slowingDistance` of an edge it slows down as it
  * nears it and never crosses it. Moving away from an edge is never slowed. Empty bounds let it go to `to`.
  */
 export function confineStep(out: Vec3, bounds: ConfinerBounds, from: Vec3, to: Vec3, slowingDistance = 0): Vec3 {
-  if (isEmpty(bounds)) return vec3.copy(out, to);
-  if (Array.isArray(bounds)) {
-    return vec3.set(
-      out,
-      stepAxis(from[0], to[0], bounds[0], bounds[3], slowingDistance),
-      stepAxis(from[1], to[1], bounds[1], bounds[4], slowingDistance),
-      stepAxis(from[2], to[2], bounds[2], bounds[5], slowingDistance),
-    );
-  }
-  if ('halfExtents' in bounds) {
-    const start = toBox(scratchFrom, bounds, from);
-    const end = toBox(scratchTo, bounds, to);
-    const half = bounds.halfExtents;
-    for (let i = 0; i < 3; i++) end[i] = stepAxis(start[i], end[i], -half[i], half[i], slowingDistance);
-    return fromBox(out, bounds, end);
-  }
-  const reached = vec3.distance(to, bounds.center);
-  if (reached === 0) return vec3.copy(out, to);
-  const distance = stepAxis(
-    vec3.distance(from, bounds.center),
-    reached,
-    -bounds.radius,
-    bounds.radius,
-    slowingDistance,
-  );
-  return vec3.lerp(out, bounds.center, to, distance / reached);
+  if (Array.isArray(bounds)) return stepInBox(out, bounds, from, to, slowingDistance);
+  if ('halfExtents' in bounds) return stepInOrientedBox(out, bounds, from, to, slowingDistance);
+  return stepInSphere(out, bounds, from, to, slowingDistance);
 }
 
 /** Keeps `out.position` inside `bounds`. A `null` or empty bounds leaves it as is. */
