@@ -655,6 +655,18 @@ describe('Klipp - update(dt): the frame loop', () => {
     expect(klipp.update(0.1)).toBe(false);
   });
 
+  it('treats a NaN dt as no time passing, so the blend goes on after it', () => {
+    const { klipp, right } = twoShots();
+    klipp.update(0.1);
+    right.priority = 20;
+    klipp.update(0.5);
+    klipp.update(NaN);
+    expect(klipp.shot.position[0]).toBeCloseTo(0, 10);
+    klipp.update(0.5);
+    expect(klipp.shot.position[0]).toBeCloseTo(10, 10);
+    expect(klipp.isBlending).toBe(false);
+  });
+
   it('runs every camera, writes the winning shot when it changes, and blends to a new winner', () => {
     const { klipp, right } = twoShots();
     klipp.update(0.1);
