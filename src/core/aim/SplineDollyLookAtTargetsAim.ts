@@ -61,13 +61,14 @@ export class SplineDollyLookAtTargetsAim<T = Vec3> implements SplineDollyLookAtT
   private readTargets(): void {
     const { targets, read, pool } = this;
     read.easing = this.easing;
-    read.targets.length = 0;
+    let count = 0;
     for (let i = 0; i < targets.length; i++) {
       if (pool.length <= i) pool.push({ position: 0, lookAt: [0, 0, 0] });
       const target = pool[i];
       if (!this.readLookAt(target.lookAt, targets[i].lookAt)) continue;
       target.position = targets[i].position;
-      read.targets.push(target);
+      read.targets[count++] = target;
     }
+    read.targets.length = count;
   }
 }
