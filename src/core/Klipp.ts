@@ -202,6 +202,7 @@ export class Klipp extends CameraMixer {
    */
   update(dt: number): boolean {
     if (this.mode === 'disabled') return false;
+    if (!(dt > 0)) dt = 0;
     this.updating = true;
     let stillInFlight: boolean;
     try {

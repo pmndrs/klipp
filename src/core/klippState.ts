@@ -26,7 +26,7 @@ export type CameraTransitionEventMap = {
   activated: { incoming: string; outgoing: string | null };
   /** A camera stopped contributing to output. */
   deactivated: { outgoing: string };
-  /** A blend transition started. */
+  /** A switch from another camera started, a blend or a cut with a `time` of `0`. */
   blendCreated: { incoming: string; outgoing: string | null };
   /** A blend transition finished. */
   blendFinished: { incoming: string };

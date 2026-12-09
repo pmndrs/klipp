@@ -59,9 +59,11 @@ export function update(
   state.held += dt;
 
   const isLast = state.index === instructions.length - 1;
-  if ((!isLast || params.loop) && state.held >= instructions[state.index].hold) {
+  const hold = instructions[state.index].hold;
+  if ((!isLast || params.loop) && state.held >= hold) {
     state.index = isLast ? 0 : state.index + 1;
-    state.held = 0;
+    // Only this frame's time past the hold carries over, not time already spent waiting on the last instruction.
+    state.held = Math.min(state.held - hold, dt);
   }
   return instructions[state.index];
 }

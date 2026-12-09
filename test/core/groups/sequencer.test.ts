@@ -28,7 +28,23 @@ describe('sequencer', () => {
     expect(sequencer.update(state, params(), 5, true)?.camera).toBe('a');
     expect(sequencer.update(state, params(), 0.6, false)?.camera).toBe('a');
     expect(sequencer.update(state, params(), 0.6, false)?.camera).toBe('b');
-    expect(state.held).toBe(0);
+    expect(state.held).toBeCloseTo(0.2, 10);
+  });
+
+  it('carries the time past a hold into the next instruction, so a loop keeps its pace', () => {
+    const state = sequencer.createState();
+    sequencer.restart(state);
+    const looping = params(true);
+    const seen: string[] = [];
+    for (let i = 0; i < 7; i++) seen.push(sequencer.update(state, looping, 0.3, false)!.camera);
+    expect(seen).toEqual(['a', 'a', 'a', 'b', 'b', 'b', 'a']);
+
+    sequencer.restart(state);
+    sequencer.update(state, params(), 1, false);
+    sequencer.update(state, params(), 100, false);
+    expect(sequencer.update(state, looping, 0.1, false)?.camera).toBe('a');
+    expect(sequencer.update(state, looping, 0.1, false)?.camera).toBe('a');
+    expect(state.held).toBeCloseTo(0.2, 10);
   });
 
   it('stays on the last instruction, or starts over with loop', () => {

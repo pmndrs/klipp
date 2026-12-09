@@ -303,9 +303,10 @@ export class KlippControls<T = TargetPose | null, B = ConfinerBounds | null>
     count: number,
     { padding = 0, damping = 0 }: ControlsFitOptions = noOptions,
   ): void {
+    const fitted = Math.min(count, Math.floor(points.length / 3));
+    if (fitted <= 0) return;
     const request = this.fitRequest;
-    request.count = Math.min(count, Math.floor(points.length / 3));
-    if (request.count <= 0) return;
+    request.count = fitted;
     request.points = points;
     request.padding = padding;
     request.shape = 'points';

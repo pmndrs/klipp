@@ -89,6 +89,21 @@ describe('blend.weightOf', () => {
 });
 
 describe('blend.tick', () => {
+  it('ends a timed blend when its time is up, wherever the curve is on the way', () => {
+    const { state, to, tick, weights } = setup();
+    to('b', { curve: (t) => 0.999 * t, time: 1 });
+    tick(1);
+    expect(state.transition.active).toBe(false);
+    expect(state.liveName).toBe('b');
+    expectWeights(weights(), { a: 0, b: 1, c: 0 });
+
+    to('c', { curve: (t) => t * (2.5 - 1.5 * t), time: 1 });
+    tick(0.7);
+    expect(state.transition.active).toBe(true);
+    tick(0.3);
+    expect(state.liveName).toBe('c');
+  });
+
   it('blends around the target after interrupting a blend that started from a camera without one', () => {
     const free = cameraState.create();
     vec3.set(free.position, 0, 0, 10);

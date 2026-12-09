@@ -48,8 +48,8 @@ export function damp(
     return state;
   }
 
-  // Prevent a negative time step from amplifying the response.
-  dt = Math.max(0, dt);
+  // A negative time step would amplify the response, and a NaN one would stick in the state.
+  if (!(dt > 0)) dt = 0;
 
   const current = state.value;
   const distance = Math.abs(target - current);

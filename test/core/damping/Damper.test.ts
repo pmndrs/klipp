@@ -83,6 +83,13 @@ describe('Damper', () => {
     expect(run(-1)).toBeCloseTo(run(0), 10);
   });
 
+  it('treats a NaN dt as zero, so one bad frame does not poison the state', () => {
+    const damper = warm();
+    damper.update(0, 10, 0.5, 0.016);
+    expect(damper.update(5, 10, 0.5, NaN)).toBeCloseTo(5, 10);
+    expect(Number.isFinite(damper.update(5, 10, 0.5, 0.016))).toBe(true);
+  });
+
   describe('into/from damping', () => {
     it('uses "into" while the gap widens and "from" while it narrows', () => {
       const chase = (damping: DampingConstant) => {

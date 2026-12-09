@@ -135,6 +135,7 @@ export class VirtualCamera<TEventMap extends CameraTransitionEventMap = CameraTr
 
   /** Add the Body. A second one replaces it with a warning. Returns a function that removes it, unless replaced. */
   setBody(body: BodyPiece | null): () => void {
+    if (body && body === this._body) return this.removeBody;
     if (this._body) {
       if (body) warnDoubleRegistration('Body', this.name);
       this.removePiece(this._body);
@@ -154,6 +155,7 @@ export class VirtualCamera<TEventMap extends CameraTransitionEventMap = CameraTr
 
   /** Add the Aim. Like `setBody`, a second one replaces it with a warning. */
   setAim(aim: AimPiece | null): () => void {
+    if (aim && aim === this._aim) return this.removeAim;
     if (this._aim) {
       if (aim) warnDoubleRegistration('Aim', this.name);
       this.removePiece(this._aim);

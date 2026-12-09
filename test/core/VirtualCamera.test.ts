@@ -152,6 +152,26 @@ describe('VirtualCamera', () => {
       }
     });
 
+    it('keeps a Body or Aim set again without a warning', () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      const camera = new VirtualCamera('cam');
+      const body = { update: () => {} };
+      const aim = { update: () => {} };
+      camera.setBody(body);
+      camera.setAim(aim);
+      const removeBody = camera.setBody(body);
+      const removeAim = camera.setAim(aim);
+
+      expect(warn).not.toHaveBeenCalled();
+      expect(camera.body).toBe(body);
+      expect(camera.aim).toBe(aim);
+      removeBody();
+      removeAim();
+      expect(camera.body).toBeNull();
+      expect(camera.aim).toBeNull();
+      warn.mockRestore();
+    });
+
     it('does NOT warn for a single Body/Aim, or for stacked Extension/Noise', () => {
       const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
       const controller = new VirtualCamera('a');
