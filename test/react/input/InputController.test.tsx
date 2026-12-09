@@ -313,6 +313,37 @@ describe('InputController (React wrapper)', () => {
     expect(controller!.enabled).toBe(false);
   });
 
+  it('lets go of the axes when unmounted during a drag', async () => {
+    const pan = new InputAxis();
+    const tilt = new InputAxis();
+    const target = owner({ pan, tilt });
+    let domElement: HTMLElement | undefined;
+    const scene = (mounted: boolean) => (
+      <Klipp>
+        <DomElementReader onRead={(el) => (domElement = el)} />
+        <VirtualCamera name="a" priority={10}>
+          {mounted && (
+            <InputController target={target} mouseButtons={{ left: { axes: { x: 'pan', y: 'tilt' } }, right: null }} />
+          )}
+        </VirtualCamera>
+      </Klipp>
+    );
+
+    const renderer = await create(scene(true));
+    await renderer.advanceFrames(1, 0.05);
+    const pointer = (type: string, x: number) =>
+      domElement!.dispatchEvent(
+        new PointerEvent(type, { pointerId: 1, clientX: x, buttons: 1, bubbles: true, pointerType: 'mouse' }),
+      );
+    pointer('pointerdown', 0);
+    pointer('pointermove', 20);
+    await renderer.advanceFrames(1, 0.05);
+    expect(pan.held).toBe(true);
+
+    await renderer.update(scene(false));
+    expect(pan.held).toBe(false);
+  });
+
   it('enabled=false does not affect connect/disconnect - InputSystem still listens, drained deltas just never reach the axes', async () => {
     const pan = new InputAxis();
     const tilt = new InputAxis();

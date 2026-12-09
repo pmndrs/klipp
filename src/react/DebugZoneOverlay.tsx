@@ -1,7 +1,8 @@
-import { useFrame, useThree } from '@react-three/fiber';
+import { useThree } from '@react-three/fiber';
 import { useEffect, useState } from 'react';
 
 import type { DebugZone } from '../core/debug/debugZones';
+import { currentInsets, subscribeFrameEnd } from '../core/internal';
 
 import { DebugOverlay } from '../dom/DebugOverlay';
 
@@ -29,7 +30,8 @@ export function DebugZoneOverlay({ zones, crosshair }: { zones: DebugZone[]; cro
     else overlay.render([]);
   });
 
-  useFrame(() => overlay.setInsets(klipp.insets));
+  // After each frame, in the insets the shot moved with.
+  useEffect(() => klipp[subscribeFrameEnd](() => overlay.setInsets(klipp[currentInsets])), [klipp, overlay]);
 
   return null;
 }

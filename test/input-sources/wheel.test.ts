@@ -51,10 +51,21 @@ describe('wheel', () => {
 
   it('routes a ctrlKey wheel (trackpad pinch) to pinchDelta, as ln(scale)', () => {
     const { state, scroll } = setup();
-    scroll({ deltaX: 5, deltaY: 50, ctrlKey: true });
+    scroll({ deltaX: 5, deltaY: 5, ctrlKey: true });
     wheel.update(state);
-    expect(state.pinchDelta).toBeCloseTo(-0.5, 10);
+    expect(state.pinchDelta).toBeCloseTo(-0.05, 10);
     expect([state.deltaX, state.deltaY]).toEqual([0, 0]);
+  });
+
+  it('turns a mouse wheel notch with Ctrl into a pinch step no larger than a trackpad sends', () => {
+    const { state, scroll } = setup();
+    scroll({ deltaY: 100, ctrlKey: true });
+    wheel.update(state);
+    expect(state.pinchDelta).toBeCloseTo(-Math.log(1.1), 10);
+
+    scroll({ deltaY: -3, deltaMode: WheelEvent.DOM_DELTA_LINE, ctrlKey: true });
+    wheel.update(state);
+    expect(state.pinchDelta).toBeCloseTo(Math.log(1.1), 10);
   });
 
   it('turns a shifted single-axis wheel sideways, but keeps the deltaX a trackpad sends', () => {

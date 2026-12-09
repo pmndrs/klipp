@@ -163,6 +163,12 @@ export function connect(state: MouseState, element: HTMLElement, onInput?: () =>
       onInput?.();
       return;
     }
+    // A move with none of the buttons held means the release happened where this element didn't hear it.
+    if ((event.buttons & trackedButtons) === 0) {
+      release();
+      onInput?.();
+      return;
+    }
     setHeld(pending, event.buttons, event);
     if (pending.reanchor) {
       pending.reanchor = false;
@@ -198,9 +204,13 @@ export function connect(state: MouseState, element: HTMLElement, onInput?: () =>
   };
 
   // Without focus, the release may never arrive.
-  const onBlur = (): void => release();
+  const releaseLost = (): void => {
+    if (pending.pointerId === null) return;
+    release();
+    onInput?.();
+  };
   const onVisibilityChange = (): void => {
-    if (document.hidden) release();
+    if (document.hidden) releaseLost();
   };
 
   const restoreStyles = suppressNativeGestures(element);
@@ -212,7 +222,7 @@ export function connect(state: MouseState, element: HTMLElement, onInput?: () =>
   element.addEventListener('contextmenu', onContextMenu);
   document.addEventListener('pointerlockchange', onPointerLockChange);
   document.addEventListener('visibilitychange', onVisibilityChange);
-  window.addEventListener('blur', onBlur);
+  window.addEventListener('blur', releaseLost);
   // A lock can outlive a previous connection, and no event reports it again.
   state.locked = isLocked();
 
@@ -226,7 +236,7 @@ export function connect(state: MouseState, element: HTMLElement, onInput?: () =>
     element.removeEventListener('contextmenu', onContextMenu);
     document.removeEventListener('pointerlockchange', onPointerLockChange);
     document.removeEventListener('visibilitychange', onVisibilityChange);
-    window.removeEventListener('blur', onBlur);
+    window.removeEventListener('blur', releaseLost);
     release();
     pending.reanchor = false;
     pending.skipLockedMove = false;
