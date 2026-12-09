@@ -13,6 +13,7 @@ import type { Obstacles } from '../../../src/core/Obstacles';
 function planes(axis: number, ...at: number[]): Obstacles {
   return {
     cast(from, to, radius) {
+      if (vec3.exactEquals(from, to)) return 1;
       let fraction = 1;
       for (const level of at) {
         const side = Math.sign(from[axis] - level) || 1;
@@ -223,6 +224,14 @@ describe('decollider.update', () => {
     expect(out.position[0]).toBeCloseTo(1.44, 2);
   });
 
+  it('pushes a standing camera that an obstacle moves onto', () => {
+    const { out, state, frame } = setup();
+    frame(walls(10.5), null);
+    frame(walls(9.9), null);
+    expect(state.colliding).toBe(true);
+    expect(out.position[2]).toBeCloseTo(9.699, 6);
+  });
+
   it('keeps pushing a camera that an obstacle moved over', () => {
     const { out, frame } = setup();
     frame(walls(10.1, 12), null);
@@ -268,6 +277,15 @@ describe('decollider.update', () => {
     expect(out.position[2]).toBeCloseTo(6.799, 3);
   });
 
+  it('moves back out along a wall the camera touches beside the line to its target', () => {
+    const { out, frame } = setup({ cameraRadius: 0.4 });
+    frame(walls(5), null, [0, 0, 4]);
+    frame(walls(5), null);
+    expect(out.position[2]).toBeCloseTo(4.599, 6);
+    frame(planes(0, 0.3), null);
+    expect(out.position[2]).toBe(10);
+  });
+
   it('stops a camera moving back out that swings through a wall in one frame', () => {
     const { out, state, frame } = setup({ decollision: { damping: 0.5 } });
     frame(walls(10.1), null);
@@ -302,6 +320,19 @@ describe('decollider.update', () => {
     frame(box, ground(2.5), [0, 3, 10]);
     expect(out.position[2]).toBeCloseTo(5, 2);
     expect(out.position[1]).toBeCloseTo(2.701, 3);
+  });
+
+  it('keeps coming down with terrainResolution damping after a push sank the camera into the ground', () => {
+    const settings = { terrainResolution: { damping: 0.5 } };
+    const pushed = setup(settings);
+    const free = setup(settings);
+    pushed.frame(walls(5), ground(-0.05), [0, -1, 4]);
+    pushed.frame(walls(5), ground(-0.05), [0, -1, 10]);
+    free.frame(null, ground(-0.05), [0, -1, 10]);
+    pushed.frame(walls(5), ground(-0.55), [0, -1, 10]);
+    free.frame(null, ground(-0.55), [0, -1, 10]);
+    expect(free.state.lift).toBeGreaterThan(0.652);
+    expect(pushed.state.lift).toBeCloseTo(free.state.lift, 9);
   });
 
   it('starts over undamped on activation', () => {

@@ -128,8 +128,8 @@ function touches(obstacles: Obstacles, position: Vec3, radius: number): boolean 
 
 /** Whether the camera touches an obstacle at `position`, or passed into or through one on its way from `previous`. */
 function runsInto(obstacles: Obstacles, previous: Vec3 | null, position: Vec3, radius: number): boolean {
-  // A sphere swept clear from last frame's spot neither touches nor passes anything.
-  if (previous && !blocks(obstacles, previous, position, radius)) return false;
+  // A sphere swept clear from last frame's spot neither touches nor passes anything. A standing one has no sweep.
+  if (previous && !vec3.equals(previous, position) && !blocks(obstacles, previous, position, radius)) return false;
   return touches(obstacles, position, radius) || (previous !== null && blocks(obstacles, previous, position, 0));
 }
 
@@ -206,7 +206,8 @@ export function update(
     if (!state.colliding && state.displacement > 0) {
       // On its way back the camera stops before what it meets.
       const from = Math.min(state.distance, distance);
-      const back = walls.cast(vec3.scaleAndAdd(scratchWay, point, scratchDirection, from), out.position, radius);
+      const way = vec3.scaleAndAdd(scratchWay, point, scratchDirection, from);
+      const back = lineOfSight.cast(walls, way, out.position, radius);
       if (back < 1) goal = from + Math.max(0, back * (distance - from) - lineOfSight.PRECISION);
     }
     moving =
@@ -216,10 +217,7 @@ export function update(
       vec3.scaleAndAdd(out.position, point, scratchDirection, state.distance);
       // Pushed toward the target, the camera can sink into the ground, which lifts it again at once.
       const again = ground ? groundLift(ground, out.position, point, radius, height) : 0;
-      if (again > 0) {
-        vec3.scaleAndAdd(out.position, out.position, scratchUp, again);
-        state.lift = 0;
-      }
+      if (again > 0) vec3.scaleAndAdd(out.position, out.position, scratchUp, again);
     }
   } else {
     obstacleDistance.reset(state);

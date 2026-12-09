@@ -19,8 +19,8 @@ export function target(out: CameraState): Vec3 | null {
 }
 
 /**
- * How far a sphere of `radius` gets from `from`, next to a target, to `to`: `1` all the way. One that starts on
- * something, like the floor under the target, gets as far as the line itself, less `radius`.
+ * How far a sphere of `radius` gets from `from` to `to`: `1` all the way. One that starts on something, like the
+ * floor under a target or a wall beside the line, gets as far as the line itself, less `radius`.
  */
 export function cast(obstacles: Obstacles, from: Vec3, to: Vec3, radius: number): number {
   const fraction = clamp(obstacles.cast(from, to, radius), 0, 1);
