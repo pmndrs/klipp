@@ -1,9 +1,10 @@
 import { vec3 } from 'math';
-import type { OrthographicCamera, PerspectiveCamera } from 'three';
+import { PerspectiveCamera, type OrthographicCamera } from 'three';
 import { describe, expect, it, vi } from 'vitest';
 
 import * as cameraState from '../../src/core/cameraState';
 
+import { writeCameraLens } from '../../src/three/camera';
 import { CameraFrustumHelperThree } from '../../src/three/CameraFrustumHelperThree';
 
 describe('CameraFrustumHelperThree', () => {
@@ -39,6 +40,24 @@ describe('CameraFrustumHelperThree', () => {
     expect((helper.camera as PerspectiveCamera).isPerspectiveCamera).toBe(true);
     expect(helper.camera.position.toArray()).toEqual([1, 2, 3]);
     expect(helper.matrix).toBe(helper.camera.matrixWorld);
+  });
+
+  it('draws the frustum shifted by the view offset, as the camera renders it', () => {
+    const helper = new CameraFrustumHelperThree(2);
+    const state = cameraState.create();
+    state.far = 2;
+    state.viewOffset[0] = 0.5;
+    state.viewOffset[1] = -0.25;
+    helper.sync(state, 1.5);
+
+    const rendered = new PerspectiveCamera(state.fov, 1.5);
+    writeCameraLens(rendered, state, 300, 200);
+    const drawn = helper.camera.projectionMatrix.elements;
+    rendered.projectionMatrix.elements.forEach((value, i) => expect(drawn[i]).toBeCloseTo(value, 9));
+
+    state.viewOffset[0] = state.viewOffset[1] = 0;
+    helper.sync(state, 1.5);
+    expect((helper.camera as PerspectiveCamera).view?.enabled ?? false).toBe(false);
   });
 
   it('redraws only when the pose or lens changed', () => {
