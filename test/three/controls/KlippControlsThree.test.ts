@@ -144,9 +144,10 @@ describe('KlippControlsThree', () => {
     const { klipp, controls } = setup();
     const member = new Object3D();
     const group = new TargetGroup([{ target: member }]);
-    controls.addExtension(new GroupFramingExtensionThree(group));
+    const extension = new GroupFramingExtensionThree(group);
+    controls.addExtension(extension);
     klipp.update(0.016);
-    expect([...group.targetSlots.keys()]).toEqual([member]);
+    expect([...extension.targetSlots.keys()]).toEqual([member]);
   });
 
   it('writes forward into a Vector3 or an array', () => {

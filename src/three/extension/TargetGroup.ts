@@ -8,7 +8,7 @@ import { readTargetExtent } from '../readTargetExtent';
 
 import type { Vector3Like } from '../resolve/resolveVector3';
 import { resolveTargetPosition, resolveTargetSize, type Target } from '../resolve/Target';
-import type { SlottedTargets, TargetSlot } from '../resolve/TargetRegistry';
+import type { TargetSlot } from '../resolve/TargetRegistry';
 
 export type TargetGroupMember = {
   target: Target;
@@ -24,11 +24,13 @@ const scratchPosition = new Vector3();
 const scratchCenter: Vec3 = [0, 0, 0];
 const noSlots: ReadonlyMap<Target, TargetSlot> = new Map();
 
+/** Slots by target, from the camera that reads the group. Targets without one are read directly. */
+export type TargetGroupSlots = ReadonlyMap<Target, TargetSlot>;
+
 /** Combines multiple targets into one position and bound. */
-export class TargetGroup implements SlottedTargets {
+export class TargetGroup {
   members: TargetGroupMember[];
   positionMode: GroupPositionMode;
-  targetSlots: ReadonlyMap<Target, TargetSlot> = noSlots;
 
   private readonly resolved: GroupMember[] = [];
 
@@ -41,20 +43,30 @@ export class TargetGroup implements SlottedTargets {
 
   targetAt = (index: number): Target => this.members[index].target;
 
-  slotOf = (member: TargetGroupMember): TargetSlot | null => this.targetSlots.get(member.target) ?? null;
-
-  resolveMemberSize = (outSize: Vector3, member: TargetGroupMember, dynamicSize = false): boolean =>
-    resolveTargetSize(outSize, member.target, member.size, member.radius, dynamicSize, this.slotOf(member));
+  resolveMemberSize = (
+    outSize: Vector3,
+    member: TargetGroupMember,
+    dynamicSize = false,
+    slots: TargetGroupSlots = noSlots,
+  ): boolean =>
+    resolveTargetSize(
+      outSize,
+      member.target,
+      member.size,
+      member.radius,
+      dynamicSize,
+      slots.get(member.target) ?? null,
+    );
 
   /** Resolve every member's position and extent for this frame, as plain data for the core. */
-  resolveMembers = (dynamicSize = false): readonly GroupMember[] => {
+  resolveMembers = (dynamicSize = false, slots: TargetGroupSlots = noSlots): readonly GroupMember[] => {
     const count = this.members.length;
     while (this.resolved.length < count) this.resolved.push(groupFraming.createMember());
     this.resolved.length = count;
     for (let i = 0; i < count; i++) {
       const member = this.members[i];
       const out = this.resolved[i];
-      const slot = this.slotOf(member);
+      const slot = slots.get(member.target) ?? null;
       out.weight = member.weight ?? 1;
       out.resolved = resolveTargetPosition(scratchPosition, member.target, slot);
       if (!out.resolved) continue;
@@ -65,8 +77,9 @@ export class TargetGroup implements SlottedTargets {
   };
 
   /** Writes the group position to `outPosition` and returns its enclosing radius, or -1 when no member resolves. */
-  computeBounds = (outPosition: Vector3, dynamicSize = false): number => {
-    const radius = groupFraming.computeBounds(scratchCenter, this.resolveMembers(dynamicSize), this.positionMode);
+  computeBounds = (outPosition: Vector3, dynamicSize = false, slots: TargetGroupSlots = noSlots): number => {
+    const members = this.resolveMembers(dynamicSize, slots);
+    const radius = groupFraming.computeBounds(scratchCenter, members, this.positionMode);
     if (radius >= 0) outPosition.fromArray(scratchCenter);
     return radius;
   };

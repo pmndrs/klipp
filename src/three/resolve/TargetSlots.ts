@@ -2,8 +2,6 @@ import type { Klipp } from '../../core/Klipp';
 
 import type { KlippThree } from '../KlippThree';
 
-import { TargetGroup } from '../extension/TargetGroup';
-
 import { isVector3Like } from './resolveVector3';
 import type { Target } from './Target';
 import type { RegisteredTarget, SlottedTargets, TargetRegistry, TargetSlot } from './TargetRegistry';
@@ -14,12 +12,6 @@ export type TargetReader = { target: Target; targetSlot: TargetSlot | null };
 const isRegistrable = (target: Target): target is RegisteredTarget => target != null && !isVector3Like(target);
 const reads = (value: object): value is TargetReader => 'targetSlot' in value;
 const isSlotted = (value: object): value is SlottedTargets => 'targetSlots' in value;
-
-/** What reads several targets in `piece`: the piece itself, or the `TargetGroup` it frames. */
-function slottedIn(piece: object): SlottedTargets | null {
-  if (isSlotted(piece)) return piece;
-  return 'group' in piece && piece.group instanceof TargetGroup ? piece.group : null;
-}
 
 /** Points the targets of a camera's pieces at their slots in the registry of the `KlippThree` on top. */
 export class TargetSlots {
@@ -36,8 +28,7 @@ export class TargetSlots {
   sync(pieces: Iterable<object>): void {
     for (const piece of pieces) {
       if (reads(piece)) this.syncReader(piece);
-      const slotted = slottedIn(piece);
-      if (slotted) this.syncSlotted(slotted);
+      if (isSlotted(piece)) this.syncSlotted(piece);
     }
   }
 
@@ -62,8 +53,7 @@ export class TargetSlots {
       }
       piece.targetSlot = null;
     }
-    const slotted = slottedIn(piece);
-    if (slotted) this.releaseSlotted(slotted);
+    if (isSlotted(piece)) this.releaseSlotted(piece);
   }
 
   releaseAll(): void {
