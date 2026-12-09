@@ -93,6 +93,24 @@ describe('DebugZoneOverlay', () => {
     expect(root().style.left).toBe('0px');
   });
 
+  it('follows the damped insets the shot moves with', async () => {
+    const scene = (insets?: { left: number }) => (
+      <Klipp insets={insets} insetsDamping={1}>
+        <VirtualCamera name="a" priority={10}>
+          <DebugZoneOverlay zones={[{ screenPosition: [0, 0], size: [0.4, 0.4], kind: 'deadZone' }]} />
+        </VirtualCamera>
+      </Klipp>
+    );
+    const left = () => parseFloat(readBoxes()[0].parentElement!.style.left);
+
+    const renderer = await createAttached(scene());
+    await renderer.advanceFrames(1, 0.1);
+    await renderer.update(scene({ left: 320 }));
+    await renderer.advanceFrames(1, 0.1);
+    expect(left()).toBeGreaterThan(0);
+    expect(left()).toBeLessThan(320);
+  });
+
   it('draws nothing without zones or a crosshair', async () => {
     const renderer = await createAttached(
       <Klipp>
