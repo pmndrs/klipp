@@ -1,5 +1,5 @@
 import { quat, vec3, type Quat, type Vec3 } from 'math';
-import { Vector3, type Quaternion } from 'three';
+import type { Quaternion, Vector3 } from 'three';
 
 import * as targetPose from '../../core/targetPose';
 import { PanTiltAim } from '../../core/aim/PanTiltAim';
@@ -9,7 +9,7 @@ import type { TargetPose } from '../../core/targetPose';
 import { readTargetRotation } from '../readTargetPose';
 
 import { resolveQuat } from '../resolve/resolveQuat';
-import { resolveVec3, resolveVector3, type Vector3Like } from '../resolve/resolveVector3';
+import { isVector3, resolveVec3, resolveVector3, type Vector3Like } from '../resolve/resolveVector3';
 import type { Target } from '../resolve/Target';
 import type { TargetSlot } from '../resolve/TargetRegistry';
 
@@ -29,7 +29,7 @@ export class PanTiltAimThree extends PanTiltAim<Target> {
   }
 
   override forward<V extends Vector3 | Vec3>(out: V, flatten = false): V {
-    if (out instanceof Vector3) resolveVector3(out, super.forward(this.scratchPoint, flatten));
+    if (isVector3(out)) resolveVector3(out, super.forward(this.scratchPoint, flatten));
     else super.forward(out, flatten);
     return out;
   }

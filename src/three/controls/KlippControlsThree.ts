@@ -22,7 +22,7 @@ import {
   resolveConfinerBounds,
   type ConfinerBoundsThree,
 } from '../resolve/resolveConfinerBounds';
-import { optionalVec3, resolveVec3, resolveVector3, type Vector3Like } from '../resolve/resolveVector3';
+import { isVector3, optionalVec3, resolveVec3, resolveVector3, type Vector3Like } from '../resolve/resolveVector3';
 import type { Target } from '../resolve/Target';
 import type { TargetSlot } from '../resolve/TargetRegistry';
 import { TargetSlots } from '../resolve/TargetSlots';
@@ -90,7 +90,7 @@ export class KlippControlsThree extends KlippControls<Target, ConfinerBoundsThre
   }
 
   override forward<V extends Vector3 | Vec3>(out: V, flatten = false): V {
-    if (out instanceof Vector3) resolveVector3(out, super.forward(this.scratchPosition, flatten));
+    if (isVector3(out)) resolveVector3(out, super.forward(this.scratchPosition, flatten));
     else super.forward(out, flatten);
     return out;
   }
