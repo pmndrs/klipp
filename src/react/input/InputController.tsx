@@ -1,6 +1,7 @@
 import { useThree } from '@react-three/fiber';
 import { use, useEffect, useImperativeHandle, useState, type Ref, type RefObject } from 'react';
 
+import * as inputMapping from '../../core/input/inputMapping';
 import type { InputAxisData } from '../../core/input/axis';
 import type { InputAxisOwner } from '../../core/input/InputAxisOwner';
 import type {
@@ -138,22 +139,25 @@ export function InputController(props: InputControllerProps) {
     binding.stale = true;
   });
 
-  useEffect(
-    () =>
-      klipp.registerUpdate(() => {
-        // Resolved per frame, since the camera's pieces can register after this or change later.
-        const { target } = binding.props;
-        const owner = (target && 'current' in target ? target.current : target) ?? binding.contextOwner ?? camera;
-        if (binding.stale || owner !== binding.owner || owner.inputAxes !== binding.axes) {
-          controller.config = buildConfig(owner, binding.props);
-          binding.owner = owner;
-          binding.axes = owner.inputAxes;
-          binding.stale = false;
-        }
-        controller.update();
-      }),
-    [klipp, controller, binding, camera],
-  );
+  useEffect(() => {
+    const stopUpdating = klipp.registerUpdate(() => {
+      // Resolved per frame, since the camera's pieces can register after this or change later.
+      const { target } = binding.props;
+      const owner = (target && 'current' in target ? target.current : target) ?? binding.contextOwner ?? camera;
+      if (binding.stale || owner !== binding.owner || owner.inputAxes !== binding.axes) {
+        controller.config = buildConfig(owner, binding.props);
+        binding.owner = owner;
+        binding.axes = owner.inputAxes;
+        binding.stale = false;
+      }
+      controller.update();
+    });
+    return () => {
+      stopUpdating();
+      // Lets go of the axes a drag still in progress holds.
+      inputMapping.feedAxes(controller.config, controller.input, false);
+    };
+  }, [klipp, controller, binding, camera]);
 
   // Connects in the frame the camera reaches blendThreshold, and moves to a new element while connected.
   const [connection] = useState<{ element: HTMLElement | null }>(() => ({ element: null }));

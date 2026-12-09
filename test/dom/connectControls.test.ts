@@ -100,6 +100,23 @@ describe('connectControls', () => {
     expect(controls.zoom.value).toBe(0);
   });
 
+  it('lets go of the axes when stopped during a drag', () => {
+    const { klipp, controls, element, connection } = setup();
+    const requested = vi.fn();
+    klipp.subscribeFrameRequest(requested);
+    element.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 1, buttons: 1, pointerType: 'mouse' }));
+    element.dispatchEvent(
+      new PointerEvent('pointermove', { pointerId: 1, clientX: 20, buttons: 1, pointerType: 'mouse' }),
+    );
+    klipp.update(1 / 60);
+    expect(controls.horizontal.held).toBe(true);
+
+    requested.mockClear();
+    connection.stop();
+    expect(controls.horizontal.held).toBe(false);
+    expect(requested).toHaveBeenCalled();
+  });
+
   it('asks the Klipp for a frame on every event that changes the input', () => {
     const { klipp, element } = setup();
     const requested = vi.fn();
