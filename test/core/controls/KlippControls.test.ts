@@ -619,6 +619,11 @@ describe('KlippControls', () => {
     controls.fitPoints([1, 2], 5);
     klipp.update(1 / 60);
     expectVec3(controls.state.target, [2, 0, 0]);
+
+    controls.fitPoints([5, 0, 0, 7, 0, 0], 2);
+    controls.fitPoints([], 0);
+    klipp.update(1 / 60);
+    expectVec3(controls.state.target, [6, 0, 0]);
   });
 
   it('eases a fit with its damping, and leaves an empty box alone', () => {
