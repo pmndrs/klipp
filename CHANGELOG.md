@@ -10,6 +10,7 @@ This release keeps the camera clear of the scene: `Deoccluder`, `Decollider`, `S
 
 - `InputSystem.mouse` holds the buttons as `MouseButtons` bitmasks in `held`, `pressed` and `released` instead of the `buttons` sets: `(inputSystem.mouse.held & MouseButtons.left) !== 0`. ([#184](https://github.com/pmndrs/klipp/pull/184))
 - A `TargetSlot` from `TargetRegistry` holds this frame's transform only after `readSlot(slot)`, not after `refresh()`. ([#189](https://github.com/pmndrs/klipp/pull/189))
+- `TargetGroup` no longer holds the slots of its members: `targetSlots` and `slotOf` are gone, `GroupFramingExtensionThree.targetSlots` holds them, and `resolveMembers`, `resolveMemberSize` and `computeBounds` take them as their last argument. ([#208](https://github.com/pmndrs/klipp/pull/208))
 
 ### ✨ New Features
 
@@ -25,6 +26,7 @@ This release keeps the camera clear of the scene: `Deoccluder`, `Decollider`, `S
   - `combineObstacles` makes one of several. ([#191](https://github.com/pmndrs/klipp/pull/191))
   - `<Klipp obstacles>`, the `obstacles` of pieces, the `terrain` of `Decollider` and the `ignore` of `MeshObstaclesThree` take refs. ([#191](https://github.com/pmndrs/klipp/pull/191), [#192](https://github.com/pmndrs/klipp/pull/192))
 - [`Confiner`](https://pmndrs.github.io/klipp/docs/extension/confiner) and `panBounds` of `KlippControls` take an oriented box, `{ center, halfExtents, rotation }`, or a three.js `OBB`. ([#199](https://github.com/pmndrs/klipp/pull/199))
+- `<InputController>` and `<KlippControls>` listen on the Canvas `eventSource` when it has one, or on the element given as `domElement`. ([#208](https://github.com/pmndrs/klipp/pull/208))
 
 ### ⚡ Performance
 
@@ -53,6 +55,14 @@ This release keeps the camera clear of the scene: `Deoccluder`, `Decollider`, `S
 - Ctrl + mouse wheel zooms at most 10% a notch instead of 2.7×. Trackpad pinch is unchanged. ([#206](https://github.com/pmndrs/klipp/pull/206))
 - Text selection and the long-press menu stay off during a drag in Safari on iOS. ([#206](https://github.com/pmndrs/klipp/pull/206))
 - `<DebugZoneOverlay>` draws the zones in the damped insets the shot moves with. ([#206](https://github.com/pmndrs/klipp/pull/206))
+- Vectors, quaternions and curves from another copy of three.js are read as such. ([#208](https://github.com/pmndrs/klipp/pull/208))
+- `CameraFrustumHelperThree` draws the frustum with the view offset the camera renders with. ([#208](https://github.com/pmndrs/klipp/pull/208))
+- `recalculateSize()` of `PositionComposer` and `RotationComposer` is kept while the dead zone and hard limit are off, until the size is read. ([#208](https://github.com/pmndrs/klipp/pull/208))
+- A view offset written before `KlippThree.setSize` keeps the aspect of a perspective camera. ([#208](https://github.com/pmndrs/klipp/pull/208))
+- A `TargetGroup` shared by cameras of two `KlippThree` gives each of them this frame's positions, and a group swapped out of a `GroupFraming` lets go of its members. ([#208](https://github.com/pmndrs/klipp/pull/208))
+- Under `frameloop="demand"`, `<Klipp>` limits `dt` only after an idle gap, so blends and damping keep real time on a device below 30 fps. ([#208](https://github.com/pmndrs/klipp/pull/208))
+- `<GroupFraming debug>` no longer resets fields set through its `ref` when the debug box changes. ([#208](https://github.com/pmndrs/klipp/pull/208))
+- `<Klipp.Events>` hears the first camera and not the unmount of the tree, wherever it is placed. ([#208](https://github.com/pmndrs/klipp/pull/208))
 
 ## [0.19.0](https://github.com/pmndrs/klipp/releases/tag/v0.19.0) - 2026-11-25 - Full Control
 
