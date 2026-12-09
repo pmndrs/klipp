@@ -76,6 +76,7 @@ Every axis starts at its `center`. Their `damping` smooths the input: `0`, the d
 | `suppressContextMenu` | Disable the right-click menu on the canvas, so the right button can pan. | `true` |
 | `interactiveArea`, `lockTouchAxis`, `pointerLock` | As on [`InputController`](/input/input-controller#settings). | |
 | `enabled` | React only. Turns input on or off. Elsewhere, set `enabled` on the `controller`. | `true` |
+| `domElement` | React only. The element to listen on. With `connectControls`, it is the `element` argument. | the Canvas `eventSource`, else the canvas |
 
 `controls.inputConfig(overrides)` returns the mapping with the axes themselves, for an `InputControllerDom` of your own.
 

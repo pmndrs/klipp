@@ -35,6 +35,8 @@ export type InputControllerProps = InputControllerConfig<string> & {
   lockTouchAxis?: boolean;
   /** Lock the pointer while listening to input, and again on a click after the browser refused or Escape released it. */
   pointerLock?: boolean;
+  /** Element to listen on. Defaults to the Canvas `eventSource` when it has one, else the canvas. */
+  domElement?: HTMLElement;
   ref?: Ref<InputControllerDom>;
 };
 
@@ -116,7 +118,11 @@ export function InputController(props: InputControllerProps) {
   const contextOwner = use(InputAxisOwnerContext);
   const camera = useVirtualCamera();
   const klipp = useKlipp();
-  const domElement = useThree((state) => state.gl.domElement);
+  const canvas = useThree((state) => state.gl.domElement);
+  const connected: unknown = useThree((state) => state.events.connected);
+  // The Canvas's own wrapper also holds HTML overlays, whose clicks a drag's pointer capture would take over.
+  const eventSource = connected instanceof HTMLElement && connected !== canvas.parentElement?.parentElement;
+  const domElement = props.domElement ?? (eventSource ? connected : canvas);
   const invalidate = useThree((state) => state.invalidate);
 
   const [controller] = useState(() => new InputControllerDom({}));

@@ -1,5 +1,6 @@
 import { useThree } from '@react-three/fiber';
 import { create } from '@react-three/test-renderer';
+import { useLayoutEffect } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { InputAxis } from '../../../src/core/input/InputAxis';
@@ -14,6 +15,13 @@ import { InputAxisOwnerContext } from '../../../src/react/input/InputAxisOwnerCo
 import { InputController } from '../../../src/react/input/InputController';
 import { Klipp } from '../../../src/react/Klipp';
 import { VirtualCamera } from '../../../src/react/VirtualCamera';
+
+/** Points the Canvas events at `element`, as its `eventSource` does. */
+function EventSource({ element }: { element: HTMLElement }) {
+  const set = useThree((state) => state.set);
+  useLayoutEffect(() => set((state) => ({ events: { ...state.events, connected: element } })), [set, element]);
+  return null;
+}
 
 function DomElementReader({ onRead }: { onRead: (el: HTMLElement) => void }) {
   onRead(useThree((state) => state.gl.domElement));
@@ -238,6 +246,46 @@ describe('InputController (React wrapper)', () => {
     await renderer.update(scene(false));
 
     expect(disconnect).toHaveBeenCalled();
+  });
+
+  it('listens on domElement when given, else on the Canvas eventSource, else on the canvas', async () => {
+    let controller: InputControllerDom | null = null;
+    let canvas: HTMLElement | undefined;
+    const own = document.createElement('div');
+    const source = document.createElement('div');
+    const scene = (domElement?: HTMLElement, eventSource?: HTMLElement) => (
+      <Klipp>
+        <DomElementReader onRead={(el) => (canvas = el)} />
+        {eventSource && <EventSource element={eventSource} />}
+        <VirtualCamera name="a" priority={10}>
+          <InputController
+            ref={(c) => {
+              if (c) controller = c;
+            }}
+            domElement={domElement}
+            target={owner({ pan: new InputAxis() })}
+            mouseButtons={{ left: { axes: { x: 'pan' } }, right: null, middle: null }}
+          />
+        </VirtualCamera>
+      </Klipp>
+    );
+
+    const renderer = await create(scene());
+    await renderer.advanceFrames(1, 0.05);
+    const connect = vi.spyOn(controller!, 'connect');
+    await renderer.update(scene(own));
+    expect(connect).toHaveBeenLastCalledWith(own, expect.any(Function));
+
+    await renderer.update(scene());
+    expect(connect).toHaveBeenLastCalledWith(canvas, expect.any(Function));
+
+    await renderer.update(scene(undefined, source));
+    expect(connect).toHaveBeenLastCalledWith(source, expect.any(Function));
+
+    const wrapper = document.createElement('div');
+    wrapper.appendChild(document.createElement('div')).appendChild(canvas!);
+    await renderer.update(scene(undefined, wrapper));
+    expect(connect).toHaveBeenLastCalledWith(canvas, expect.any(Function));
   });
 
   it('connects once its camera has blendThreshold of the shot, by default once the blend into it finishes', async () => {
