@@ -206,7 +206,8 @@ export function update(
     if (!state.colliding && state.displacement > 0) {
       // On its way back the camera stops before what it meets.
       const from = Math.min(state.distance, distance);
-      const back = walls.cast(vec3.scaleAndAdd(scratchWay, point, scratchDirection, from), out.position, radius);
+      const way = vec3.scaleAndAdd(scratchWay, point, scratchDirection, from);
+      const back = lineOfSight.cast(walls, way, out.position, radius);
       if (back < 1) goal = from + Math.max(0, back * (distance - from) - lineOfSight.PRECISION);
     }
     moving =

@@ -277,6 +277,15 @@ describe('decollider.update', () => {
     expect(out.position[2]).toBeCloseTo(6.799, 3);
   });
 
+  it('moves back out along a wall the camera touches beside the line to its target', () => {
+    const { out, frame } = setup({ cameraRadius: 0.4 });
+    frame(walls(5), null, [0, 0, 4]);
+    frame(walls(5), null);
+    expect(out.position[2]).toBeCloseTo(4.599, 6);
+    frame(planes(0, 0.3), null);
+    expect(out.position[2]).toBe(10);
+  });
+
   it('stops a camera moving back out that swings through a wall in one frame', () => {
     const { out, state, frame } = setup({ decollision: { damping: 0.5 } });
     frame(walls(10.1), null);
