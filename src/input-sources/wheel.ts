@@ -1,3 +1,5 @@
+import { clamp } from 'math';
+
 import { isInsideInteractiveArea, type InteractiveArea } from './isInsideInteractiveArea';
 
 /** Wheel and trackpad scrolling, in pixels, summed per frame. */
@@ -37,6 +39,9 @@ export const create = (): WheelState => ({
   pendingPinch: 0,
 });
 
+/** The largest pinch one wheel event gives, as `ln(scale)`. A trackpad sends far less, a mouse wheel notch with Ctrl `1`. */
+const maxPinchStep = Math.log(1.1);
+
 const pixelsPerUnit = (state: WheelState, deltaMode: number): number =>
   deltaMode === WheelEvent.DOM_DELTA_LINE
     ? state.pixelsPerLine
@@ -52,7 +57,7 @@ export function connect(state: WheelState, element: HTMLElement, onInput?: () =>
     const scale = pixelsPerUnit(state, event.deltaMode);
     if (event.ctrlKey) {
       // Browsers send a trackpad pinch as a ctrlKey wheel with deltaY = -100 * ln(scale).
-      state.pendingPinch -= (event.deltaY * scale) / 100;
+      state.pendingPinch -= clamp((event.deltaY * scale) / 100, -maxPinchStep, maxPinchStep);
     } else if (event.shiftKey && event.deltaX === 0) {
       // Most mice have one wheel and report shift+scroll on deltaY.
       state.pendingX += event.deltaY * scale;

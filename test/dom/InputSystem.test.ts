@@ -145,20 +145,20 @@ describe('InputSystem', () => {
     touch(el, 'pointerdown', 0, 0, 1);
     touch(el, 'pointerdown', 100, 0, 2);
     touch(el, 'pointermove', 200, 0, 2);
-    el.dispatchEvent(new WheelEvent('wheel', { deltaY: -100 * Math.log(1.5), ctrlKey: true, bubbles: true }));
+    el.dispatchEvent(new WheelEvent('wheel', { deltaY: -100 * Math.log(1.05), ctrlKey: true, bubbles: true }));
 
     const out = emptyInput();
     system.consume(out);
-    expect(out.pinchDelta).toBeCloseTo(Math.log(3), 5);
+    expect(out.pinchDelta).toBeCloseTo(Math.log(2.1), 5);
   });
 
   it('a ctrlKey wheel event (trackpad pinch) routes into pinchDelta as ln(scale), not wheelDeltaX/Y', () => {
     const el = setup();
-    el.dispatchEvent(new WheelEvent('wheel', { deltaX: 5, deltaY: 50, ctrlKey: true, bubbles: true }));
+    el.dispatchEvent(new WheelEvent('wheel', { deltaX: 5, deltaY: 5, ctrlKey: true, bubbles: true }));
 
     const out = emptyInput();
     system.consume(out);
-    expect(out.pinchDelta).toBeCloseTo(-0.5, 5);
+    expect(out.pinchDelta).toBeCloseTo(-0.05, 5);
     expect(out.wheelDeltaX).toBe(0);
     expect(out.wheelDeltaY).toBe(0);
   });
