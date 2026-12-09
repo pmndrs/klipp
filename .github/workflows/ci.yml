@@ -23,7 +23,11 @@ jobs:
 
       - run: pnpm run format:check
 
+      - run: pnpm run lint
+
       - run: pnpm run typecheck
+
+      - run: pnpm --filter react-app exec tsc -b
 
       - run: pnpm test
 
