@@ -1,5 +1,6 @@
 import { BlendCurves, type ClearShot as ClearShotCore } from '@pmndrs/klipp';
 import { Aim, Body, ClearShot as Coverage, Extension, Klipp, MeshObstacles, VirtualCamera } from '@pmndrs/klipp/react';
+import type { VirtualCameraThree } from '@pmndrs/klipp/three';
 import { useFrame } from '@react-three/fiber';
 import { useControls } from 'leva';
 import { useRef } from 'react';
@@ -42,6 +43,7 @@ export function ClearShot() {
   const car = useRef<Group>(null);
   const center = useRef<Group>(null);
   const group = useRef<ClearShotCore>(null);
+  const shots = useRef<Record<string, VirtualCameraThree | null>>({});
   const hudRef = useRef<HTMLDivElement>(null);
   const distance = useRef(0);
   const { speed, showBillboards, followZoom, blendTime, ...timing } = useControls('ClearShot', {
@@ -66,7 +68,7 @@ export function ClearShot() {
     if (!hud || !children) return;
     hud.textContent = cameras
       .map(({ name }) => {
-        const quality = children.state.cameras.get(name)?.state.shotQuality ?? 0;
+        const quality = shots.current[name]?.state.shotQuality ?? 0;
         return `${children.isActive(name) ? '▶' : '  '} ${name}  ${quality.toFixed(2)}`;
       })
       .join('\n');
@@ -93,7 +95,12 @@ export function ClearShot() {
           defaultBlend={{ curve: BlendCurves.easeInOut, time: blendTime }}
           {...timing}>
           {cameras.map(({ name, position }) => (
-            <VirtualCamera key={name} name={name}>
+            <VirtualCamera
+              key={name}
+              name={name}
+              ref={(camera) => {
+                shots.current[name] = camera;
+              }}>
               <Body.HardLockToTarget target={position} />
               <Aim.HardLookAt target={center} />
               {followZoom && <Extension.FollowZoom target={center} width={10} fovRange={[5, 60]} damping={0.3} />}

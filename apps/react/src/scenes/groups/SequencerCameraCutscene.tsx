@@ -157,14 +157,6 @@ export function SequencerCameraCutscene() {
     armed.current = true;
   }, [resets]);
 
-  useEffect(() => {
-    const cutscene = sequence.current;
-    if (!cutscene) return;
-    const onActivated = (event: { incoming: string }) => setShot(event.incoming);
-    cutscene.children.addEventListener('activated', onActivated);
-    return () => cutscene.children.removeEventListener('activated', onActivated);
-  }, []);
-
   useFrame((_, delta) => {
     const body = character.current;
     if (!body) return;
@@ -225,6 +217,7 @@ export function SequencerCameraCutscene() {
               <Body.HardLockToTarget target={shots[name].position} />
               <Aim.HardLookAt target={shots[name].lookAt ?? head} />
               <SpectatorFrustum color={colors[name]} />
+              <VirtualCamera.Events onActivated={() => setShot(name)} />
             </VirtualCamera>
           ))}
         </SequencerCamera>

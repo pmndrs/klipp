@@ -47,6 +47,7 @@ export function MixingCamera() {
   });
 
   const time = useRef(0);
+  // Priority -1 sets the weights before <Klipp> updates, so the mix uses them this frame.
   useFrame((_, delta) => {
     const current = mix.current?.weights;
     if (!current) return;
@@ -56,7 +57,7 @@ export function MixingCamera() {
         ? 0.5 + 0.5 * Math.sin(time.current * 0.6 + (i * 2 * Math.PI) / shots.length)
         : controls[shot];
     });
-  });
+  }, -1);
 
   return (
     <>
