@@ -175,20 +175,23 @@ export function tick<Name>(
   if (transition.active && targetState) {
     const definition = transition.definition!;
     let t: number;
+    let done: boolean;
     if (definition.damping !== undefined) {
       transition.damper.value = transition.progress;
       transition.progress = damping.damp(transition.damper, 1, definition.damping, dt, definition.maxSpeed).value;
       t = transition.progress;
+      done = t >= 1;
     } else {
       transition.elapsed += dt;
       const rawT = definition.time <= 0 ? 1 : clamp(transition.elapsed / definition.time, 0, 1);
-      t = definition.curve(rawT);
+      done = rawT >= 1;
+      t = done ? 1 : definition.curve(rawT);
     }
 
     transition.weight = t;
     cameraState.lerp(state.output, transition.from, targetState, t, transition.hints, transition.angle, up);
 
-    if (t >= 1) {
+    if (done) {
       state.liveName = transition.toName;
       transition.active = false;
       transition.toName = null;
