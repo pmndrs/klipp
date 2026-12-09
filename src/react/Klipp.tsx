@@ -1,6 +1,6 @@
 import { useFrame, useThree } from '@react-three/fiber';
 import type { Vec3 } from 'math';
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Camera } from 'three';
 
 import * as klippState from '../core/klippState';
@@ -16,7 +16,7 @@ import { KlippContext, ObstaclesContext, useKlipp } from './KlippContext';
 import { useCameraEvent, type CameraTransitionEventProps } from './useCameraEvent';
 import { refObstacles } from './useObstacles';
 
-/** Bound `dt` under `frameloop="demand"` so an idle gap does not jump the blend forward in one frame. */
+/** Bound `dt` under `frameloop="demand"` after an idle gap, so the blend doesn't jump forward in one frame. */
 const DEMAND_MODE_MAX_DELTA = 1 / 30;
 
 export type KlippProps = Pick<KlippOptions, 'defaultBlend' | 'customBlends' | 'up' | 'insets' | 'insetsDamping'> & {
@@ -88,9 +88,12 @@ export function Klipp({
     return stop;
   }, [klipp, invalidate]);
 
+  const moving = useRef(false);
   useFrame((state, rawDelta) => {
-    const delta = state.frameloop === 'demand' ? Math.min(rawDelta, DEMAND_MODE_MAX_DELTA) : rawDelta;
-    if (klipp.update(delta)) state.invalidate();
+    // A frame the last update asked for follows no gap, so a slow device still runs in real time.
+    const idle = state.frameloop === 'demand' && !moving.current;
+    moving.current = klipp.update(idle ? Math.min(rawDelta, DEMAND_MODE_MAX_DELTA) : rawDelta);
+    if (moving.current) state.invalidate();
   });
 
   return (
