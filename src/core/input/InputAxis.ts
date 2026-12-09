@@ -20,7 +20,7 @@ export class InputAxis implements InputAxisData {
   declare maxSpeed: number;
   declare autoNormalize: boolean;
   held = false;
-  rawValue: number;
+  rawValue = 0;
   idleTime = 0;
   hadDelta = false;
   readonly damper = damping.createState();
