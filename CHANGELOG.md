@@ -69,6 +69,7 @@ This release keeps the camera clear of the scene: `Deoccluder`, `Decollider`, `S
 - A pen, like Apple Pencil or a Wacom stylus, drives the camera as a mouse instead of being ignored. ([#211](https://github.com/pmndrs/klipp/pull/211))
 - `PositionComposer` keeps the camera at `cameraDistance` while the target sits in its dead zone, instead of undoing the dolly. ([#211](https://github.com/pmndrs/klipp/pull/211))
 - `PositionComposer` places the target at `screenPosition` and sizes its dead zone at the target's depth, also while the camera still dollies or `depthDeadZone` holds it. ([#211](https://github.com/pmndrs/klipp/pull/211))
+- `GroupFraming` keeps the whole group in the frame with a `screenPosition` set, instead of letting it spill past the nearer edge. ([#211](https://github.com/pmndrs/klipp/pull/211))
 
 ## [0.19.0](https://github.com/pmndrs/klipp/releases/tag/v0.19.0) - 2026-11-25 - Full Control
 

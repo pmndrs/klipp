@@ -405,6 +405,43 @@ describe('GroupFramingExtensionThree', () => {
 
       expect(new Vector3().project(view).x).toBeGreaterThan(0);
     });
+
+    it('keeps the whole group in the shifted view (real bug: the fit left it past the edge)', () => {
+      const out = camera();
+      new GroupFramingExtensionThree(new TargetGroup(unit()), {
+        padding: 0,
+        aspect: 1,
+        damping: 0,
+        screenPosition: [0.5, -0.3],
+      }).update(out, 0.1, false);
+
+      const view = new PerspectiveCamera(out.fov, 1, 0.1, 1000);
+      writeCameraState(view, out, 100, 100);
+      view.updateMatrixWorld(true);
+      let right = -Infinity;
+      let bottom = Infinity;
+      for (let i = 0; i < 3600; i++) {
+        const angle = (i / 3600) * Math.PI * 2;
+        right = Math.max(right, new Vector3(Math.cos(angle), 0, Math.sin(angle)).project(view).x);
+        bottom = Math.min(bottom, new Vector3(0, Math.cos(angle), Math.sin(angle)).project(view).y);
+      }
+      expect(right).toBeLessThanOrEqual(1 + 1e-6);
+      expect(right).toBeGreaterThan(0.99);
+      expect(bottom).toBeGreaterThanOrEqual(-1 - 1e-6);
+    });
+
+    it('widens an orthographic view so the group reaches only the nearer edge', () => {
+      const out = camera([0, 0, 10]);
+      new GroupFramingExtensionThree(new TargetGroup(unit()), {
+        padding: 0,
+        aspect: 1,
+        orthographic: true,
+        fitMode: 'rigid',
+        screenPosition: [0.5, 0],
+      }).update(out, 0.1, false);
+
+      expect(out.orthographicSize).toBeCloseTo(2, 10);
+    });
   });
 
   describe('damping', () => {
