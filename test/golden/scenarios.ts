@@ -7,6 +7,7 @@
  */
 import { quat, vec3, type Vec3 } from 'math';
 import { obb3 } from 'math/shapes';
+import { BoxGeometry, Mesh } from 'three';
 
 import * as cameraState from '../../src/core/cameraState';
 import { BlendCurves } from '../../src/core/blend/BlendCurves';
@@ -16,9 +17,13 @@ import type { BindingMode } from '../../src/core/body/BindingMode';
 import type { CameraState } from '../../src/core/cameraState';
 import { CameraOffsetExtension } from '../../src/core/extension/CameraOffsetExtension';
 import { ConfinerExtension } from '../../src/core/extension/ConfinerExtension';
+import { DecolliderExtension } from '../../src/core/extension/DecolliderExtension';
+import { DeoccluderExtension } from '../../src/core/extension/DeoccluderExtension';
 import { LensExtension } from '../../src/core/extension/LensExtension';
 import { RecomposerExtension } from '../../src/core/extension/RecomposerExtension';
+import { ShotQualityEvaluatorExtension } from '../../src/core/extension/ShotQualityEvaluatorExtension';
 import { SplineRollExtension } from '../../src/core/extension/SplineRollExtension';
+import { ClearShot } from '../../src/core/groups/ClearShot';
 import { MixingCamera } from '../../src/core/groups/MixingCamera';
 import { SequencerCamera } from '../../src/core/groups/SequencerCamera';
 import { ImpulseField } from '../../src/core/impulse/ImpulseField';
@@ -27,6 +32,7 @@ import { advance, register, setPriority } from '../../src/core/internal';
 import { Klipp } from '../../src/core/Klipp';
 import { BasicMultiChannelPerlinNoise } from '../../src/core/noise/BasicMultiChannelPerlinNoise';
 import { VirtualCamera } from '../../src/core/VirtualCamera';
+import type { VirtualCameraBase } from '../../src/core/VirtualCameraBase';
 
 import { HardLookAtAimThree } from '../../src/three/aim/HardLookAtAimThree';
 import { PanTiltAimThree } from '../../src/three/aim/PanTiltAimThree';
@@ -41,6 +47,7 @@ import { SplineDollyBodyThree } from '../../src/three/body/SplineDollyBodyThree'
 import { FollowZoomExtensionThree } from '../../src/three/extension/FollowZoomExtensionThree';
 import { GroupFramingExtensionThree } from '../../src/three/extension/GroupFramingExtensionThree';
 import { TargetGroup } from '../../src/three/extension/TargetGroup';
+import { MeshObstaclesThree } from '../../src/three/obstacles/MeshObstaclesThree';
 
 import { orbitCamera, simulate, type World } from './world';
 
@@ -105,18 +112,45 @@ function child(w: World, name: string, offset: Vec3 = [0, 3, 8]): VirtualCamera 
 }
 
 /** A camera run by `Klipp`, so what its Extensions and Noises change stays in their frame. */
-const cameraScenario = (name: string, make: (w: World) => VirtualCamera): Scenario => ({
+const cameraScenario = (name: string, make: (w: World, klipp: Klipp) => VirtualCameraBase): Scenario => ({
   name,
   run: () =>
     simulate((w) => {
       const klipp = new Klipp({ initialCameraState: initialState() });
-      klipp.add(make(w));
+      klipp.add(make(w, klipp));
       return (dt) => (klipp.update(dt), klipp.shot);
     }),
 });
 
-const controllerScenario = (name: string, extra: (c: VirtualCamera, w: World) => void): Scenario =>
-  cameraScenario(name, (w) => rig(w, (c) => extra(c, w)).controller);
+const controllerScenario = (name: string, extra: (c: VirtualCamera, w: World) => void, offset?: Vec3): Scenario =>
+  cameraScenario(name, (w) => rig(w, (c) => extra(c, w), offset).controller);
+
+/** A static box of `size` at `position`. */
+function block(size: Vec3, position: Vec3): Mesh {
+  const mesh = new Mesh(new BoxGeometry(...size));
+  mesh.position.set(...position);
+  mesh.updateMatrixWorld();
+  return mesh;
+}
+
+function staticObstacles(meshes: Mesh[]): MeshObstaclesThree {
+  const obstacles = new MeshObstaclesThree(meshes);
+  obstacles.autoUpdate = false;
+  return obstacles;
+}
+
+/** Pillars round the target's path, now and then between it and the camera. */
+const pillars = (): MeshObstaclesThree =>
+  staticObstacles(
+    Array.from({ length: 8 }, (_, i) => {
+      const angle = (i * Math.PI) / 4;
+      return block([1.5, 10, 1.5], [Math.sin(angle) * 12, 3, Math.cos(angle) * 12]);
+    }),
+  );
+
+/** Ground with a raised half at `z > 0`, above a camera kept low. */
+const ground = (): MeshObstaclesThree =>
+  staticObstacles([block([60, 1, 40], [0, -0.5, -20]), block([60, 2, 40], [0, 1.2, 20])]);
 
 /** Two cameras (A: Follow + HardLookAt, B: worldSpace Follow + RotationComposer) under Klipp. */
 function coreScenario(name: string, defaultBlend: BlendDefinition, hints: BlendHints = BlendHints.none): Scenario {
@@ -458,6 +492,29 @@ export const scenarios: Scenario[] = [
     );
     return camera;
   }),
+  cameraScenario('extension.deoccluder', (w, klipp) => {
+    klipp.obstacles = pillars();
+    const deoccluder = new DeoccluderExtension({ minimumOcclusionTime: 0.1, damping: 0.3, dampingWhenOccluded: 0.1 });
+    return rig(w, (c) => c.addExtension(deoccluder)).controller;
+  }),
+  controllerScenario(
+    'extension.decollider',
+    (c) =>
+      c.addExtension(
+        new DecolliderExtension({
+          obstacles: pillars(),
+          terrain: ground(),
+          decollision: { damping: 0.3 },
+          terrainResolution: { damping: 0.3 },
+        }),
+      ),
+    [0, 1, 8],
+  ),
+  controllerScenario('extension.shotQualityEvaluator', (c) => {
+    c.addExtension(
+      new ShotQualityEvaluatorExtension({ obstacles: pillars(), optimalDistance: 8, nearLimit: 4, farLimit: 20 }),
+    );
+  }),
 
   // noise
   controllerScenario('noise.perlin', (c) => {
@@ -539,6 +596,26 @@ export const scenarios: Scenario[] = [
         };
       }),
   },
+  cameraScenario('groups.clearShot', (w, klipp) => {
+    klipp.obstacles = pillars();
+    const group = new ClearShot('coverage', {
+      activateAfter: 0.2,
+      minDuration: 0.5,
+      defaultBlend: { curve: BlendCurves.easeInOut, time: 0.5 },
+    });
+    const offsets: Vec3[] = [
+      [0, 3, 8],
+      [-6, 4, 3],
+      [7, 2, -2],
+    ];
+    offsets.forEach((offset, i) => {
+      const camera = child(w, `shot${i}`, offset);
+      camera.standbyUpdate = 'always';
+      camera.addExtension(new ShotQualityEvaluatorExtension({ optimalDistance: 9, nearLimit: 4, farLimit: 20 }));
+      group.children.add(camera);
+    });
+    return group;
+  }),
   {
     name: 'aim.splineDollyLookAtTargets',
     run: () =>
