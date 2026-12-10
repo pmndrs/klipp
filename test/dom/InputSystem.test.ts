@@ -470,19 +470,26 @@ describe('InputSystem', () => {
     expect(out.touchOneDy).toBeCloseTo(5, 5);
   });
 
-  it('ignores pen pointers entirely, for now', () => {
+  it('takes a pen as a mouse: its tip drags with the left button, and hovering does not drag', () => {
     const el = setup();
-    el.dispatchEvent(
-      new PointerEvent('pointerdown', { pointerId: 3, clientX: 0, clientY: 0, bubbles: true, pointerType: 'pen' }),
-    );
-    el.dispatchEvent(
-      new PointerEvent('pointermove', { pointerId: 3, clientX: 50, clientY: 50, bubbles: true, pointerType: 'pen' }),
-    );
+    const pen = (type: string, x: number, buttons: number) =>
+      el.dispatchEvent(
+        new PointerEvent(type, { pointerId: 3, clientX: x, clientY: 0, buttons, bubbles: true, pointerType: 'pen' }),
+      );
+    pen('pointerdown', 0, 1);
+    pen('pointermove', 50, 1);
 
     const out = emptyInput();
     system.consume(out);
-    expect(out.leftDx).toBe(0);
+    expect(out.leftDx).toBe(50);
+    expect(out.leftHeld).toBe(true);
     expect(out.touchOneDx).toBe(0);
+
+    pen('pointerup', 50, 0);
+    pen('pointermove', 80, 0);
+    system.consume(out);
+    expect(out.leftDx).toBe(0);
+    expect(out.leftHeld).toBe(false);
   });
 
   describe('suppressContextMenu', () => {
