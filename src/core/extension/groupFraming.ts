@@ -116,6 +116,8 @@ const scratchAxisY: Vec3 = [0, 0, 0];
 const scratchAxisZ: Vec3 = [0, 0, 0];
 const scratchBackward: Vec3 = [0, 0, 0];
 const CORNER_SIGNS = [-1, 1] as const;
+/** Keeps the fit finite and steady for a center on or past the edge, where no distance fits the group whole. */
+const MIN_VIEW_SHARE = 0.01;
 
 /** A member's enclosing radius: a box's half-diagonal, otherwise its sphere radius. */
 const fallbackRadius = (member: GroupMember): number =>
@@ -174,7 +176,7 @@ export const horizontalHalfFov = (verticalHalfFov: number, aspect: number): numb
   Math.atan(Math.tan(verticalHalfFov) * aspect);
 
 /** Share of a half-view left to the group when `viewOffset` moves its center by `offset`, up to the nearer edge. */
-const viewShare = (offset: number): number => (Math.abs(offset) < 1 ? 1 - Math.abs(offset) : 1);
+const viewShare = (offset: number): number => Math.max(1 - Math.abs(offset), MIN_VIEW_SHARE);
 
 function dampFit(damper: DamperState, current: number, target: number, params: GroupFramingParams, dt: number): number {
   if (damping.isInstant(params.damping)) return target;

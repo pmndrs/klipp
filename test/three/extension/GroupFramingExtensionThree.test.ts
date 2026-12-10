@@ -430,6 +430,23 @@ describe('GroupFramingExtensionThree', () => {
       expect(bottom).toBeGreaterThanOrEqual(-1 - 1e-6);
     });
 
+    it('backs off steadily as the center reaches the edge (real bug: at 1 it jumped back in)', () => {
+      const fit = (x: number) => {
+        const out = camera();
+        new GroupFramingExtensionThree(new TargetGroup(unit()), {
+          padding: 0,
+          aspect: 1,
+          fitMode: 'rigid',
+          screenPosition: [x, 0],
+        }).update(out, 0.1, false);
+        return out.position[2];
+      };
+
+      expect(fit(0.99)).toBeGreaterThan(fit(0.9));
+      expect(fit(1)).toBeCloseTo(fit(0.99), 6);
+      expect(fit(1.5)).toBeCloseTo(fit(0.99), 6);
+    });
+
     it('widens an orthographic view so the group reaches only the nearer edge', () => {
       const out = camera([0, 0, 10]);
       new GroupFramingExtensionThree(new TargetGroup(unit()), {
@@ -462,20 +479,21 @@ describe('GroupFramingExtensionThree', () => {
         padding: 0,
         aspect: 1,
         damping: 1,
-        screenPosition: [1, 0],
+        screenPosition: [0.5, 0],
       });
       const out = camera();
       damped.update(out, 0.1, false);
-      expect(out.position[2]).toBeCloseTo(sphereFit(1), 10);
-      expect(out.viewOffset[0]).toBe(1);
+      const halfViewFit = 1 / Math.sin(Math.atan(0.5));
+      expect(out.position[2]).toBeCloseTo(halfViewFit, 10);
+      expect(out.viewOffset[0]).toBe(0.5);
 
       group.members[0].radius = 5;
       damped.screenPosition = [0, 0];
       damped.update(out, 0.1, false);
-      expect(out.position[2]).toBeGreaterThan(sphereFit(1));
+      expect(out.position[2]).toBeGreaterThan(halfViewFit);
       expect(out.position[2]).toBeLessThan(sphereFit(5));
       expect(out.viewOffset[0]).toBeGreaterThan(0);
-      expect(out.viewOffset[0]).toBeLessThan(1);
+      expect(out.viewOffset[0]).toBeLessThan(0.5);
     });
 
     it('keeps its own progress when the Body resets out.position every frame', () => {
