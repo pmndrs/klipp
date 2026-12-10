@@ -24,7 +24,7 @@ The folders follow `src`:
 - `three/`: target reads through the registry and target extents (`@targets`), `cast` and `blocks` in six scenes with
   `MeshObstaclesThree`, reading the scene for each cast and not (`@obstacles`), camera frames with `Decollider`,
   `Deoccluder` and `ShotQualityEvaluator` (`@obstacle-frames`), and the tree builds (`@obstacle-trees`)
-- `input-sources/`: one input source at a time, an event and the frame after it (`@input`)
+- `input-sources/`: one input source at a time, four events and the frame after them (`@input`)
 - `dom/`: a whole `InputControllerDom` frame, from events to axes (`@input`)
 - `scenes/`: whole frames of `KlippThree` with 1 to 50 cameras and a blend, also of `KlippControls`, and the 50
   moving targets alone to take away from them (`@scene`)
