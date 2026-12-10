@@ -388,7 +388,7 @@ export function update(
 
   orbitOffset(scratchOffset, state, params, state.horizontal.value, state.vertical.value);
 
-  const hadPrevious = state.tracker.hasPrevious;
+  const turned = state.tracker.hasPrevious && !vec3.exactEquals(state.tracker.previousOffset, scratchOffset);
   vec3.copy(scratchPreviousOffset, state.tracker.previousOffset);
   tracker.trackTarget(
     out.target,
@@ -403,7 +403,7 @@ export function update(
   vec3.add(out.position, out.target, vec3.transformQuat(scratchOffset, scratchOffset, state.orientation));
   out.hasTarget = true;
   vec3.transformQuat(out.referenceUp, basis.up, state.orientation);
-  if (hadPrevious) {
+  if (turned) {
     vec3.transformQuat(scratchPreviousOffset, scratchPreviousOffset, state.orientation);
     safeFromToRotation(out.rotationDampingBypass, scratchPreviousOffset, scratchOffset, out.referenceUp);
   }
