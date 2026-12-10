@@ -57,12 +57,28 @@ export function orbitCamera(state: CameraState, time: number): void {
   vec3.set(state.position, Math.sin(time * 0.5) * 15, 4 + Math.sin(time), Math.cos(time * 0.5) * 15);
 }
 
-export const COLUMNS = ['px', 'py', 'pz', 'qx', 'qy', 'qz', 'qw', 'fov', 'near', 'far'] as const;
+export const COLUMNS = [
+  'px',
+  'py',
+  'pz',
+  'qx',
+  'qy',
+  'qz',
+  'qw',
+  'fov',
+  'near',
+  'far',
+  'orthographicSize',
+  'viewOffsetX',
+  'viewOffsetY',
+  'shotQuality',
+] as const;
 
 /** The observable output of a frame. Keep in sync with COLUMNS. */
 export function sample(state: CameraState): number[] {
-  const { position: p, quaternion: q } = state;
-  return [p[0], p[1], p[2], q[0], q[1], q[2], q[3], state.fov, state.near, state.far];
+  const { position: p, quaternion: q, viewOffset: v } = state;
+  const { fov, near, far, orthographicSize, shotQuality } = state;
+  return [p[0], p[1], p[2], q[0], q[1], q[2], q[3], fov, near, far, orthographicSize, v[0], v[1], shotQuality];
 }
 
 /** Runs FRAMES frames and collects a sample every SAMPLE_EVERY frames plus the last one. */
