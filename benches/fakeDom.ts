@@ -34,7 +34,7 @@ export function makeFakeDom(): { element: FakeTarget & HTMLElement; document: Fa
   const document = Object.assign(new FakeTarget(), { pointerLockElement: null, hidden: false });
   const window = new FakeTarget();
   const element = Object.assign(new FakeTarget(), {
-    style: { touchAction: '', userSelect: '' },
+    style: fakeStyle(),
     setPointerCapture: () => {},
     getBoundingClientRect: () => ({ left: 0, top: 0, width: 100, height: 100 }),
   });
@@ -45,5 +45,13 @@ export function makeFakeDom(): { element: FakeTarget & HTMLElement; document: Fa
   return {
     element: element as unknown as FakeTarget & HTMLElement,
     document: document as unknown as FakeTarget & Document,
+  };
+}
+
+function fakeStyle() {
+  const values = new Map<string, string>();
+  return {
+    getPropertyValue: (name: string): string => values.get(name) ?? '',
+    setProperty: (name: string, value: string): void => void values.set(name, value),
   };
 }
