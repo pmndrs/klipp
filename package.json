@@ -60,7 +60,7 @@
     "prebuild": "pnpm run clean",
     "build": "vite build && tsc -p tsconfig.build.json && node scripts/add-js-extensions-dts.mjs && node scripts/build-docs.mjs",
     "lint": "oxlint",
-    "typecheck": "tsc -p tsconfig.lib.json && tsc -p tsconfig.node.json && tsc -p test && tsc -p benches",
+    "typecheck": "tsc -p tsconfig.lib.json && tsc -p tsconfig.core.json && tsc -p tsconfig.node.json && tsc -p test && tsc -p benches",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "vitest run",

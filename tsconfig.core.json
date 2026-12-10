@@ -1,0 +1,8 @@
+{
+  "extends": "./tsconfig.lib.json",
+  "compilerOptions": {
+    // Core runs wherever JavaScript does, a worker included: no window, document or DOM elements.
+    "lib": ["ES2023", "WebWorker"]
+  },
+  "include": ["src/core"]
+}
