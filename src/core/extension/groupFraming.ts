@@ -2,12 +2,12 @@ import { clamp, vec2, vec3, type Vec3 } from 'math';
 import { box3, type Box3 } from 'math/shapes';
 
 import * as basis from '../basis';
+import * as cameraSpace from '../cameraSpace';
 import * as targetExtent from '../targetExtent';
 import type { CameraState } from '../cameraState';
 import { withDefaults } from '../params';
 import type { TargetExtent } from '../targetExtent';
 
-import * as cameraSpace from '../aim/cameraSpace';
 import * as damping from '../damping/damping';
 import type { DamperState, DampingConstant } from '../damping/damping';
 
@@ -174,7 +174,7 @@ export const horizontalHalfFov = (verticalHalfFov: number, aspect: number): numb
   Math.atan(Math.tan(verticalHalfFov) * aspect);
 
 function dampFit(damper: DamperState, current: number, target: number, params: GroupFramingParams, dt: number): number {
-  if (typeof params.damping === 'number' && params.damping <= 0) return target;
+  if (damping.isInstant(params.damping)) return target;
   damper.value = current;
   return damping.damp(damper, target, params.damping, dt, params.maxSpeed).value;
 }
@@ -290,7 +290,7 @@ export function update(
     }
   }
 
-  const instant = typeof params.damping === 'number' && params.damping <= 0;
+  const instant = damping.isInstant(params.damping);
   const bodyDistance = vec3.distance(out.position, scratchGroupPosition);
   let fitted: boolean;
   if (params.orthographic) {

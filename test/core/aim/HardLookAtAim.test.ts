@@ -1,10 +1,13 @@
 import { quat, vec3 } from 'math';
 import { describe, expect, it } from 'vitest';
 
+import * as hardLookAt from '../../../src/core/aim/hardLookAt';
 import * as cameraState from '../../../src/core/cameraState';
 import * as targetPose from '../../../src/core/targetPose';
 import { HardLookAtAim } from '../../../src/core/aim/HardLookAtAim';
 import { FollowBody } from '../../../src/core/body/FollowBody';
+
+import { expectSameAs } from '../expectSameAs';
 
 import { maxTurnWhileStrafing } from './strafing';
 
@@ -38,5 +41,12 @@ describe('HardLookAtAim', () => {
     new HardLookAtAim(targetPose.create(), { lookAt: 'body' }).update(out);
     expect(out.quaternion).toEqual(before);
     expect(out.hasLookAtTarget).toBe(false);
+  });
+
+  it('matches hardLookAt.update step for step on a TargetPose the caller updates', () => {
+    expectSameAs(
+      (pose) => new HardLookAtAim(pose),
+      (pose) => (out) => hardLookAt.update(out, pose.position),
+    );
   });
 });

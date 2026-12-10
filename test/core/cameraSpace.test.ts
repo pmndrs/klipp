@@ -1,7 +1,7 @@
 import { quat, vec3, type Vec3 } from 'math';
 import { describe, expect, it } from 'vitest';
 
-import * as cameraSpace from '../../../src/core/aim/cameraSpace';
+import * as cameraSpace from '../../src/core/cameraSpace';
 
 const yaw = (degrees: number) => quat.setAxisAngle(quat.create(), [0, 1, 0], (degrees * Math.PI) / 180);
 

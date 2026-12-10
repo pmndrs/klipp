@@ -188,7 +188,6 @@ describe('InputController (React wrapper)', () => {
 
     expect(controller!.config.mouseButtons?.right).toBeNull();
     expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('nonexistent'));
-    warnSpy.mockRestore();
   });
 
   it("resolves a source's zoomAxis by name, and keeps the source without it when the name is missing", async () => {
@@ -218,7 +217,6 @@ describe('InputController (React wrapper)', () => {
     await renderer.advanceFrames(1, 0.05);
     expect(controller!.config.mouseButtons?.right).toMatchObject({ axes: { x: pan }, zoomAxis: undefined });
     expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('nonexistent'));
-    warnSpy.mockRestore();
   });
 
   it('disconnects when unmounted', async () => {

@@ -4,6 +4,7 @@ import {
   EulerOrder,
   quat,
   radiansToDegrees,
+  remapClamp,
   vec3,
   type Euler,
   type Quat,
@@ -149,13 +150,6 @@ const scratchWorld: Vec3 = [0, 0, 0];
 const scratchAxes: [number, number] = [0, 0];
 const scratchPreviousOffset: Vec3 = [0, 0, 0];
 
-/** Where `value` is within `axis`' range, from `0` to `1`. */
-function normalize(axis: InputAxis, value: number): number {
-  const range = axis.range;
-  if (!range || range[1] <= range[0]) return 0.5;
-  return clamp((value - range[0]) / (range[1] - range[0]), 0, 1);
-}
-
 /** The camera's offset from the tracked point at these axis values, in the binding frame. */
 function orbitOffset(
   out: Vec3,
@@ -166,7 +160,8 @@ function orbitOffset(
 ) {
   const scale = Math.exp(state.radial.value);
   if (params.orbitStyle === 'threeRing') {
-    const t = normalize(state.vertical, vertical);
+    const range = state.vertical.range;
+    const t = range && range[1] > range[0] ? remapClamp(vertical, range[0], range[1], 0, 1) : 0.5;
     threeRing.point(out, state.threeRing, params.orbits, params.splineCurvature, t);
     vec3.scale(out, out, scale);
     quat.setAxisAngle(scratchRotation, basis.up, -degreesToRadians(horizontal));
@@ -393,7 +388,7 @@ export function update(
 
   orbitOffset(scratchOffset, state, params, state.horizontal.value, state.vertical.value);
 
-  const hadPrevious = state.tracker.hasPrevious;
+  const turned = state.tracker.hasPrevious && !vec3.exactEquals(state.tracker.previousOffset, scratchOffset);
   vec3.copy(scratchPreviousOffset, state.tracker.previousOffset);
   tracker.trackTarget(
     out.target,
@@ -408,7 +403,7 @@ export function update(
   vec3.add(out.position, out.target, vec3.transformQuat(scratchOffset, scratchOffset, state.orientation));
   out.hasTarget = true;
   vec3.transformQuat(out.referenceUp, basis.up, state.orientation);
-  if (hadPrevious) {
+  if (turned) {
     vec3.transformQuat(scratchPreviousOffset, scratchPreviousOffset, state.orientation);
     safeFromToRotation(out.rotationDampingBypass, scratchPreviousOffset, scratchOffset, out.referenceUp);
   }

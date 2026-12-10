@@ -2,6 +2,7 @@ import { clamp, quat, radiansToDegrees, vec3, type Quat, type Vec3 } from 'math'
 import { box3, type Box3, type Sphere } from 'math/shapes';
 
 import * as basis from '../basis';
+import * as cameraSpace from '../cameraSpace';
 import * as cameraState from '../cameraState';
 import * as targetPose from '../targetPose';
 import type { CameraMixer } from '../CameraMixer';
@@ -13,7 +14,6 @@ import type { TargetPose } from '../targetPose';
 import { VirtualCamera, type AimPiece, type BodyPiece, type ExtensionPiece } from '../VirtualCamera';
 import type { VirtualCameraOptions } from '../VirtualCameraBase';
 
-import * as cameraSpace from '../aim/cameraSpace';
 import * as hardLookAt from '../aim/hardLookAt';
 import * as orbitFollow from '../body/orbitFollow';
 import * as tracker from '../body/tracker';

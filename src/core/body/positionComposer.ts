@@ -1,12 +1,12 @@
 import { clamp, vec3, type Vec3 } from 'math';
 
 import * as basis from '../basis';
+import * as cameraSpace from '../cameraSpace';
 import * as targetExtent from '../targetExtent';
 import type { CameraState } from '../cameraState';
 import { withDefaults } from '../params';
 import type { TargetPose } from '../targetPose';
 
-import * as cameraSpace from '../aim/cameraSpace';
 import * as damping from '../damping/damping';
 import * as predictor from '../damping/predictor';
 import type { DamperState, DampingConstant, Vector3DamperState } from '../damping/damping';
@@ -173,7 +173,7 @@ export function update(
   // Recompute the desired depth so target motion remains visible inside the dead zone.
   if (!insideDepthDeadZone) {
     if (activating && !skipReset) damping.reset(state.depthDamper);
-    const instant = typeof params.damping === 'number' && params.damping <= 0;
+    const instant = damping.isInstant(params.damping);
     state.depthDamper.value = currentDepth;
     const dampedDepth = instant
       ? desiredDepth

@@ -1,6 +1,7 @@
 import { clamp, degreesToRadians, quat, vec3, vec4, type Quat, type Vec3 } from 'math';
 
 import * as basis from '../basis';
+import * as cameraSpace from '../cameraSpace';
 import * as targetExtent from '../targetExtent';
 import type { CameraState } from '../cameraState';
 import { withDefaults } from '../params';
@@ -11,7 +12,6 @@ import * as predictor from '../damping/predictor';
 import type { DamperState, DampingConstant } from '../damping/damping';
 import type { PredictorState } from '../damping/predictor';
 
-import * as cameraSpace from './cameraSpace';
 import { lookRotation } from './lookRotation';
 
 export type RotationComposerParams = {

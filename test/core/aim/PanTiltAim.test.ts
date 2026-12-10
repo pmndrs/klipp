@@ -1,11 +1,14 @@
 import { quat, vec3, type Vec3 } from 'math';
 import { describe, expect, it, vi } from 'vitest';
 
+import * as panTilt from '../../../src/core/aim/panTilt';
 import * as cameraState from '../../../src/core/cameraState';
 import * as targetPose from '../../../src/core/targetPose';
 import { PanTiltAim } from '../../../src/core/aim/PanTiltAim';
 import { Klipp } from '../../../src/core/Klipp';
 import { VirtualCamera } from '../../../src/core/VirtualCamera';
+
+import { expectSameAs } from '../expectSameAs';
 
 describe('PanTiltAim', () => {
   it('asks for a frame from setFromRotation', () => {
@@ -78,5 +81,20 @@ describe('PanTiltAim', () => {
     const level = aim.forward(vec3.create(), true);
     expect(vec3.dot(level, up)).toBeCloseTo(0, 9);
     expect(vec3.length(level)).toBeCloseTo(1, 9);
+  });
+
+  it('matches panTilt.update step for step on a TargetPose the caller updates', () => {
+    expectSameAs(
+      (pose) => {
+        const aim = new PanTiltAim(pose);
+        aim.pan.applyDelta(30);
+        return aim;
+      },
+      (pose) => {
+        const state = panTilt.createState();
+        state.pan.applyDelta(30);
+        return (out, dt) => panTilt.update(out, state, pose.rotation, dt);
+      },
+    );
   });
 });

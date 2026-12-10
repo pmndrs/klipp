@@ -124,7 +124,7 @@ describe('mixing', () => {
         ['c', orbiting(200)],
       ]);
       mixing.mix(out, state, mixing.createParams({ weights: { a: 1, b: 1 } }), cameras);
-      expect(state.angles[1].delta).not.toBeNaN();
+      expect(state.angles[1].delta).toBeCloseTo((100 * Math.PI) / 180, 9);
       state.angles[1].delta = 3;
       mixing.mix(out, state, mixing.createParams({ weights: { c: 1, b: 1 } }), cameras);
       expect(state.order).toEqual(['c', 'b']);

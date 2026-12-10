@@ -1,7 +1,7 @@
 import { quat, vec3, type Vec3 } from 'math';
 import { describe, expect, it } from 'vitest';
 
-import * as cameraSpace from '../../../src/core/aim/cameraSpace';
+import * as cameraSpace from '../../../src/core/cameraSpace';
 import * as cameraState from '../../../src/core/cameraState';
 import * as deoccluder from '../../../src/core/extension/deoccluder';
 import type { CameraState } from '../../../src/core/cameraState';

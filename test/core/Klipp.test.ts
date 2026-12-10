@@ -667,6 +667,16 @@ describe('Klipp - update(dt): the frame loop', () => {
     expect(klipp.isBlending).toBe(false);
   });
 
+  it('ends a blend on a huge dt', () => {
+    const { klipp, right } = twoShots();
+    klipp.update(0.1);
+    right.priority = 20;
+    klipp.update(0.5);
+    expect(klipp.update(1e6)).toBe(true);
+    expect(klipp.shot.position[0]).toBe(10);
+    expect(klipp.isBlending).toBe(false);
+  });
+
   it('runs every camera, writes the winning shot when it changes, and blends to a new winner', () => {
     const { klipp, right } = twoShots();
     klipp.update(0.1);
@@ -844,7 +854,6 @@ describe('Klipp - update(dt): the frame loop', () => {
     b.name = 'a';
     expect(warn).toHaveBeenCalledTimes(2);
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('"a"'));
-    warn.mockRestore();
   });
 
   it('a removed camera leaves the arbitration', () => {

@@ -93,7 +93,7 @@ export function update(
   // Start a new activation from the current amplitude instead of stale damping state.
   if (justActivated) damping.reset(state.amplitudeGainDamper);
 
-  if (typeof params.amplitudeDamping === 'number' && params.amplitudeDamping <= 0) {
+  if (damping.isInstant(params.amplitudeDamping)) {
     state.effectiveAmplitudeGain = params.amplitudeGain;
   } else {
     state.amplitudeGainDamper.value = state.effectiveAmplitudeGain;

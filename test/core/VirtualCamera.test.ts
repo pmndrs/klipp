@@ -169,7 +169,6 @@ describe('VirtualCamera', () => {
       removeAim();
       expect(camera.body).toBeNull();
       expect(camera.aim).toBeNull();
-      warn.mockRestore();
     });
 
     it('does NOT warn for a single Body/Aim, or for stacked Extension/Noise', () => {
@@ -185,7 +184,6 @@ describe('VirtualCamera', () => {
       controller.addNoise({ update: () => {} });
 
       expect(warn).not.toHaveBeenCalled();
-      warn.mockRestore();
     });
 
     it('the warning message includes the current name, even if it changed after construction', () => {
@@ -197,7 +195,6 @@ describe('VirtualCamera', () => {
       controller.setBody({ update: () => {} });
 
       expect(warn).toHaveBeenCalledWith(expect.stringContaining('"renamed"'));
-      warn.mockRestore();
     });
   });
 
@@ -316,7 +313,6 @@ describe('VirtualCamera - pieces and registration', () => {
 
     const removeFirst = camera.setBody(lock(3));
     expect(warn).toHaveBeenCalledOnce();
-    warn.mockRestore();
 
     removeFirst();
     expect(camera.body).toBeNull();
@@ -334,10 +330,9 @@ describe('VirtualCamera - pieces and registration', () => {
 
   it('removing a Body that was already replaced leaves the new one in place', () => {
     const { klipp, camera } = setup();
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
     const removeOld = camera.setBody(lock(1));
     camera.setBody(lock(2));
-    warn.mockRestore();
 
     removeOld();
     klipp.update(0.1);
@@ -709,7 +704,6 @@ describe('VirtualCamera - inputAxes', () => {
 
     expect(camera.inputAxes.pan).toBe(first);
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('"pan"'));
-    warn.mockRestore();
   });
 });
 

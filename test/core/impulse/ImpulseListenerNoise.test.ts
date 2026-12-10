@@ -1,5 +1,5 @@
 import { quat, vec3 } from 'math';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, onTestFinished } from 'vitest';
 
 import * as cameraState from '../../../src/core/cameraState';
 import { ImpulseField, impulseField } from '../../../src/core/impulse/ImpulseField';
@@ -47,6 +47,7 @@ describe('ImpulseListenerNoise', () => {
   });
 
   it('uses the shared field and the shared clock by default', () => {
+    onTestFinished(() => void (impulseField.state.events.length = 0));
     impulseField.generate({ position: [0, 0, 0], direction: [7, 0, 0], shape: always, duration: 60 });
     const out = cameraState.create();
 

@@ -1,7 +1,7 @@
 import { degreesToRadians, quat, vec3, type Quat, type Vec3 } from 'math';
 
-import * as basis from '../basis';
-import type { CameraState } from '../cameraState';
+import * as basis from './basis';
+import type { CameraState } from './cameraState';
 
 const scratchInverse: Quat = [0, 0, 0, 1];
 const scratchDirection: Vec3 = [0, 0, 0];

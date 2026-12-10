@@ -2,9 +2,12 @@ import { quat, vec3 } from 'math';
 import { describe, expect, it } from 'vitest';
 
 import * as hardLookAt from '../../../src/core/aim/hardLookAt';
+import * as rotationComposer from '../../../src/core/aim/rotationComposer';
 import * as cameraState from '../../../src/core/cameraState';
 import * as targetPose from '../../../src/core/targetPose';
 import { RotationComposerAim } from '../../../src/core/aim/RotationComposerAim';
+
+import { expectSameAs } from '../expectSameAs';
 
 import { maxTurnWhileStrafing } from './strafing';
 
@@ -38,5 +41,17 @@ describe('RotationComposerAim', () => {
     const before = quat.clone(out.quaternion);
     new RotationComposerAim(targetPose.create(), { lookAt: 'body' }).update(out, 1 / 60, true);
     expect(out.quaternion).toEqual(before);
+  });
+
+  it('matches rotationComposer.update step for step on a TargetPose the caller updates', () => {
+    const composed = { damping: 0.3, deadZone: [0.1, 0.1] as [number, number] };
+    expectSameAs(
+      (pose) => new RotationComposerAim(pose, composed),
+      (pose) => {
+        const state = rotationComposer.createState();
+        const params = rotationComposer.createParams(composed);
+        return (out, dt, justActivated) => rotationComposer.update(out, state, params, pose, dt, justActivated);
+      },
+    );
   });
 });

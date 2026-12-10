@@ -90,6 +90,22 @@ describe('Damper', () => {
     expect(Number.isFinite(damper.update(5, 10, 0.5, 0.016))).toBe(true);
   });
 
+  it('lands on the target after a huge dt', () => {
+    const damper = warm();
+    expect(damper.update(0, 10, 0.5, 1e6)).toBeCloseTo(10, 9);
+    expect(damper.update(10, 10, 0.5, 0.016)).toBeCloseTo(10, 9);
+  });
+
+  it('follows a target moved far away without overshooting it', () => {
+    const damper = warm();
+    let current = 0;
+    for (let i = 0; i < 600; i++) {
+      current = damper.update(current, 1e9, 0.5, 0.016);
+      expect(current).toBeLessThanOrEqual(1e9);
+    }
+    expect(current).toBeGreaterThan(0.999e9);
+  });
+
   describe('into/from damping', () => {
     it('uses "into" while the gap widens and "from" while it narrows', () => {
       const chase = (damping: DampingConstant) => {

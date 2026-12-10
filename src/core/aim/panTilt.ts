@@ -37,7 +37,7 @@ const scratchForward: Vec3 = [0, 0, 0];
 const scratchTargetForward: Vec3 = [0, 0, 0];
 const scratchA: Vec3 = [0, 0, 0];
 const scratchB: Vec3 = [0, 0, 0];
-const scratchRight: Vec3 = [0, 0, 0];
+const scratchLeft: Vec3 = [0, 0, 0];
 
 /** The frame pan and tilt are measured in: the target's rotation, or `referenceUp` alone. */
 function referenceFrame(out: Quat, targetRotation: Quat | null, referenceUp: Vec3): Quat {
@@ -123,11 +123,11 @@ function easeToward(
 
   quat.setAxisAngle(scratchAxisRotation, referenceUp, degreesToRadians(panRawDeg));
   vec3.transformQuat(scratchForward, scratchForward, scratchAxisRotation);
-  vec3.cross(scratchRight, referenceUp, scratchForward);
+  vec3.cross(scratchLeft, referenceUp, scratchForward);
   let tiltDeg = 0;
-  if (vec3.squaredLength(scratchRight) > epsilon) {
-    vec3.normalize(scratchRight, scratchRight);
-    tiltDeg = radiansToDegrees(vec3.signedAngle(scratchForward, direction, scratchRight));
+  if (vec3.squaredLength(scratchLeft) > epsilon) {
+    vec3.normalize(scratchLeft, scratchLeft);
+    tiltDeg = radiansToDegrees(vec3.signedAngle(scratchForward, direction, scratchLeft));
   }
 
   // pan.value grows in the opposite direction from a standard signed angle around referenceUp.
