@@ -710,7 +710,6 @@ describe('InputSystem', () => {
       const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
       document.dispatchEvent(new Event('pointerlockerror'));
       expect(warn).not.toHaveBeenCalled();
-      warn.mockRestore();
     });
   });
 

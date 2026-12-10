@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { ImpulseField } from '../../../src/core/impulse/ImpulseField';
 import type { ImpulseListenerNoise } from '../../../src/core/impulse/ImpulseListenerNoise';
+import { BasicMultiChannelPerlinNoise } from '../../../src/core/noise/BasicMultiChannelPerlinNoise';
 
 import { ImpulseListener, type ImpulseListenerProps } from '../../../src/react/impulse/ImpulseListener';
 import { Klipp } from '../../../src/react/Klipp';
@@ -62,7 +63,8 @@ describe('ImpulseListener', () => {
 
     await mounted.update(scene(true));
     await mounted.renderer.advanceFrames(5, 0.1);
-    expect(ref.current!.shake).toBeDefined();
+    expect(ref.current!.shake).toBeInstanceOf(BasicMultiChannelPerlinNoise);
+    expect(ref.current!.shake!.positionAmplitude).toEqual([5, 0, 0]);
     expect(mounted.state.position[0]).not.toBe(0);
 
     await mounted.update(scene(false));

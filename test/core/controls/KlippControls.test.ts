@@ -188,7 +188,6 @@ describe('KlippControls', () => {
     expect(controls.aim).toBe(aim);
     klipp.update(1 / 60);
     expectVec3(controls.state.position, [0, 0, 10]);
-    warn.mockRestore();
   });
 
   it('runs added Extensions after its own pieces', () => {

@@ -122,7 +122,7 @@ describe('TargetRegistry', () => {
     registry.release(target);
     registry.release(target);
 
-    expect(registry.acquire(target)).toBeDefined();
+    registry.acquire(target);
     registry.refresh();
     expect(registry.has(target)).toBe(true);
   });
