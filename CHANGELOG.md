@@ -66,6 +66,7 @@ This release keeps the camera clear of the scene: `Deoccluder`, `Decollider`, `S
 - `BlendDriver.tick` takes the scene `up`, so its blend hints arc around it as the blends of `Klipp` do. ([#210](https://github.com/pmndrs/klipp/pull/210))
 - No camera is on screen while its `Klipp` is `'disabled'`, so `connectControls` and `<InputController>` take no input then, and the camera no longer jumps by what was scrolled meanwhile once it is enabled. ([#211](https://github.com/pmndrs/klipp/pull/211))
 - A pen, like Apple Pencil or a Wacom stylus, drives the camera as a mouse instead of being ignored. ([#211](https://github.com/pmndrs/klipp/pull/211))
+- `PositionComposer` keeps the camera at `cameraDistance` while the target sits in its dead zone, instead of undoing the dolly. ([#211](https://github.com/pmndrs/klipp/pull/211))
 
 ## [0.19.0](https://github.com/pmndrs/klipp/releases/tag/v0.19.0) - 2026-11-25 - Full Control
 

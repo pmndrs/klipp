@@ -226,8 +226,12 @@ export function update(
     vec3.copy(state.lastActiveDesiredPosition, scratchDesired);
     state.hasActiveDesiredPosition = true;
   } else if (state.hasActiveDesiredPosition) {
-    // Keep damping toward the last active target instead of the current camera position.
-    vec3.copy(scratchDesired, state.lastActiveDesiredPosition);
+    // Keep damping sideways toward the last active target, at the depth the dolly step left.
+    vec3.subtract(scratchDesired, state.lastActiveDesiredPosition, position);
+    const right = vec3.dot(scratchDesired, scratchRight);
+    const up = vec3.dot(scratchDesired, scratchUp);
+    vec3.scaleAndAdd(scratchDesired, position, scratchRight, right);
+    vec3.scaleAndAdd(scratchDesired, scratchDesired, scratchUp, up);
   } else {
     vec3.copy(scratchDesired, position); // No previous target means no correction.
   }

@@ -274,6 +274,27 @@ describe('PositionComposerBodyThree', () => {
       expect(settle(true)).toBeCloseTo(settle(false), 4);
     });
 
+    it('still dollies to cameraDistance while the target sits in it (real bug: it undid the dolly)', () => {
+      for (const damping of [0, 0.3]) {
+        const target = new Vector3(0, 0, -20);
+        const body = new PositionComposerBodyThree(target, {
+          cameraDistance: 10,
+          aspect: 1,
+          deadZone: [0.3, 0.3],
+          damping,
+        });
+        const out = cameraState.create();
+        body.update(out, 0.016, true);
+        target.x = 5;
+        for (let i = 0; i < 600; i++) body.update(out, 0.016, false);
+
+        target.z -= 10;
+        for (let i = 0; i < 600; i++) body.update(out, 0.016, false);
+        expect(depthOf(out, target)).toBeCloseTo(10, 3);
+        expect(projectToScreen(out, 1, target).x).toBeCloseTo(0.3, 3);
+      }
+    });
+
     it('never moves back toward the old direction when the target reverses after settling (real bug: stale damper velocity survived the freeze)', () => {
       const target = new Vector3(0, 0, -20);
       const body = new PositionComposerBodyThree(target, {
