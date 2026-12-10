@@ -1,45 +1,44 @@
 import { bench, group } from '@pmndrs/labs';
-import { PerspectiveCamera, Vector3, type Object3D } from 'three';
 
+import { HardLookAtAim } from '../../src/core/aim/HardLookAtAim';
 import { BlendCurves } from '../../src/core/blend/BlendCurves';
+import { FollowBody } from '../../src/core/body/FollowBody';
+import { HardLockToTargetBody } from '../../src/core/body/HardLockToTargetBody';
 import { ShotQualityEvaluatorExtension } from '../../src/core/extension/ShotQualityEvaluatorExtension';
 import type { CameraManager } from '../../src/core/groups/CameraManager';
 import { ClearShot } from '../../src/core/groups/ClearShot';
 import { MixingCamera } from '../../src/core/groups/MixingCamera';
 import { SequencerCamera } from '../../src/core/groups/SequencerCamera';
+import { Klipp } from '../../src/core/Klipp';
+import type { TargetPose } from '../../src/core/targetPose';
 import { VirtualCamera } from '../../src/core/VirtualCamera';
 
-import { HardLookAtAimThree } from '../../src/three/aim/HardLookAtAimThree';
-import { FollowBodyThree } from '../../src/three/body/FollowBodyThree';
-import { HardLockToTargetBodyThree } from '../../src/three/body/HardLockToTargetBodyThree';
-import { KlippThree } from '../../src/three/KlippThree';
+import { makeMovingPose, makeStillPose } from '../targets';
 
-import { makeMovingTarget } from '../targets';
-
-function follower(name: string, target: Object3D, angle: number): VirtualCamera {
+function follower(name: string, target: TargetPose, angle: number): VirtualCamera {
   const camera = new VirtualCamera(name);
-  camera.setBody(new FollowBodyThree(target, { offset: [Math.sin(angle) * 8, 3, Math.cos(angle) * 8], damping: 0.3 }));
-  camera.setAim(new HardLookAtAimThree(target));
+  camera.setBody(new FollowBody(target, { offset: [Math.sin(angle) * 8, 3, Math.cos(angle) * 8], damping: 0.3 }));
+  camera.setAim(new HardLookAtAim(target));
   return camera;
 }
 
 /** A child standing still on a ring round the target's path, rating its shot higher the nearer the target. */
-function watcher(name: string, target: Object3D, angle: number): VirtualCamera {
+function watcher(name: string, target: TargetPose, angle: number): VirtualCamera {
   const camera = new VirtualCamera(name);
-  camera.setBody(new HardLockToTargetBodyThree(new Vector3(Math.sin(angle) * 14, 3, Math.cos(angle) * 14)));
-  camera.setAim(new HardLookAtAimThree(target));
+  camera.setBody(new HardLockToTargetBody(makeStillPose([Math.sin(angle) * 14, 3, Math.cos(angle) * 14])));
+  camera.setAim(new HardLookAtAim(target));
   camera.addExtension(new ShotQualityEvaluatorExtension({ optimalDistance: 4, nearLimit: 0, farLimit: 30 }));
   return camera;
 }
 
-/** Whole frames of a `KlippThree` whose only camera is the group `create` makes, of `count` children `child` makes. */
+/** Whole frames of a `Klipp` whose only camera is the group `create` makes, of `count` children `child` makes. */
 function frames(count: number, create: (names: string[]) => CameraManager, child = follower) {
   return function* () {
-    const { object, step } = makeMovingTarget();
+    const { pose, step } = makeMovingPose();
     const names = Array.from({ length: count }, (_, i) => `camera-${i}`);
     const cameras = create(names);
-    names.forEach((name, i) => cameras.children.add(child(name, object, (i / count) * Math.PI * 2)));
-    const klipp = new KlippThree(new PerspectiveCamera());
+    names.forEach((name, i) => cameras.children.add(child(name, pose, (i / count) * Math.PI * 2)));
+    const klipp = new Klipp();
     klipp.add(cameras);
     klipp.update(0.016);
     yield () => {

@@ -2,26 +2,25 @@ import { bench, group } from '@pmndrs/labs';
 import { vec3 } from 'math';
 
 import * as cameraState from '../../src/core/cameraState';
-import { advance, register } from '../../src/core/internal';
+import * as groupFraming from '../../src/core/extension/groupFraming';
+import { HardLookAtAim } from '../../src/core/aim/HardLookAtAim';
+import { RotationComposerAim } from '../../src/core/aim/RotationComposerAim';
+import { FollowBody } from '../../src/core/body/FollowBody';
+import { HardLockToTargetBody } from '../../src/core/body/HardLockToTargetBody';
+import { GroupFramingExtension } from '../../src/core/extension/GroupFramingExtension';
+import { advance, register, setPriority } from '../../src/core/internal';
 import { Klipp } from '../../src/core/Klipp';
 import { BasicMultiChannelPerlinNoise } from '../../src/core/noise/BasicMultiChannelPerlinNoise';
 import { VirtualCamera } from '../../src/core/VirtualCamera';
 
-import { HardLookAtAimThree } from '../../src/three/aim/HardLookAtAimThree';
-import { RotationComposerAimThree } from '../../src/three/aim/RotationComposerAimThree';
-import { FollowBodyThree } from '../../src/three/body/FollowBodyThree';
-import { HardLockToTargetBodyThree } from '../../src/three/body/HardLockToTargetBodyThree';
-import { GroupFramingExtensionThree } from '../../src/three/extension/GroupFramingExtensionThree';
-import { TargetGroup } from '../../src/three/extension/TargetGroup';
-
-import { makeMovingTarget } from '../targets';
+import { makeMovingPose } from '../targets';
 
 group('VirtualCamera.update @controller', () => {
   bench('minimal: HardLockToTarget + HardLookAt', function* () {
-    const { object, step } = makeMovingTarget();
+    const { pose, step } = makeMovingPose();
     const controller = new VirtualCamera('minimal');
-    controller.setBody(new HardLockToTargetBodyThree(object, { damping: 0.5 }));
-    controller.setAim(new HardLookAtAimThree(object));
+    controller.setBody(new HardLockToTargetBody(pose, { damping: 0.5 }));
+    controller.setAim(new HardLookAtAim(pose));
     const out = cameraState.create();
     yield () => {
       step();
@@ -31,12 +30,14 @@ group('VirtualCamera.update @controller', () => {
   });
 
   bench('full: Follow + RotationComposer + GroupFraming + Perlin (like FocusReproScene)', function* () {
-    const { object, step } = makeMovingTarget();
+    const { pose, step } = makeMovingPose();
     const controller = new VirtualCamera('full');
-    const targetGroup = new TargetGroup([{ target: object, radius: 1.5 }]);
-    controller.setBody(new FollowBodyThree(object, { offset: [0, 3, 12], damping: 0.5 }));
+    const member = groupFraming.createMember();
+    member.position = pose.position;
+    member.extent.radius = 1.5;
+    controller.setBody(new FollowBody(pose, { offset: [0, 3, 12], damping: 0.5 }));
     controller.setAim({
-      update: new RotationComposerAimThree(object, {
+      update: new RotationComposerAim(pose, {
         screenPosition: [0, 0],
         aspect: 16 / 9,
         deadZone: [0.15, 0.15],
@@ -44,7 +45,7 @@ group('VirtualCamera.update @controller', () => {
       }).update,
     });
     controller.addExtension({
-      update: new GroupFramingExtensionThree(targetGroup, {
+      update: new GroupFramingExtension([member], {
         padding: 40,
         aspect: 1920 / 1080,
         damping: 0.5,
@@ -73,28 +74,41 @@ group('VirtualCamera.update @controller', () => {
 
 /** Picking the camera and blending only: the cameras' states are fixed and no pieces run. */
 group('Klipp.tick @core', () => {
-  function makeCoreWithCameras(count: number): Klipp {
+  function makeCoreWithCameras(count: number): { core: Klipp; names: string[] } {
     const core = new Klipp();
-    for (let i = 0; i < count; i++) {
+    const names = Array.from({ length: count }, (_, i) => `cam-${i}`);
+    names.forEach((name, i) => {
       const state = cameraState.create();
       vec3.set(state.position, i, 0, 0);
-      core[register]({ name: `cam-${i}`, priority: i, state });
-    }
-    return core;
+      core[register]({ name, priority: i, state });
+    });
+    return { core, names };
   }
 
-  bench('1 registered camera', function* () {
-    const core = makeCoreWithCameras(1);
+  bench('one camera, no blend', function* () {
+    const { core } = makeCoreWithCameras(1);
     yield () => core[advance](0.016).position[0];
   });
 
-  bench('10 registered cameras', function* () {
-    const core = makeCoreWithCameras(10);
-    yield () => core[advance](0.016).position[0];
+  // A 2 s blend to a new winner every second, so it always blends, mostly out of a blend cut short.
+  bench('always blending, a new winner every second among 10 cameras', function* () {
+    const { core, names } = makeCoreWithCameras(10);
+    let frame = 0;
+    yield () => {
+      if (++frame % 60 === 0) core[setPriority](names[(frame / 60) % names.length], 10 + frame);
+      return core[advance](0.016).position[0];
+    };
   });
 
-  bench('50 registered cameras', function* () {
-    const core = makeCoreWithCameras(50);
-    yield () => core[advance](0.016).position[0];
-  });
+  // Picking the winner goes through every camera, so it grows with their number.
+  for (const count of [10, 50]) {
+    bench(`setPriority every frame among ${count} cameras`, function* () {
+      const { core, names } = makeCoreWithCameras(count);
+      let frame = 0;
+      yield () => {
+        core[setPriority](names[0], ++frame % 2 === 0 ? 0 : 100);
+        return core[advance](0.016).position[0];
+      };
+    });
+  }
 });

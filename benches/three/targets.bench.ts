@@ -5,9 +5,10 @@ import * as cameraState from '../../src/core/cameraState';
 
 import { HardLookAtAimThree } from '../../src/three/aim/HardLookAtAimThree';
 import { FollowBodyThree } from '../../src/three/body/FollowBodyThree';
+import { PositionComposerBodyThree } from '../../src/three/body/PositionComposerBodyThree';
 import { TargetRegistry } from '../../src/three/resolve/TargetRegistry';
 
-import { makeNestedTarget } from '../targets';
+import { makeMovingMeshTarget, makeMovingTarget, makeNestedTarget } from '../targets';
 
 /** Two cameras, each Follow + HardLookAt on the same target, with or without registry slots. */
 function twoCamerasOnSharedTarget(depth: number, withRegistry: boolean) {
@@ -48,16 +49,20 @@ group('Target reads, two cameras on one target @targets', () => {
   });
 });
 
-/** One running camera among `count` registered targets, like the active camera of a scene whose others stand by. */
+/**
+ * One running camera among `count` registered targets, like the active camera of a scene whose others stand by.
+ * Only its own target moves, so the time that grows with `count` is the registry's.
+ */
 function oneReaderAmong(count: number) {
   const registry = new TargetRegistry();
   const targets = Array.from({ length: count }, () => makeNestedTarget(2));
   for (const { object } of targets) registry.acquire(object);
-  const follow = new FollowBodyThree(targets[0].object, { offset: [0, 3, 8], damping: 0.5 });
-  follow.targetSlot = registry.acquire(targets[0].object);
+  const { object, step } = targets[0];
+  const follow = new FollowBodyThree(object, { offset: [0, 3, 8], damping: 0.5 });
+  follow.targetSlot = registry.acquire(object);
   const out = cameraState.create();
   return () => {
-    for (const { step } of targets) step();
+    step();
     registry.refresh();
     follow.update(out, 0.016, false);
     return out.position[0];
@@ -71,5 +76,38 @@ group('Target reads, one reader among registered targets @targets', () => {
 
   bench('50 targets', function* () {
     yield oneReaderAmong(50);
+  });
+});
+
+const composed = {
+  cameraDistance: 10,
+  screenPosition: [0, 0] as [number, number],
+  aspect: 16 / 9,
+  deadZone: [0.2, 0.2] as [number, number],
+  damping: 0.5,
+  hardLimit: [0.4, 0.4] as [number, number],
+};
+
+group('Target extent reads, PositionComposer on a rotating box @targets', () => {
+  bench('size given', function* () {
+    const { object, step } = makeMovingTarget();
+    const body = new PositionComposerBodyThree(object, { ...composed, size: [2, 2, 2] });
+    const out = cameraState.create();
+    yield () => {
+      step();
+      body.update(out, 0.016, false);
+      return out.position[0];
+    };
+  });
+
+  bench('size measured from the Mesh', function* () {
+    const { object, step } = makeMovingMeshTarget();
+    const body = new PositionComposerBodyThree(object, composed);
+    const out = cameraState.create();
+    yield () => {
+      step();
+      body.update(out, 0.016, false);
+      return out.position[0];
+    };
   });
 });

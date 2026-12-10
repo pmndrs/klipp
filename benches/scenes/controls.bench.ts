@@ -14,6 +14,7 @@ import { InputControllerDom } from '../../src/dom/InputControllerDom';
 import { MouseButtons } from '../../src/dom/InputSystem';
 
 import { makeFakeDom } from '../fakeDom';
+import { makeClock } from '../targets';
 
 function makeKlipp(options?: ConstructorParameters<typeof KlippThree>[1]): KlippThree {
   const klipp = new KlippThree(new PerspectiveCamera(), options);
@@ -47,9 +48,9 @@ function scene(cameras: number, standbyUpdate?: StandbyUpdate) {
   const klipp = makeKlipp();
   const targets = Array.from({ length: cameras }, () => new Object3D());
   const all = targets.map((target, i) => addControls(klipp, `controls-${i}`, target, i === 0 ? 10 : 0, standbyUpdate));
-  let time = 0;
+  const clock = makeClock();
   return () => {
-    time += 0.016;
+    const time = (clock[0] += 0.016);
     for (let i = 0; i < targets.length; i++) {
       targets[i].position.set(Math.sin(time + i) * 10, 2, Math.cos(time + i) * 10);
       targets[i].updateMatrixWorld();
@@ -72,9 +73,9 @@ group('KlippThree.update with KlippControls, whole frames @scene', () => {
     controls.addExtension(new ConfinerExtensionThree(new Box3(new Vector3(-9, 0.5, -9), new Vector3(9, 7, 9))));
     controls.addExtension(new CameraOffsetExtensionThree({ offset: [1, 0.5, 0] }));
     controls.addNoise(new BasicMultiChannelPerlinNoiseThree({ positionAmplitude: [0.1, 0.1, 0.1] }));
-    let time = 0;
+    const clock = makeClock();
     yield () => {
-      time += 0.016;
+      const time = (clock[0] += 0.016);
       target.position.set(Math.sin(time) * 10, 2, Math.cos(time) * 10);
       target.updateMatrixWorld();
       feed(controls, time);
@@ -99,9 +100,9 @@ group('KlippThree.update with KlippControls, whole frames @scene', () => {
     klipp.update(0.016);
     const to = addControls(klipp, 'to', target, 2);
     to.horizontal.setValue(120);
-    let time = 0;
+    const clock = makeClock();
     yield () => {
-      time += 0.016;
+      const time = (clock[0] += 0.016);
       target.position.set(Math.sin(time) * 10, 2, Math.cos(time) * 10);
       target.updateMatrixWorld();
       feed(from, time);
@@ -125,9 +126,9 @@ group('KlippThree.update with KlippControls, whole frames @scene', () => {
     const scroll = { clientX: 0, clientY: 0, deltaX: 0, deltaY: 10, deltaMode: 0, ctrlKey: false, shiftKey: false };
     const wheel = Object.assign(scroll, { preventDefault: () => {} });
     element.dispatch('pointerdown', drag);
-    let time = 0;
+    const clock = makeClock();
     yield () => {
-      time += 0.016;
+      const time = (clock[0] += 0.016);
       target.position.set(Math.sin(time) * 10, 2, Math.cos(time) * 10);
       target.updateMatrixWorld();
       drag.clientX++;

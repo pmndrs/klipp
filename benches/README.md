@@ -18,14 +18,17 @@ pnpm bench --no-save       # run without saving
 
 The folders follow `src`:
 
-- `core/`: one piece or core step at a time (`@body`, `@aim`, `@noise`, `@impulse`, `@controller`, `@core`, `@blend`),
-  one `KlippControls` frame (`@controls`), and whole frames of group cameras (`@groups`)
-- `three/`: target reads through the registry (`@targets`), `cast` and `blocks` in six scenes with
+- `core/`: one piece or core step at a time on a `TargetPose`, without three.js (`@body`, `@aim`, `@noise`, `@impulse`,
+  `@controller`, `@core`, `@blend`), one `KlippControls` frame (`@controls`), and whole frames of group cameras
+  (`@groups`)
+- `three/`: target reads through the registry and target extents (`@targets`), `cast` and `blocks` in six scenes with
   `MeshObstaclesThree`, reading the scene for each cast and not (`@obstacles`), camera frames with `Decollider`,
-  `Deoccluder` and `ShotQualityEvaluator` (`@obstacle-frames`), and the tree builds (`@obstacle-trees`)
-- `input-sources/`: one input source at a time, an event and the frame after it (`@input`)
+  `Deoccluder` and `ShotQualityEvaluator` in a scene read once or every frame, and whole frames of a `ClearShot` in
+  the city (`@obstacle-frames`), and the tree builds (`@obstacle-trees`)
+- `input-sources/`: one input source at a time, four events and the frame after them (`@input`)
 - `dom/`: a whole `InputControllerDom` frame, from events to axes (`@input`)
-- `scenes/`: whole frames of `KlippThree` with 1 to 50 cameras and a blend, also of `KlippControls` (`@scene`)
+- `scenes/`: whole frames of `KlippThree` with 1 to 50 cameras and a blend, also of `KlippControls`, and the 50
+  moving targets alone to take away from them (`@scene`)
 
 The scene benches take long enough per iteration to stay above the noise of a busy machine. Use them to spot a regression, then the smaller benches to find where it comes from.
 
@@ -37,4 +40,4 @@ Results are saved to `.labs/` (gitignored). A comparison only reports a change w
 
 ## Writing a bench
 
-Code before `yield` is setup, and the yielded function is measured. Pass the `function*` itself to `bench`: labs times any other function whole, so an arrow that returns a generator measures only creating it. Return a value from the measured function that depends on the work, so it isn't optimized away. Shared moving targets live in `targets.ts`, and a fake DOM for input benches in `fakeDom.ts`.
+Code before `yield` is setup, and the yielded function is measured. Pass the `function*` itself to `bench`: labs times any other function whole, so an arrow that returns a generator measures only creating it. Return a value from the measured function that depends on the work, so it isn't optimized away. Keep the time a bench advances in `makeClock`: a `let` holding a double allocates on every write. Shared moving targets, as `TargetPose` and `Object3D`, live in `targets.ts`, and a fake DOM for input benches in `fakeDom.ts`.

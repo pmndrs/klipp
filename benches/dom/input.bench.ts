@@ -7,6 +7,8 @@ import { MouseButtons } from '../../src/dom/InputSystem';
 
 import { makeFakeDom } from '../fakeDom';
 
+const EVENTS_PER_FRAME = 4;
+
 function setup({ mapZoom = false } = {}) {
   const { element } = makeFakeDom();
   const pan = new InputAxis({ range: [-180, 180], wrap: true });
@@ -37,13 +39,15 @@ group('InputControllerDom frame @input', () => {
     yield frame;
   });
 
-  bench('one drag event', function* () {
+  bench('drag', function* () {
     const { element, frame } = setup();
     const drag = { pointerType: 'mouse', pointerId: 1, clientX: 0, clientY: 0, buttons: MouseButtons.left };
     element.dispatch('pointerdown', drag);
     yield () => {
-      drag.clientX++;
-      element.dispatch('pointermove', drag);
+      for (let i = 0; i < EVENTS_PER_FRAME; i++) {
+        drag.clientX++;
+        element.dispatch('pointermove', drag);
+      }
       return frame();
     };
   });
@@ -55,10 +59,12 @@ group('InputControllerDom frame @input', () => {
     const event = Object.assign(scroll, { preventDefault: () => {} });
     element.dispatch('pointerdown', drag);
     yield () => {
-      drag.clientX++;
-      event.ctrlKey = !event.ctrlKey;
-      element.dispatch('pointermove', drag);
-      element.dispatch('wheel', event);
+      for (let i = 0; i < EVENTS_PER_FRAME; i++) {
+        drag.clientX++;
+        event.ctrlKey = !event.ctrlKey;
+        element.dispatch('pointermove', drag);
+        element.dispatch('wheel', event);
+      }
       return frame();
     };
   });

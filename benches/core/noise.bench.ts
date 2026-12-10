@@ -1,20 +1,18 @@
 import { bench, group } from '@pmndrs/labs';
-import { vec3 } from 'math';
-import { Vector3 } from 'three';
+import { mat3, quat, vec3 } from 'math';
 
 import * as cameraState from '../../src/core/cameraState';
+import * as groupFraming from '../../src/core/extension/groupFraming';
+import { SplineDollyBody } from '../../src/core/body/SplineDollyBody';
 import { ConfinerExtension } from '../../src/core/extension/ConfinerExtension';
+import { FollowZoomExtension } from '../../src/core/extension/FollowZoomExtension';
+import { GroupFramingExtension } from '../../src/core/extension/GroupFramingExtension';
 import { LensExtension } from '../../src/core/extension/LensExtension';
 import { RecomposerExtension } from '../../src/core/extension/RecomposerExtension';
 import { SplineRollExtension } from '../../src/core/extension/SplineRollExtension';
 import { BasicMultiChannelPerlinNoise } from '../../src/core/noise/BasicMultiChannelPerlinNoise';
 
-import { SplineDollyBodyThree } from '../../src/three/body/SplineDollyBodyThree';
-import { FollowZoomExtensionThree } from '../../src/three/extension/FollowZoomExtensionThree';
-import { GroupFramingExtensionThree } from '../../src/three/extension/GroupFramingExtensionThree';
-import { TargetGroup } from '../../src/three/extension/TargetGroup';
-
-import { makeMovingTarget, makeTrack } from '../targets';
+import { makeClock, makeMovingPose, makeTrackSpline } from '../targets';
 
 group('Noise/Extension.update @noise', () => {
   bench('BasicMultiChannelPerlin', function* () {
@@ -38,18 +36,34 @@ group('Noise/Extension.update @noise', () => {
   bench('Confiner (box, slowing near the edge)', function* () {
     const confiner = new ConfinerExtension([-5, 0, -5, 5, 5, 5], { slowingDistance: 1 });
     const out = cameraState.create();
-    let time = 0;
+    const clock = makeClock();
     yield () => {
-      time += 0.016;
-      vec3.set(out.position, Math.sin(time) * 8, 3, Math.cos(time) * 8);
+      const t = (clock[0] += 0.016);
+      vec3.set(out.position, Math.sin(t) * 8, 3, Math.cos(t) * 8);
+      confiner.update(out);
+      return out.position[0];
+    };
+  });
+
+  bench('Confiner (oriented box, slowing near the edge)', function* () {
+    const rotation = mat3.fromQuat(mat3.create(), quat.setAxisAngle([0, 0, 0, 1], [0, 1, 0], Math.PI / 6));
+    const confiner = new ConfinerExtension(
+      { center: [0, 2.5, 0], halfExtents: [5, 2.5, 5], rotation },
+      { slowingDistance: 1 },
+    );
+    const out = cameraState.create();
+    const clock = makeClock();
+    yield () => {
+      const t = (clock[0] += 0.016);
+      vec3.set(out.position, Math.sin(t) * 8, 3, Math.cos(t) * 8);
       confiner.update(out);
       return out.position[0];
     };
   });
 
   bench('FollowZoom (damped)', function* () {
-    const { object, step } = makeMovingTarget();
-    const zoom = new FollowZoomExtensionThree(object, { width: 4, damping: 0.5 });
+    const { pose, step } = makeMovingPose();
+    const zoom = new FollowZoomExtension(pose, { width: 4, damping: 0.5 });
     const out = cameraState.create();
     vec3.set(out.position, 0, 2, 15);
     yield () => {
@@ -62,8 +76,9 @@ group('Noise/Extension.update @noise', () => {
   bench('Lens (damped, zoom axis moving)', function* () {
     const lens = new LensExtension({ fov: 40, fovDamping: 0.5, zoom: { damping: 0.2 } });
     const out = cameraState.create();
+    const clock = makeClock();
     yield () => {
-      lens.zoom.applyDelta(0.01);
+      lens.zoom.applyDelta(Math.sin((clock[0] += 0.016) * 3) * 0.01);
       lens.update(out, 0.016, false);
       return out.fov;
     };
@@ -79,23 +94,23 @@ group('Noise/Extension.update @noise', () => {
   });
 
   bench('GroupFraming (single member)', function* () {
-    const targetGroup = new TargetGroup([{ target: new Vector3(0, 0, 0), radius: 1 }]);
-    const groupFraming = new GroupFramingExtensionThree(targetGroup, {
+    const member = groupFraming.createMember();
+    member.extent.radius = 1;
+    const extension = new GroupFramingExtension([member], {
       padding: 40,
       aspect: 1920 / 1080,
       damping: 0.5,
     });
     const out = cameraState.create();
     yield () => {
-      groupFraming.update(out, 0.016, false);
+      extension.update(out, 0.016, false);
       return out.position[2];
     };
   });
 
   bench('SplineRoll (3 points)', function* () {
-    const dolly = new SplineDollyBodyThree({
-      spline: makeTrack(8),
-      closed: true,
+    const dolly = new SplineDollyBody({
+      spline: makeTrackSpline(8),
       automaticDolly: { method: 'fixedSpeed', speed: 0.1 },
     });
     const roll = new SplineRollExtension({
@@ -117,9 +132,8 @@ group('Noise/Extension.update @noise', () => {
   });
 
   bench('SplineRoll (30 points, knot units, splineOffset)', function* () {
-    const dolly = new SplineDollyBodyThree({
-      spline: makeTrack(32),
-      closed: true,
+    const dolly = new SplineDollyBody({
+      spline: makeTrackSpline(32),
       positionUnits: 'knot',
       splineOffset: [0, 0.8, 0],
       automaticDolly: { method: 'fixedSpeed', speed: 1 },

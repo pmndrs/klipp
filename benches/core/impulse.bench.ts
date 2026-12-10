@@ -6,6 +6,8 @@ import { ImpulseField } from '../../src/core/impulse/ImpulseField';
 import { ImpulseListenerNoise } from '../../src/core/impulse/ImpulseListenerNoise';
 import { BasicMultiChannelPerlinNoise } from '../../src/core/noise/BasicMultiChannelPerlinNoise';
 
+import { makeClock } from '../targets';
+
 const always = () => 1;
 
 group('ImpulseField.sample @impulse', () => {
@@ -21,9 +23,9 @@ group('ImpulseField.sample @impulse', () => {
     const field = makeFieldWithEvents(1);
     const out: Vec3 = [0, 0, 0];
     const samplePosition: Vec3 = [0, 0, 0];
-    let now = 0;
+    const clock = makeClock();
     yield () => {
-      now += 0.016;
+      const now = (clock[0] += 0.016);
       field.sample(out, samplePosition, 1, 1, now);
       return out[0];
     };
@@ -33,9 +35,9 @@ group('ImpulseField.sample @impulse', () => {
     const field = makeFieldWithEvents(10);
     const out: Vec3 = [0, 0, 0];
     const samplePosition: Vec3 = [0, 0, 0];
-    let now = 0;
+    const clock = makeClock();
     yield () => {
-      now += 0.016;
+      const now = (clock[0] += 0.016);
       field.sample(out, samplePosition, 1, 1, now);
       return out[0];
     };
@@ -45,9 +47,9 @@ group('ImpulseField.sample @impulse', () => {
     const field = makeFieldWithEvents(50);
     const out: Vec3 = [0, 0, 0];
     const samplePosition: Vec3 = [0, 0, 0];
-    let now = 0;
+    const clock = makeClock();
     yield () => {
-      now += 0.016;
+      const now = (clock[0] += 0.016);
       field.sample(out, samplePosition, 1, 1, now);
       return out[0];
     };
@@ -60,9 +62,9 @@ group('ImpulseListenerNoise.update @impulse', () => {
     field.generate({ position: [0, 0, 0], direction: [1, 0, 0], shape: always, duration: Infinity }, 0);
     const listener = new ImpulseListenerNoise({ field });
     const out = cameraState.create();
-    let now = 0;
+    const clock = makeClock();
     yield () => {
-      now += 0.016;
+      const now = (clock[0] += 0.016);
       listener.update(out, 0.016, false, now);
       return out.position[0];
     };
@@ -77,9 +79,9 @@ group('ImpulseListenerNoise.update @impulse', () => {
     });
     const listener = new ImpulseListenerNoise({ field, channelMask: 1, gain: 1, shake });
     const out = cameraState.create();
-    let now = 0;
+    const clock = makeClock();
     yield () => {
-      now += 0.016;
+      const now = (clock[0] += 0.016);
       listener.update(out, 0.016, false, now);
       return out.position[0];
     };
@@ -90,9 +92,9 @@ group('ImpulseListenerNoise.update @impulse', () => {
     field.generate({ position: [0, 0, 0], direction: [1, 0, 0], shape: always, duration: Infinity }, 0);
     const listener = new ImpulseListenerNoise({ field, channelMask: 1, gain: 1, cameraSpace: true });
     const out = cameraState.create();
-    let now = 0;
+    const clock = makeClock();
     yield () => {
-      now += 0.016;
+      const now = (clock[0] += 0.016);
       listener.update(out, 0.016, false, now);
       return out.position[0];
     };
