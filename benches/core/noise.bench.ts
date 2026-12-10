@@ -60,8 +60,9 @@ group('Noise/Extension.update @noise', () => {
   bench('Lens (damped, zoom axis moving)', function* () {
     const lens = new LensExtension({ fov: 40, fovDamping: 0.5, zoom: { damping: 0.2 } });
     const out = cameraState.create();
+    const clock = makeClock();
     yield () => {
-      lens.zoom.applyDelta(0.01);
+      lens.zoom.applyDelta(Math.sin((clock[0] += 0.016) * 3) * 0.01);
       lens.update(out, 0.016, false);
       return out.fov;
     };

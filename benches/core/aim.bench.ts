@@ -8,7 +8,7 @@ import { RotationComposerAim } from '../../src/core/aim/RotationComposerAim';
 import { SplineDollyLookAtTargetsAim } from '../../src/core/aim/SplineDollyLookAtTargetsAim';
 import { SplineDollyBody } from '../../src/core/body/SplineDollyBody';
 
-import { makeMovingPose, makeStillPose, makeTrackSpline } from '../targets';
+import { makeClock, makeMovingPose, makeStillPose, makeTrackSpline } from '../targets';
 
 const composed = {
   screenPosition: [0, 0] as [number, number],
@@ -35,10 +35,12 @@ group('Aim.update @aim', () => {
     const { pose, step } = makeMovingPose();
     const aim = new PanTiltAim(pose, { pan: { damping: 0.2 }, tilt: { damping: 0.2 } });
     const out = cameraState.create();
+    const clock = makeClock();
     yield () => {
+      const t = (clock[0] += 0.016);
       step();
       aim.pan.applyDelta(0.5);
-      aim.tilt.applyDelta(0.2);
+      aim.tilt.applyDelta(Math.sin(t) * 0.5);
       aim.update(out, 0.016);
       return out.quaternion[0];
     };
