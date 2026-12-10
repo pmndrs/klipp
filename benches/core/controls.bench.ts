@@ -1,15 +1,13 @@
 import { bench, group } from '@pmndrs/labs';
 
+import { HardLookAtAim } from '../../src/core/aim/HardLookAtAim';
+import { OrbitFollowBody } from '../../src/core/body/OrbitFollowBody';
+import { KlippControls, type KlippControlsOptions } from '../../src/core/controls/KlippControls';
 import { prepare, run } from '../../src/core/internal';
 import { Klipp } from '../../src/core/Klipp';
-import type { VirtualCamera } from '../../src/core/VirtualCamera';
+import { VirtualCamera } from '../../src/core/VirtualCamera';
 
-import { HardLookAtAimThree } from '../../src/three/aim/HardLookAtAimThree';
-import { OrbitFollowBodyThree } from '../../src/three/body/OrbitFollowBodyThree';
-import { KlippControlsThree, type KlippControlsThreeOptions } from '../../src/three/controls/KlippControlsThree';
-import { VirtualCameraThree } from '../../src/three/VirtualCameraThree';
-
-import { makeMovingTarget } from '../targets';
+import { makeClock, makeMovingPose } from '../targets';
 
 type Input = { orbit?: boolean; zoom?: boolean; pan?: boolean };
 
@@ -26,20 +24,20 @@ function cameraFrame(camera: VirtualCamera, step: () => void, orthographic: bool
 }
 
 /** A KlippControls on a moving target, with input on the chosen axes every frame. */
-function controls(input: Input, options: KlippControlsThreeOptions = {}, orthographic = false) {
-  const { object, step } = makeMovingTarget();
-  const camera = new KlippControlsThree('controls', {
-    target: object,
+function controls(input: Input, options: KlippControlsOptions = {}, orthographic = false) {
+  const { pose, step } = makeMovingPose();
+  const camera = new KlippControls('controls', {
+    target: pose,
     minDistance: 2,
     maxDistance: 40,
     initialState: { orthographicSize: 5 },
     ...options,
   });
-  let t = 0;
+  const clock = makeClock();
   return cameraFrame(
     camera,
     () => {
-      t += 0.016;
+      const t = (clock[0] += 0.016);
       step();
       if (input.orbit) {
         camera.horizontal.applyDelta(0.5);
@@ -59,16 +57,16 @@ const damped = { damping: 0.2 };
 
 group('KlippControls, one camera frame @controls', () => {
   bench('OrbitFollow + HardLookAt by hand, orbit and zoom input', function* () {
-    const { object, step } = makeMovingTarget();
-    const camera = new VirtualCameraThree('orbit');
-    const body = new OrbitFollowBodyThree(object);
+    const { pose, step } = makeMovingPose();
+    const camera = new VirtualCamera('orbit');
+    const body = new OrbitFollowBody(pose);
     camera.body = body;
-    camera.aim = new HardLookAtAimThree(object);
-    let t = 0;
+    camera.aim = new HardLookAtAim(pose);
+    const clock = makeClock();
     yield cameraFrame(
       camera,
       () => {
-        t += 0.016;
+        const t = (clock[0] += 0.016);
         step();
         body.horizontal.applyDelta(0.5);
         body.vertical.applyDelta(Math.sin(t) * 0.5);

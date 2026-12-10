@@ -8,6 +8,8 @@ import { ShotQualityEvaluatorExtension } from '../../src/core/extension/ShotQual
 import type { Obstacles } from '../../src/core/Obstacles';
 import { VirtualCamera } from '../../src/core/VirtualCamera';
 
+import { makeClock } from '../targets';
+
 import { city, pillars, staticScene, terrain, type Scene } from './obstacleScenes';
 
 /** One camera frame circling the target of `create`'s static scene, with the Extensions `extend` adds. */
@@ -15,11 +17,11 @@ function cameraFrames(create: () => Scene, extend: (camera: VirtualCamera, obsta
   return function* () {
     const { objects, target, distance, height } = create();
     const camera = new VirtualCamera('circling');
-    let angle = 0;
+    const angle = makeClock();
     camera.body = {
       update: (out) => {
-        angle += 0.01;
-        vec3.set(out.position, target[0] + Math.sin(angle) * distance, height, target[2] + Math.cos(angle) * distance);
+        const a = (angle[0] += 0.01);
+        vec3.set(out.position, target[0] + Math.sin(a) * distance, height, target[2] + Math.cos(a) * distance);
       },
     };
     camera.aim = {

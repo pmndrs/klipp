@@ -10,16 +10,31 @@ import { KlippThree } from '../../src/three/KlippThree';
 import { BasicMultiChannelPerlinNoiseThree } from '../../src/three/noise/BasicMultiChannelPerlinNoiseThree';
 import { VirtualCameraThree, type VirtualCameraThreeOptions } from '../../src/three/VirtualCameraThree';
 
+import { makeClock } from '../targets';
+
 function addCamera(klipp: KlippThree, name: string, options?: VirtualCameraThreeOptions): VirtualCameraThree {
   const camera = new VirtualCameraThree(name, options);
   klipp.add(camera);
   return camera;
 }
 
-type SceneOptions = { cameras: number; standbyUpdate?: StandbyUpdate; sharedTarget?: boolean; orthographic?: boolean };
+type SceneOptions = {
+  cameras: number;
+  standbyUpdate?: StandbyUpdate;
+  sharedTarget?: boolean;
+  orthographic?: boolean;
+  /** Targets moved every frame on top of those of the cameras. */
+  movingTargets?: number;
+};
 
 /** A whole frame of cameras, each Follow + RotationComposer + Perlin on its own moving target. */
-function scene({ cameras, standbyUpdate = 'roundRobin', sharedTarget = false, orthographic = false }: SceneOptions) {
+function scene({
+  cameras,
+  standbyUpdate = 'roundRobin',
+  sharedTarget = false,
+  orthographic = false,
+  movingTargets = 0,
+}: SceneOptions) {
   const klipp = new KlippThree(orthographic ? new OrthographicCamera(-960, 960, 540, -540) : new PerspectiveCamera());
   klipp.setSize(1920, 1080);
   const targets: Object3D[] = [];
@@ -31,10 +46,11 @@ function scene({ cameras, standbyUpdate = 'roundRobin', sharedTarget = false, or
     camera.aim = new RotationComposerAimThree(target, { deadZone: [0.1, 0.1], damping: 0.4 });
     camera.addNoise(new BasicMultiChannelPerlinNoiseThree({ positionAmplitude: [0.1, 0.1, 0.1], seed: i }));
   }
+  for (let i = 0; i < movingTargets; i++) targets.push(new Object3D());
 
-  let time = 0;
+  const clock = makeClock();
   return () => {
-    time += 0.016;
+    const time = (clock[0] += 0.016);
     for (let i = 0; i < targets.length; i++) {
       targets[i].position.set(Math.sin(time + i) * 10, 2, Math.cos(time + i) * 10);
       targets[i].updateMatrixWorld();
@@ -73,6 +89,11 @@ group('KlippThree.update, whole frames @scene', () => {
     yield scene({ cameras: 50, standbyUpdate: 'never' });
   });
 
+  // Moving the targets alone, to take away from the benches above.
+  bench('50 targets moving, no cameras', function* () {
+    yield scene({ cameras: 0, movingTargets: 50 });
+  });
+
   // A blend that never ends, so every frame interpolates between two moving cameras.
   bench('2 cameras, blending', function* () {
     const klipp = new KlippThree(new PerspectiveCamera(), {
@@ -88,9 +109,9 @@ group('KlippThree.update, whole frames @scene', () => {
     to.body = new FollowBodyThree(target, { offset: [6, 2, 0], damping: 0.3 });
     to.aim = new RotationComposerAimThree(target, { damping: 0.4 });
 
-    let time = 0;
+    const clock = makeClock();
     yield () => {
-      time += 0.016;
+      const time = (clock[0] += 0.016);
       target.position.set(Math.sin(time) * 10, 2, Math.cos(time) * 10);
       target.updateMatrixWorld();
       klipp.update(0.016);
