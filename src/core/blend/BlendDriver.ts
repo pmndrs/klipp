@@ -1,3 +1,5 @@
+import type { Vec3 } from 'math';
+
 import type { CameraState } from '../cameraState';
 
 import * as blend from './blend';
@@ -43,9 +45,9 @@ export class BlendDriver<Name> {
     blend.forget(this.state, name);
   }
 
-  /** Advance the blend and return the reusable output state. */
-  tick(dt: number): CameraState {
+  /** Advance the blend and return the reusable output state. Blend hints arc around `up`. */
+  tick(dt: number, up?: Vec3): CameraState {
     const targetName = blend.targetName(this.state);
-    return blend.tick(this.state, dt, targetName !== null ? this.getState(targetName) : null);
+    return blend.tick(this.state, dt, targetName !== null ? this.getState(targetName) : null, up);
   }
 }

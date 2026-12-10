@@ -1,9 +1,10 @@
-import { vec3 } from 'math';
+import { vec3, type Vec3 } from 'math';
 import { describe, expect, it } from 'vitest';
 
 import * as cameraState from '../../../src/core/cameraState';
 import { BlendCurves } from '../../../src/core/blend/BlendCurves';
 import { BlendDriver } from '../../../src/core/blend/BlendDriver';
+import { BlendHints } from '../../../src/core/blend/BlendHints';
 import type { CameraState } from '../../../src/core/cameraState';
 
 function stateAt(x: number): CameraState {
@@ -100,6 +101,26 @@ describe('BlendDriver', () => {
     const out = driver.tick(0.1);
 
     expect(out.position[0]).toBe(42);
+  });
+
+  it('arcs blend hints around the up it ticks with', () => {
+    const aimedFrom = (x: number, z: number): CameraState => {
+      const state = stateAt(x);
+      state.position[2] = z;
+      state.hasTarget = true;
+      return state;
+    };
+    const midway = (up?: Vec3) => {
+      const states = { a: aimedFrom(10, 0), b: aimedFrom(0, 10) };
+      const driver = new BlendDriver<'a' | 'b'>((name) => states[name]);
+      driver.setTarget('a', cut);
+      driver.tick(0, up);
+      driver.setTarget('b', linear2s, BlendHints.cylindricalPosition);
+      return driver.tick(1, up).position[0];
+    };
+
+    expect(midway()).toBeCloseTo(10 * Math.SQRT1_2, 5);
+    expect(midway([1, 0, 0])).toBeCloseTo(5, 5);
   });
 
   describe('forget', () => {

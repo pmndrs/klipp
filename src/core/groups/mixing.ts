@@ -77,9 +77,9 @@ export function mix(
     }
     const angle = (state.angles[count] ??= { delta: NaN });
     if (!unchanged) angle.delta = NaN;
-    count++;
-    if (total === weight) cameraState.copy(out, camera.state);
+    if (count === 0) cameraState.copy(out, camera.state);
     else cameraState.lerp(out, cameraState.copy(scratch, out), camera.state, weight / total, camera.hints, angle, up);
+    count++;
   }
   state.order.length = count;
   return total > 0;
