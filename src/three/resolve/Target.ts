@@ -1,4 +1,14 @@
-import { Quaternion, Vector3, type Line, type Mesh, type Object3D, type Points } from 'three';
+import {
+  Box3,
+  Matrix4,
+  Quaternion,
+  Vector3,
+  type Line,
+  type Mesh,
+  type Object3D,
+  type Points,
+  type SkinnedMesh,
+} from 'three';
 
 import { isVector3Like, resolveVector3, type Vector3Like } from './resolveVector3';
 import { readSlot, type TargetSlot } from './TargetRegistry';
@@ -16,13 +26,54 @@ export function resolveTargetObject3D(target: Target): Object3D | null {
 }
 
 const scratchWorldScale = new Vector3();
+const scratchBox = new Box3();
+const scratchMatrix = new Matrix4();
+const scratchInverse = new Matrix4();
+const subtreeBounds = new WeakMap<Object3D, Box3>();
 
 function isGeometryObject(object: Object3D): object is Mesh | Line | Points {
   const o = object as Partial<Mesh & Line & Points>;
   return o.isMesh === true || o.isLine === true || o.isPoints === true;
 }
 
-/** Resolve target dimensions, using explicit size, radius, or geometry bounds. */
+/** Bounds of an object's own geometry in its local space, for a skinned mesh in its current pose. */
+function geometryBounds(object: Mesh | Line | Points, recompute: boolean): Box3 | null {
+  const skinned = object as SkinnedMesh;
+  if (skinned.isSkinnedMesh && skinned.skeleton) {
+    if (recompute || !skinned.boundingBox) skinned.computeBoundingBox();
+    return skinned.boundingBox;
+  }
+  if (recompute || !object.geometry.boundingBox) object.geometry.computeBoundingBox();
+  return object.geometry.boundingBox;
+}
+
+function expandBySubtree(bounds: Box3, object: Object3D, recompute: boolean): void {
+  for (const child of object.children) {
+    const box = isGeometryObject(child) ? geometryBounds(child, recompute) : null;
+    if (box && !box.isEmpty()) {
+      scratchMatrix.multiplyMatrices(scratchInverse, child.matrixWorld);
+      bounds.union(scratchBox.copy(box).applyMatrix4(scratchMatrix));
+    }
+    expandBySubtree(bounds, child, recompute);
+  }
+}
+
+/** Bounds of every geometry below `object`, in its local space. An empty result is measured again next time. */
+function subtreeBoundsOf(object: Object3D, recompute: boolean): Box3 {
+  let bounds = subtreeBounds.get(object);
+  if (!bounds) subtreeBounds.set(object, (bounds = new Box3()));
+  else if (!recompute && !bounds.isEmpty()) return bounds;
+  bounds.makeEmpty();
+  object.updateWorldMatrix(false, true);
+  scratchInverse.copy(object.matrixWorld).invert();
+  expandBySubtree(bounds, object, recompute);
+  return bounds;
+}
+
+/**
+ * Resolve target dimensions, using explicit size, radius, or bounds measured from its geometry, or from all
+ * geometry below it. `outCenter` gets the measured box's center in the target's frame, world-scaled.
+ */
 export function resolveTargetSize(
   outSize: Vector3,
   target: Target,
@@ -30,7 +81,9 @@ export function resolveTargetSize(
   radius?: number,
   dynamicSize = false,
   slot?: TargetSlot | null,
+  outCenter?: Vector3,
 ): boolean {
+  outCenter?.set(0, 0, 0);
   if (size) {
     resolveVector3(outSize, size);
     return true;
@@ -38,13 +91,14 @@ export function resolveTargetSize(
   if (radius !== undefined) return false;
 
   const object = resolveTargetObject3D(target);
-  if (!object || !isGeometryObject(object)) return false;
-  if (dynamicSize || !object.geometry.boundingBox) object.geometry.computeBoundingBox();
-  if (!object.geometry.boundingBox) return false;
-  object.geometry.boundingBox.getSize(outSize);
+  if (!object) return false;
+  const bounds = isGeometryObject(object) ? geometryBounds(object, dynamicSize) : subtreeBoundsOf(object, dynamicSize);
+  if (!bounds || bounds.isEmpty()) return false;
+  bounds.getSize(outSize);
   if (slot && readSlot(slot).valid) scratchWorldScale.fromArray(slot.scale);
   else object.getWorldScale(scratchWorldScale);
   outSize.multiply(scratchWorldScale);
+  if (outCenter) bounds.getCenter(outCenter).multiply(scratchWorldScale);
   return true;
 }
 

@@ -1,5 +1,5 @@
 import type { Vec3 } from 'math';
-import { Vector3 } from 'three';
+import { Quaternion, Vector3 } from 'three';
 
 import * as groupFraming from '../../core/extension/groupFraming';
 import type { GroupMember, GroupPositionMode } from '../../core/extension/groupFraming';
@@ -21,6 +21,8 @@ export type TargetGroupMember = {
 };
 
 const scratchPosition = new Vector3();
+const scratchOffset = new Vector3();
+const scratchRotation = new Quaternion();
 const scratchCenter: Vec3 = [0, 0, 0];
 const noSlots: ReadonlyMap<Target, TargetSlot> = new Map();
 
@@ -70,8 +72,10 @@ export class TargetGroup {
       out.weight = member.weight ?? 1;
       out.resolved = resolveTargetPosition(scratchPosition, member.target, slot);
       if (!out.resolved) continue;
-      scratchPosition.toArray(out.position);
-      readTargetExtent(out.extent, member.target, member.size, member.radius, dynamicSize, slot);
+      readTargetExtent(out.extent, member.target, member.size, member.radius, dynamicSize, slot, scratchOffset);
+      // A measured member sits where its geometry is, off its origin for a model standing on its base.
+      scratchOffset.applyQuaternion(scratchRotation.fromArray(out.extent.rotation));
+      scratchPosition.add(scratchOffset).toArray(out.position);
     }
     return this.resolved;
   };

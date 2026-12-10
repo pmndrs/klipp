@@ -1,5 +1,5 @@
 import { vec3 } from 'math';
-import { BoxGeometry, Mesh, OrthographicCamera, PerspectiveCamera, Quaternion, Vector3 } from 'three';
+import { BoxGeometry, Group, Mesh, OrthographicCamera, PerspectiveCamera, Quaternion, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 
 import * as cameraState from '../../../src/core/cameraState';
@@ -375,6 +375,26 @@ describe('GroupFramingExtensionThree', () => {
       grow();
       extension.update(out, 0.1, false);
       expect(out.position[2]).toBeCloseTo(boxFit(3), 10);
+    });
+
+    it('frames a Group standing on its origin edge to edge (real bug: half of it was cut off)', () => {
+      const model = new Group();
+      const body = new Mesh(new BoxGeometry(1, 2, 1));
+      body.position.y = 1;
+      model.add(body);
+      const out = camera();
+      out.fov = 60;
+      new GroupFramingExtensionThree(new TargetGroup([{ target: model }]), {
+        padding: 0,
+        aspect: 1,
+        fitMode: 'rigid',
+      }).update(out, 0.1, false);
+
+      const view = new PerspectiveCamera(out.fov, 1, 0.1, 1000);
+      writeCameraState(view, out, 100, 100);
+      view.updateMatrixWorld(true);
+      expect(new Vector3(0, 2, 0.5).project(view).y).toBeCloseTo(1, 10);
+      expect(new Vector3(0, 0, 0.5).project(view).y).toBeCloseTo(-1, 10);
     });
   });
 

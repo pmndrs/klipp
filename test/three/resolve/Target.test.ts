@@ -1,4 +1,19 @@
-import { BoxGeometry, BufferGeometry, Line, Mesh, Object3D, Points, Quaternion, SkinnedMesh, Vector3 } from 'three';
+import {
+  Bone,
+  BoxGeometry,
+  BufferGeometry,
+  Float32BufferAttribute,
+  Group,
+  Line,
+  Mesh,
+  Object3D,
+  Points,
+  Quaternion,
+  Skeleton,
+  SkinnedMesh,
+  Uint16BufferAttribute,
+  Vector3,
+} from 'three';
 import { describe, expect, it } from 'vitest';
 
 import { resolveTargetPosition, resolveTargetRotation, resolveTargetSize } from '../../../src/three/resolve/Target';
@@ -89,6 +104,66 @@ describe('resolveTargetSize', () => {
 
     expect(deformedWidth(false)).toBeCloseTo(2, 5);
     expect(deformedWidth(true)).toBeGreaterThan(5);
+  });
+
+  it('gives the center of a box that sits off the origin', () => {
+    const mesh = new Mesh(new BoxGeometry(2, 2, 2).translate(0, 1, 0));
+    mesh.scale.set(1, 3, 1);
+    const center = new Vector3();
+    expect(resolveTargetSize(new Vector3(), mesh, undefined, undefined, false, null, center)).toBe(true);
+    expect(center.toArray()).toEqual([0, 3, 0]);
+
+    expect(resolveTargetSize(new Vector3(), mesh, [1, 1, 1], undefined, false, null, center)).toBe(true);
+    expect(center.toArray()).toEqual([0, 0, 0]);
+  });
+
+  it('measures a Group from all geometry below it, in its own frame, until dynamicSize re-measures it', () => {
+    const group = new Group();
+    group.scale.setScalar(2);
+    group.rotation.y = Math.PI / 2;
+    const side = new Mesh(new BoxGeometry(2, 2, 2));
+    side.position.set(3, 0, 0);
+    const holder = new Object3D();
+    holder.position.set(0, 1, 0);
+    const lying = new Mesh(new BoxGeometry(2, 4, 2));
+    lying.rotation.z = Math.PI / 2;
+    holder.add(lying);
+    group.add(side, holder);
+
+    const measure = (dynamicSize: boolean) => {
+      const size = new Vector3();
+      const center = new Vector3();
+      expect(resolveTargetSize(size, group, undefined, undefined, dynamicSize, null, center)).toBe(true);
+      return [...size.toArray(), ...center.toArray()].map((value) => Math.round(value * 1e6) / 1e6);
+    };
+
+    expect(measure(false)).toEqual([12, 6, 4, 2, 1, 0]);
+    side.position.set(5, 0, 0);
+    expect(measure(false)).toEqual([12, 6, 4, 2, 1, 0]);
+    expect(measure(true)).toEqual([16, 6, 4, 4, 1, 0]);
+  });
+
+  it('measures a skinned mesh in its current pose', () => {
+    const geometry = new BoxGeometry(2, 2, 2);
+    const count = geometry.attributes.position.count;
+    geometry.setAttribute('skinIndex', new Uint16BufferAttribute(new Array<number>(count * 4).fill(0), 4));
+    geometry.setAttribute(
+      'skinWeight',
+      new Float32BufferAttribute(
+        Array.from({ length: count * 4 }, (_, i) => (i % 4 === 0 ? 1 : 0)),
+        4,
+      ),
+    );
+    const bone = new Bone();
+    const mesh = new SkinnedMesh(geometry);
+    mesh.add(bone);
+    mesh.bind(new Skeleton([bone]));
+    bone.scale.set(1, 3, 1);
+    mesh.updateMatrixWorld(true);
+
+    const size = new Vector3();
+    expect(resolveTargetSize(size, mesh, undefined, undefined, true)).toBe(true);
+    expect(size.y).toBeCloseTo(6, 5);
   });
 });
 
