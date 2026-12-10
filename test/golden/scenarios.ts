@@ -5,7 +5,8 @@
  * API. Never re-record fixtures to make a failing scenario pass, unless the behavior change is
  * deliberate and documented.
  */
-import { vec3, type Vec3 } from 'math';
+import { quat, vec3, type Vec3 } from 'math';
+import { obb3 } from 'math/shapes';
 
 import * as cameraState from '../../src/core/cameraState';
 import { BlendCurves } from '../../src/core/blend/BlendCurves';
@@ -13,7 +14,11 @@ import type { BlendDefinition } from '../../src/core/blend/BlendDefinition';
 import { BlendHints } from '../../src/core/blend/BlendHints';
 import type { BindingMode } from '../../src/core/body/BindingMode';
 import type { CameraState } from '../../src/core/cameraState';
+import { CameraOffsetExtension } from '../../src/core/extension/CameraOffsetExtension';
+import { ConfinerExtension } from '../../src/core/extension/ConfinerExtension';
 import { LensExtension } from '../../src/core/extension/LensExtension';
+import { RecomposerExtension } from '../../src/core/extension/RecomposerExtension';
+import { SplineRollExtension } from '../../src/core/extension/SplineRollExtension';
 import { MixingCamera } from '../../src/core/groups/MixingCamera';
 import { SequencerCamera } from '../../src/core/groups/SequencerCamera';
 import { ImpulseField } from '../../src/core/impulse/ImpulseField';
@@ -33,6 +38,7 @@ import { HardLockToTargetBodyThree } from '../../src/three/body/HardLockToTarget
 import { OrbitFollowBodyThree, type OrbitFollowThreeOptions } from '../../src/three/body/OrbitFollowBodyThree';
 import { PositionComposerBodyThree } from '../../src/three/body/PositionComposerBodyThree';
 import { SplineDollyBodyThree } from '../../src/three/body/SplineDollyBodyThree';
+import { FollowZoomExtensionThree } from '../../src/three/extension/FollowZoomExtensionThree';
 import { GroupFramingExtensionThree } from '../../src/three/extension/GroupFramingExtensionThree';
 import { TargetGroup } from '../../src/three/extension/TargetGroup';
 
@@ -98,14 +104,19 @@ function child(w: World, name: string, offset: Vec3 = [0, 3, 8]): VirtualCamera 
   return camera;
 }
 
-const controllerScenario = (name: string, extra: (c: VirtualCamera, w: World) => void): Scenario => ({
+/** A camera run by `Klipp`, so what its Extensions and Noises change stays in their frame. */
+const cameraScenario = (name: string, make: (w: World) => VirtualCamera): Scenario => ({
   name,
   run: () =>
     simulate((w) => {
-      const { controller, state } = rig(w, (c) => extra(c, w));
-      return (dt, frame) => (controller.update(startFrame(state), dt, frame === 0), state);
+      const klipp = new Klipp({ initialCameraState: initialState() });
+      klipp.add(make(w));
+      return (dt) => (klipp.update(dt), klipp.shot);
     }),
 });
+
+const controllerScenario = (name: string, extra: (c: VirtualCamera, w: World) => void): Scenario =>
+  cameraScenario(name, (w) => rig(w, (c) => extra(c, w)).controller);
 
 /** Two cameras (A: Follow + HardLookAt, B: worldSpace Follow + RotationComposer) under Klipp. */
 function coreScenario(name: string, defaultBlend: BlendDefinition, hints: BlendHints = BlendHints.none): Scenario {
@@ -396,6 +407,56 @@ export const scenarios: Scenario[] = [
         framingMode: 'horizontal',
       }).update,
     });
+  }),
+  controllerScenario('extension.cameraOffset', (c) => {
+    c.addExtension(new CameraOffsetExtension({ offset: [1, 0.5, 0], preserveComposition: true }));
+  }),
+  controllerScenario('extension.confiner', (c) => {
+    c.addExtension(new ConfinerExtension([-9, 1.5, -9, 9, 3.5, 9], { slowingDistance: 1.5 }));
+  }),
+  controllerScenario('extension.confiner.oriented', (c) => {
+    const turn = quat.setAxisAngle(quat.create(), [0, 1, 0], Math.PI / 6);
+    const box = obb3.setFromCenterHalfExtentsQuaternion(obb3.create(), [2, 2.5, 0], [8, 1, 6], turn);
+    c.addExtension(new ConfinerExtension(box, { slowingDistance: 1 }));
+  }),
+  controllerScenario('extension.followZoom', (c, w) => {
+    c.addExtension(
+      new FollowZoomExtensionThree(w.target, { width: 4, damping: 0.5, fovRange: [10, 50], aspect: 16 / 9 }),
+    );
+  }),
+  controllerScenario('extension.recomposer', (c, w) => {
+    const recomposer = new RecomposerExtension({ tilt: 4, pan: -6, zoomScale: 0.8 });
+    c.addExtension({
+      update: (out) => {
+        recomposer.dutch = Math.sin(w.clock.time * 1.3) * 15;
+        recomposer.update(out);
+      },
+    });
+  }),
+  cameraScenario('extension.splineRoll', (w) => {
+    const camera = new VirtualCamera('roll');
+    camera.setBody(
+      new SplineDollyBodyThree({
+        spline: loop,
+        closed: true,
+        positionUnits: 'knot',
+        damping: 0.2,
+        splineOffset: [0, 0.8, 0],
+        automaticDolly: { method: 'fixedSpeed', speed: 2.5 },
+      }),
+    );
+    camera.setAim(new HardLookAtAimThree(w.target));
+    camera.addExtension(
+      new SplineRollExtension({
+        points: [
+          { position: 0.5, roll: 20 },
+          { position: 2, roll: -30 },
+          { position: 4, roll: 10 },
+        ],
+        easing: 0.5,
+      }),
+    );
+    return camera;
   }),
 
   // noise
