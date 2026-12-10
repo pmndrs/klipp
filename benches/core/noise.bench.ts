@@ -1,5 +1,5 @@
 import { bench, group } from '@pmndrs/labs';
-import { vec3 } from 'math';
+import { mat3, quat, vec3 } from 'math';
 
 import * as cameraState from '../../src/core/cameraState';
 import * as groupFraming from '../../src/core/extension/groupFraming';
@@ -35,6 +35,22 @@ group('Noise/Extension.update @noise', () => {
 
   bench('Confiner (box, slowing near the edge)', function* () {
     const confiner = new ConfinerExtension([-5, 0, -5, 5, 5, 5], { slowingDistance: 1 });
+    const out = cameraState.create();
+    const clock = makeClock();
+    yield () => {
+      const t = (clock[0] += 0.016);
+      vec3.set(out.position, Math.sin(t) * 8, 3, Math.cos(t) * 8);
+      confiner.update(out);
+      return out.position[0];
+    };
+  });
+
+  bench('Confiner (oriented box, slowing near the edge)', function* () {
+    const rotation = mat3.fromQuat(mat3.create(), quat.setAxisAngle([0, 0, 0, 1], [0, 1, 0], Math.PI / 6));
+    const confiner = new ConfinerExtension(
+      { center: [0, 2.5, 0], halfExtents: [5, 2.5, 5], rotation },
+      { slowingDistance: 1 },
+    );
     const out = cameraState.create();
     const clock = makeClock();
     yield () => {

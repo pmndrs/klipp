@@ -1,4 +1,5 @@
 import { bench, group } from '@pmndrs/labs';
+import { mat3, quat } from 'math';
 
 import { HardLookAtAim } from '../../src/core/aim/HardLookAtAim';
 import { OrbitFollowBody } from '../../src/core/body/OrbitFollowBody';
@@ -107,6 +108,14 @@ group('KlippControls, one camera frame @controls', () => {
 
   bench('orbit, zoom and pan input, orthographic', function* () {
     yield controls({ orbit: true, zoom: true, pan: true }, {}, true);
+  });
+
+  bench('orbit, zoom and pan input, oriented panBounds', function* () {
+    const rotation = mat3.fromQuat(mat3.create(), quat.setAxisAngle([0, 0, 0, 1], [0, 1, 0], Math.PI / 6));
+    yield controls(
+      { orbit: true, zoom: true, pan: true },
+      { panBounds: { center: [0, 2, 0], halfExtents: [8, 2, 8], rotation } },
+    );
   });
 
   bench('orbit, zoom and pan input, threeRing', function* () {
