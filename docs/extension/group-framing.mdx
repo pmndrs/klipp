@@ -30,7 +30,7 @@ Keeps every member on screen by moving the camera closer or farther along its vi
 | `position`, `extent` | Core only. The member's position and size, kept up to date by you. | |
 | `weight` | Its weight in `'groupAverage'`. | `1` |
 | `radius` | three.js and React. The member's radius, so its edge stays in view. | `0` |
-| `size` | three.js and React. The member's box size, instead of `radius`. | measured for meshes |
+| `size` | three.js and React. The member's box size, instead of `radius`. | measured for meshes and groups |
 | `resolved` | Core only. `false` skips the member, like while it isn't loaded yet. | `true` |
 
 ## Usage
@@ -71,7 +71,7 @@ const group = new TargetGroup([{ target: a }, { target: b, radius: 2 }], 'groupC
 camera.addExtension(new GroupFramingExtensionThree(group, { padding: 1, damping: 0.5 }));
 ```
 
-For meshes, member sizes are measured from their geometry. If a member's shape changes, call `recalculateSize()` to measure it again.
+For meshes and groups, member sizes are measured from their geometry. If a member's shape changes, call `recalculateSize()` to measure it again.
 
   </TabsContent>
   <TabsContent value="r3f">
@@ -88,7 +88,7 @@ For meshes, member sizes are measured from their geometry. If a member's shape c
 </VirtualCamera>
 ```
 
-For meshes, member sizes are measured from their geometry. `ref` gives you the `GroupFramingExtensionThree`: if a member's shape changes, call `recalculateSize()` to measure it again.
+For meshes and groups, member sizes are measured from their geometry. `ref` gives you the `GroupFramingExtensionThree`: if a member's shape changes, call `recalculateSize()` to measure it again.
 
   </TabsContent>
 </Tabs>

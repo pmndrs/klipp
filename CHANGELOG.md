@@ -11,6 +11,7 @@ This release keeps the camera clear of the scene: `Deoccluder`, `Decollider`, `S
 - `InputSystem.mouse` holds the buttons as `MouseButtons` bitmasks in `held`, `pressed` and `released` instead of the `buttons` sets: `(inputSystem.mouse.held & MouseButtons.left) !== 0`. ([#184](https://github.com/pmndrs/klipp/pull/184))
 - A `TargetSlot` from `TargetRegistry` holds this frame's transform only after `readSlot(slot)`, not after `refresh()`. ([#189](https://github.com/pmndrs/klipp/pull/189))
 - `TargetGroup` no longer holds the slots of its members: `targetSlots` and `slotOf` are gone, `GroupFramingExtensionThree.targetSlots` holds them, and `resolveMembers`, `resolveMemberSize` and `computeBounds` take them as their last argument. ([#208](https://github.com/pmndrs/klipp/pull/208))
+- `KlippControls` no longer takes `orbitStyle`, `orbits` and `splineCurvature` in `orbit`: it orbits on a sphere, since on three rings zoom, `fit` and `setLookAt` did nothing. ([#211](https://github.com/pmndrs/klipp/pull/211))
 
 ### ✨ New Features
 
@@ -27,6 +28,7 @@ This release keeps the camera clear of the scene: `Deoccluder`, `Decollider`, `S
   - `<Klipp obstacles>`, the `obstacles` of pieces, the `terrain` of `Decollider` and the `ignore` of `MeshObstaclesThree` take refs. ([#191](https://github.com/pmndrs/klipp/pull/191), [#192](https://github.com/pmndrs/klipp/pull/192))
 - [`Confiner`](https://pmndrs.github.io/klipp/docs/extension/confiner) and `panBounds` of `KlippControls` take an oriented box, `{ center, halfExtents, rotation }`, or a three.js `OBB`. ([#199](https://github.com/pmndrs/klipp/pull/199))
 - `<InputController>` and `<KlippControls>` listen on the Canvas `eventSource` when it has one, or on the element given as `domElement`. ([#208](https://github.com/pmndrs/klipp/pull/208))
+- A `Group` target, like a loaded model, is measured from all meshes in it, so `GroupFraming`, `PositionComposer` and `RotationComposer` frame it without a `radius` or `size`. ([#211](https://github.com/pmndrs/klipp/pull/211))
 
 ### ⚡ Performance
 
@@ -64,6 +66,13 @@ This release keeps the camera clear of the scene: `Deoccluder`, `Decollider`, `S
 - `<GroupFraming debug>` no longer resets fields set through its `ref` when the debug box changes. ([#208](https://github.com/pmndrs/klipp/pull/208))
 - `<Klipp.Events>` hears the first camera and not the unmount of the tree, wherever it is placed. ([#208](https://github.com/pmndrs/klipp/pull/208))
 - `BlendDriver.tick` takes the scene `up`, so its blend hints arc around it as the blends of `Klipp` do. ([#210](https://github.com/pmndrs/klipp/pull/210))
+- No camera is on screen while its `Klipp` is `'disabled'`, so `connectControls` and `<InputController>` take no input then, and the camera no longer jumps by what was scrolled meanwhile once it is enabled. ([#211](https://github.com/pmndrs/klipp/pull/211))
+- A pen, like Apple Pencil or a Wacom stylus, drives the camera as a mouse instead of being ignored. ([#211](https://github.com/pmndrs/klipp/pull/211))
+- `PositionComposer` keeps the camera at `cameraDistance` while the target sits in its dead zone, instead of undoing the dolly. ([#211](https://github.com/pmndrs/klipp/pull/211))
+- `PositionComposer` places the target at `screenPosition` and sizes its dead zone at the target's depth, also while the camera still dollies or `depthDeadZone` holds it. ([#211](https://github.com/pmndrs/klipp/pull/211))
+- `GroupFraming` keeps the whole group in the frame with a `screenPosition` set, instead of letting it spill past the nearer edge. ([#211](https://github.com/pmndrs/klipp/pull/211))
+- `GroupFraming` frames a measured member around its geometry, so a model with its origin at its base is no longer half out of the frame. ([#211](https://github.com/pmndrs/klipp/pull/211))
+- A `SkinnedMesh` target is measured in its current pose, so `recalculateSize()` follows its animation. ([#211](https://github.com/pmndrs/klipp/pull/211))
 
 ## [0.19.0](https://github.com/pmndrs/klipp/releases/tag/v0.19.0) - 2026-11-25 - Full Control
 

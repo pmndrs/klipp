@@ -15,7 +15,7 @@ export type PositionComposerThreeOptions = Omit<PositionComposerOptions, 'target
   targetOffset?: Vector3Like;
   /** Target radius used when composing its visible edge. Ignored when `size` is set. */
   radius?: number;
-  /** Target dimensions used when composing its visible edges. Measured automatically for meshes. */
+  /** Target dimensions used when composing its visible edges. Measured automatically for meshes and groups. */
   size?: Vector3Like;
 };
 

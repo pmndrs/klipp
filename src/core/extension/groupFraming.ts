@@ -116,6 +116,8 @@ const scratchAxisY: Vec3 = [0, 0, 0];
 const scratchAxisZ: Vec3 = [0, 0, 0];
 const scratchBackward: Vec3 = [0, 0, 0];
 const CORNER_SIGNS = [-1, 1] as const;
+/** Keeps the fit finite and steady for a center on or past the edge, where no distance fits the group whole. */
+const MIN_VIEW_SHARE = 0.01;
 
 /** A member's enclosing radius: a box's half-diagonal, otherwise its sphere radius. */
 const fallbackRadius = (member: GroupMember): number =>
@@ -173,6 +175,9 @@ export function computeBounds(outPosition: Vec3, members: readonly GroupMember[]
 export const horizontalHalfFov = (verticalHalfFov: number, aspect: number): number =>
   Math.atan(Math.tan(verticalHalfFov) * aspect);
 
+/** Share of a half-view left to the group when `viewOffset` moves its center by `offset`, up to the nearer edge. */
+const viewShare = (offset: number): number => Math.max(1 - Math.abs(offset), MIN_VIEW_SHARE);
+
 function dampFit(damper: DamperState, current: number, target: number, params: GroupFramingParams, dt: number): number {
   if (damping.isInstant(params.damping)) return target;
   damper.value = current;
@@ -201,8 +206,13 @@ export function update(
   if (boundsRadius < 0 || (boundsRadius === 0 && params.padding <= 0)) return false;
   if (!cameraSpace.hasView(out, params.orthographic)) return false;
 
-  const verticalHalfFov = cameraSpace.freeHalfFov(out.fov, params.freeHeight);
-  const horizontalHalf = horizontalHalfFov(verticalHalfFov, params.aspect);
+  const verticalShare = viewShare(params.screenPosition[1]);
+  const horizontalShare = viewShare(params.screenPosition[0]);
+  const freeTan = Math.tan(cameraSpace.freeHalfFov(out.fov, params.freeHeight));
+  const tanVertical = freeTan * verticalShare;
+  const tanHorizontal = freeTan * params.aspect * horizontalShare;
+  const verticalHalfFov = Math.atan(tanVertical);
+  const horizontalHalf = Math.atan(tanHorizontal);
 
   vec3.transformQuat(scratchRight, basis.right, out.quaternion);
   vec3.transformQuat(scratchUp, basis.up, out.quaternion);
@@ -211,8 +221,6 @@ export function update(
   const includeVertical = params.framingMode !== 'horizontal';
   const includeHorizontal = params.framingMode !== 'vertical';
   const padding = Math.max(0, params.padding);
-  const tanVertical = Math.tan(verticalHalfFov);
-  const tanHorizontal = Math.tan(horizontalHalf);
   const sinVertical = Math.sin(verticalHalfFov);
   const sinHorizontal = Math.sin(horizontalHalf);
   const cosVertical = Math.cos(verticalHalfFov);
@@ -260,14 +268,17 @@ export function update(
                 requiredDistance,
                 (Math.abs(cornerUp) + padding) / tanVertical - cornerForward,
               );
-              requiredSize = Math.max(requiredSize, Math.abs(cornerUp) + padding);
+              requiredSize = Math.max(requiredSize, (Math.abs(cornerUp) + padding) / verticalShare);
             }
             if (includeHorizontal) {
               requiredDistance = Math.max(
                 requiredDistance,
                 (Math.abs(cornerRight) + padding) / tanHorizontal - cornerForward,
               );
-              requiredSize = Math.max(requiredSize, (Math.abs(cornerRight) + padding) / params.aspect);
+              requiredSize = Math.max(
+                requiredSize,
+                (Math.abs(cornerRight) + padding) / (params.aspect * horizontalShare),
+              );
             }
           }
         }
@@ -280,12 +291,15 @@ export function update(
       if (includeVertical) {
         const vertical = (effectiveRadius + Math.abs(offsetUp) * cosVertical) / sinVertical - offsetForward;
         requiredDistance = Math.max(requiredDistance, vertical);
-        requiredSize = Math.max(requiredSize, Math.abs(offsetUp) + effectiveRadius);
+        requiredSize = Math.max(requiredSize, (Math.abs(offsetUp) + effectiveRadius) / verticalShare);
       }
       if (includeHorizontal) {
         const horizontal = (effectiveRadius + Math.abs(offsetRight) * cosHorizontal) / sinHorizontal - offsetForward;
         requiredDistance = Math.max(requiredDistance, horizontal);
-        requiredSize = Math.max(requiredSize, (Math.abs(offsetRight) + effectiveRadius) / params.aspect);
+        requiredSize = Math.max(
+          requiredSize,
+          (Math.abs(offsetRight) + effectiveRadius) / (params.aspect * horizontalShare),
+        );
       }
     }
   }

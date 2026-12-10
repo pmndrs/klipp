@@ -22,7 +22,7 @@ Turns the camera to keep the target at `screenPosition` on screen. With a `deadZ
 | `lookaheadSmoothing` | Seconds to smooth the target's speed for lookahead. | `1` |
 | `lookaheadIgnoreY` | Look ahead only horizontally, for jumping characters. | `false` |
 | `radius` | three.js and React. The target's radius. On the core, set the target's `extent`. | |
-| `size` | three.js and React. The target's box size, instead of `radius`. | measured for meshes |
+| `size` | three.js and React. The target's box size, instead of `radius`. | measured for meshes and groups |
 | `debug` | React only. Draws the zones on screen. See [Debugging](/debugging/introduction). | `false` |
 
 ## Combining with `PositionComposer`
@@ -58,7 +58,7 @@ import { RotationComposerAimThree } from '@pmndrs/klipp/three';
 camera.aim = new RotationComposerAimThree(player, { deadZone: [0.2, 0.2], damping: 0.3 });
 ```
 
-For meshes, the target's size is measured from its geometry. If the shape changes (an animated skinned mesh, for example), call `recalculateSize()` to measure it again.
+For meshes and groups, the target's size is measured from their geometry. If the shape changes (an animated skinned mesh, for example), call `recalculateSize()` to measure it again.
 
   </TabsContent>
   <TabsContent value="r3f">
@@ -70,7 +70,7 @@ For meshes, the target's size is measured from its geometry. If the shape change
 </VirtualCamera>
 ```
 
-For meshes, the target's size is measured from its geometry. `ref` gives you the `RotationComposerAimThree`: if the shape changes (an animated skinned mesh, for example), call `recalculateSize()` to measure it again.
+For meshes and groups, the target's size is measured from their geometry. `ref` gives you the `RotationComposerAimThree`: if the shape changes (an animated skinned mesh, for example), call `recalculateSize()` to measure it again.
 
   </TabsContent>
 </Tabs>

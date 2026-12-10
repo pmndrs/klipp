@@ -126,7 +126,10 @@ function addTo(out: Vec2, dx: number, dy: number): void {
   out[1] += dy;
 }
 
-/** Listens to `element`'s mouse. Returns a function that stops; a pointer lock it holds stays. */
+/** A pen drives like a mouse: its tip is the left button, its barrel button the right. */
+const isMouseLike = (event: PointerEvent): boolean => event.pointerType === 'mouse' || event.pointerType === 'pen';
+
+/** Listens to `element`'s mouse, and a pen as one. Returns a function that stops; a pointer lock it holds stays. */
 export function connect(state: MouseState, element: HTMLElement, onInput?: () => void): () => void {
   const pending = state.pending;
   const isLocked = () => document.pointerLockElement === element;
@@ -137,7 +140,7 @@ export function connect(state: MouseState, element: HTMLElement, onInput?: () =>
   };
 
   const onPointerDown = (event: PointerEvent): void => {
-    if (event.pointerType !== 'mouse') return;
+    if (!isMouseLike(event)) return;
     if (!isInsideInteractiveArea(element, state.interactiveArea, event.clientX, event.clientY)) return;
     if (pending.pointerId !== null && pending.pointerId !== event.pointerId) return;
     pending.pointerId = event.pointerId;
@@ -151,7 +154,7 @@ export function connect(state: MouseState, element: HTMLElement, onInput?: () =>
   };
 
   const onPointerMove = (event: PointerEvent): void => {
-    if (event.pointerType !== 'mouse') return;
+    if (!isMouseLike(event)) return;
     if (pending.pointerId !== event.pointerId) {
       if (!isLocked()) return;
       if (pending.skipLockedMove) {
@@ -184,7 +187,7 @@ export function connect(state: MouseState, element: HTMLElement, onInput?: () =>
   };
 
   const onPointerUp = (event: PointerEvent): void => {
-    if (event.pointerType !== 'mouse' || pending.pointerId !== event.pointerId) return;
+    if (!isMouseLike(event) || pending.pointerId !== event.pointerId) return;
     release();
     onInput?.();
   };

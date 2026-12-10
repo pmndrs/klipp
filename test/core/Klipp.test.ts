@@ -972,6 +972,19 @@ describe('Klipp - whileOnScreen', () => {
     expect(calls).toEqual(['start', 'stop']);
   });
 
+  it('stops while the Klipp is disabled and starts again once it is not', () => {
+    const { klipp, left } = twoShots();
+    const { calls } = watch(left);
+    klipp.update(0.1);
+    expect(calls).toEqual(['start']);
+    klipp.mode = 'disabled';
+    expect(calls).toEqual(['start', 'stop']);
+    klipp.mode = 'standby';
+    expect(calls).toEqual(['start', 'stop', 'start']);
+    klipp.mode = 'enabled';
+    expect(calls).toEqual(['start', 'stop', 'start']);
+  });
+
   it('checks again after a start that takes the camera off screen, instead of starting twice', () => {
     const { klipp, right } = twoShots({ defaultBlend: { curve: BlendCurves.cut, time: 0 } });
     const calls: string[] = [];

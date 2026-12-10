@@ -1,5 +1,5 @@
 import { vec3 } from 'math';
-import { BoxGeometry, Mesh, OrthographicCamera, PerspectiveCamera, Quaternion, Vector3 } from 'three';
+import { BoxGeometry, Group, Mesh, OrthographicCamera, PerspectiveCamera, Quaternion, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 
 import * as cameraState from '../../../src/core/cameraState';
@@ -376,6 +376,26 @@ describe('GroupFramingExtensionThree', () => {
       extension.update(out, 0.1, false);
       expect(out.position[2]).toBeCloseTo(boxFit(3), 10);
     });
+
+    it('frames a Group standing on its origin edge to edge (real bug: half of it was cut off)', () => {
+      const model = new Group();
+      const body = new Mesh(new BoxGeometry(1, 2, 1));
+      body.position.y = 1;
+      model.add(body);
+      const out = camera();
+      out.fov = 60;
+      new GroupFramingExtensionThree(new TargetGroup([{ target: model }]), {
+        padding: 0,
+        aspect: 1,
+        fitMode: 'rigid',
+      }).update(out, 0.1, false);
+
+      const view = new PerspectiveCamera(out.fov, 1, 0.1, 1000);
+      writeCameraState(view, out, 100, 100);
+      view.updateMatrixWorld(true);
+      expect(new Vector3(0, 2, 0.5).project(view).y).toBeCloseTo(1, 10);
+      expect(new Vector3(0, 0, 0.5).project(view).y).toBeCloseTo(-1, 10);
+    });
   });
 
   describe('screenPosition', () => {
@@ -405,6 +425,60 @@ describe('GroupFramingExtensionThree', () => {
 
       expect(new Vector3().project(view).x).toBeGreaterThan(0);
     });
+
+    it('keeps the whole group in the shifted view (real bug: the fit left it past the edge)', () => {
+      const out = camera();
+      new GroupFramingExtensionThree(new TargetGroup(unit()), {
+        padding: 0,
+        aspect: 1,
+        damping: 0,
+        screenPosition: [0.5, -0.3],
+      }).update(out, 0.1, false);
+
+      const view = new PerspectiveCamera(out.fov, 1, 0.1, 1000);
+      writeCameraState(view, out, 100, 100);
+      view.updateMatrixWorld(true);
+      let right = -Infinity;
+      let bottom = Infinity;
+      for (let i = 0; i < 3600; i++) {
+        const angle = (i / 3600) * Math.PI * 2;
+        right = Math.max(right, new Vector3(Math.cos(angle), 0, Math.sin(angle)).project(view).x);
+        bottom = Math.min(bottom, new Vector3(0, Math.cos(angle), Math.sin(angle)).project(view).y);
+      }
+      expect(right).toBeLessThanOrEqual(1 + 1e-6);
+      expect(right).toBeGreaterThan(0.99);
+      expect(bottom).toBeGreaterThanOrEqual(-1 - 1e-6);
+    });
+
+    it('backs off steadily as the center reaches the edge (real bug: at 1 it jumped back in)', () => {
+      const fit = (x: number) => {
+        const out = camera();
+        new GroupFramingExtensionThree(new TargetGroup(unit()), {
+          padding: 0,
+          aspect: 1,
+          fitMode: 'rigid',
+          screenPosition: [x, 0],
+        }).update(out, 0.1, false);
+        return out.position[2];
+      };
+
+      expect(fit(0.99)).toBeGreaterThan(fit(0.9));
+      expect(fit(1)).toBeCloseTo(fit(0.99), 6);
+      expect(fit(1.5)).toBeCloseTo(fit(0.99), 6);
+    });
+
+    it('widens an orthographic view so the group reaches only the nearer edge', () => {
+      const out = camera([0, 0, 10]);
+      new GroupFramingExtensionThree(new TargetGroup(unit()), {
+        padding: 0,
+        aspect: 1,
+        orthographic: true,
+        fitMode: 'rigid',
+        screenPosition: [0.5, 0],
+      }).update(out, 0.1, false);
+
+      expect(out.orthographicSize).toBeCloseTo(2, 10);
+    });
   });
 
   describe('damping', () => {
@@ -425,20 +499,21 @@ describe('GroupFramingExtensionThree', () => {
         padding: 0,
         aspect: 1,
         damping: 1,
-        screenPosition: [1, 0],
+        screenPosition: [0.5, 0],
       });
       const out = camera();
       damped.update(out, 0.1, false);
-      expect(out.position[2]).toBeCloseTo(sphereFit(1), 10);
-      expect(out.viewOffset[0]).toBe(1);
+      const halfViewFit = 1 / Math.sin(Math.atan(0.5));
+      expect(out.position[2]).toBeCloseTo(halfViewFit, 10);
+      expect(out.viewOffset[0]).toBe(0.5);
 
       group.members[0].radius = 5;
       damped.screenPosition = [0, 0];
       damped.update(out, 0.1, false);
-      expect(out.position[2]).toBeGreaterThan(sphereFit(1));
+      expect(out.position[2]).toBeGreaterThan(halfViewFit);
       expect(out.position[2]).toBeLessThan(sphereFit(5));
       expect(out.viewOffset[0]).toBeGreaterThan(0);
-      expect(out.viewOffset[0]).toBeLessThan(1);
+      expect(out.viewOffset[0]).toBeLessThan(0.5);
     });
 
     it('keeps its own progress when the Body resets out.position every frame', () => {

@@ -10,8 +10,8 @@ const scratchSize = new Vector3();
 const scratchRotation = new Quaternion();
 
 /**
- * Resolve how far a target reaches: an explicit `size`, else `radius`, else its geometry's bounds.
- * `dynamicSize` re-measures geometry instead of using the cached bounding box.
+ * Resolve how far a target reaches: an explicit `size`, else `radius`, else the bounds of its geometry or of all
+ * geometry below it. `dynamicSize` re-measures instead of using the cached bounds. `outCenter` as in `resolveTargetSize`.
  */
 export function readTargetExtent(
   out: TargetExtent,
@@ -20,14 +20,16 @@ export function readTargetExtent(
   radius: number | undefined,
   dynamicSize: boolean,
   slot: TargetSlot | null = null,
+  outCenter?: Vector3,
 ): TargetExtent {
   out.hasSize = false;
   if (radius !== undefined && !size) {
     out.radius = radius;
+    outCenter?.set(0, 0, 0);
     return out;
   }
   out.radius = 0;
-  if (!resolveTargetSize(scratchSize, target, size, radius, dynamicSize, slot)) return out;
+  if (!resolveTargetSize(scratchSize, target, size, radius, dynamicSize, slot, outCenter)) return out;
 
   out.hasSize = true;
   scratchSize.toArray(out.size);

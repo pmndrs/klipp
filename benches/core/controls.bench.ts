@@ -117,8 +117,4 @@ group('KlippControls, one camera frame @controls', () => {
       { panBounds: { center: [0, 2, 0], halfExtents: [8, 2, 8], rotation } },
     );
   });
-
-  bench('orbit, zoom and pan input, threeRing', function* () {
-    yield controls({ orbit: true, zoom: true, pan: true }, { orbit: { orbitStyle: 'threeRing' } });
-  });
 });
