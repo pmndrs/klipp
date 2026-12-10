@@ -5,10 +5,11 @@
  *   pnpm test                                          compare against fixtures (normal suite)
  *   pnpm vitest run test/golden --mode golden-record   re-record fixtures from the current code
  *
- * Re-record only for an intended behavior change, on Node 22, in a separate commit.
+ * Re-record only for an intended behavior change, on Node 24, in a separate commit. Recording removes fixtures of
+ * scenarios that are gone.
  * Tolerance is 1e-6 per number; quaternions are compared up to sign (q and -q are one rotation).
  */
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 import { describe, expect, it } from 'vitest';
@@ -56,4 +57,11 @@ describe('golden trajectories', () => {
       expect(firstMismatch(fixture.samples, samples)).toBeNull();
     });
   }
+
+  it('has a scenario for every fixture', () => {
+    const names = new Set(scenarios.map((scenario) => `${scenario.name}.json`));
+    const orphans = readdirSync(FIXTURES).filter((file) => !names.has(file));
+    if (RECORD) for (const file of orphans) rmSync(`${FIXTURES}${file}`);
+    else expect(orphans).toEqual([]);
+  });
 });
