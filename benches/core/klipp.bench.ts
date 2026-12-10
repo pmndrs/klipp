@@ -8,7 +8,7 @@ import { RotationComposerAim } from '../../src/core/aim/RotationComposerAim';
 import { FollowBody } from '../../src/core/body/FollowBody';
 import { HardLockToTargetBody } from '../../src/core/body/HardLockToTargetBody';
 import { GroupFramingExtension } from '../../src/core/extension/GroupFramingExtension';
-import { advance, register } from '../../src/core/internal';
+import { advance, register, setPriority } from '../../src/core/internal';
 import { Klipp } from '../../src/core/Klipp';
 import { BasicMultiChannelPerlinNoise } from '../../src/core/noise/BasicMultiChannelPerlinNoise';
 import { VirtualCamera } from '../../src/core/VirtualCamera';
@@ -74,28 +74,41 @@ group('VirtualCamera.update @controller', () => {
 
 /** Picking the camera and blending only: the cameras' states are fixed and no pieces run. */
 group('Klipp.tick @core', () => {
-  function makeCoreWithCameras(count: number): Klipp {
+  function makeCoreWithCameras(count: number): { core: Klipp; names: string[] } {
     const core = new Klipp();
-    for (let i = 0; i < count; i++) {
+    const names = Array.from({ length: count }, (_, i) => `cam-${i}`);
+    names.forEach((name, i) => {
       const state = cameraState.create();
       vec3.set(state.position, i, 0, 0);
-      core[register]({ name: `cam-${i}`, priority: i, state });
-    }
-    return core;
+      core[register]({ name, priority: i, state });
+    });
+    return { core, names };
   }
 
-  bench('1 registered camera', function* () {
-    const core = makeCoreWithCameras(1);
+  bench('one camera, no blend', function* () {
+    const { core } = makeCoreWithCameras(1);
     yield () => core[advance](0.016).position[0];
   });
 
-  bench('10 registered cameras', function* () {
-    const core = makeCoreWithCameras(10);
-    yield () => core[advance](0.016).position[0];
+  // A 2 s blend to a new winner every second, so it always blends, mostly out of a blend cut short.
+  bench('always blending, a new winner every second among 10 cameras', function* () {
+    const { core, names } = makeCoreWithCameras(10);
+    let frame = 0;
+    yield () => {
+      if (++frame % 60 === 0) core[setPriority](names[(frame / 60) % names.length], 10 + frame);
+      return core[advance](0.016).position[0];
+    };
   });
 
-  bench('50 registered cameras', function* () {
-    const core = makeCoreWithCameras(50);
-    yield () => core[advance](0.016).position[0];
-  });
+  // Picking the winner goes through every camera, so it grows with their number.
+  for (const count of [10, 50]) {
+    bench(`setPriority every frame among ${count} cameras`, function* () {
+      const { core, names } = makeCoreWithCameras(count);
+      let frame = 0;
+      yield () => {
+        core[setPriority](names[0], ++frame % 2 === 0 ? 0 : 100);
+        return core[advance](0.016).position[0];
+      };
+    });
+  }
 });
