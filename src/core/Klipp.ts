@@ -253,7 +253,7 @@ export class Klipp extends CameraMixer {
   /** Moves the damped insets toward `insets`. Returns `true` while they are still moving. */
   private dampInsets(dt: number): boolean {
     const { _insets: target, _currentInsets: current, insetDampers: dampers } = this;
-    const snap = typeof this.insetsDamping === 'number' && this.insetsDamping <= 0;
+    const snap = damping.isInstant(this.insetsDamping);
     current.top = this.dampInset(dampers.top, target.top, snap, dt);
     current.right = this.dampInset(dampers.right, target.right, snap, dt);
     current.bottom = this.dampInset(dampers.bottom, target.bottom, snap, dt);

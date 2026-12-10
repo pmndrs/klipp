@@ -149,7 +149,7 @@ export function trackTarget(
   }
   vec3.copy(state.previousOffset, offset);
   state.hasPrevious = true;
-  if (typeof params.damping === 'number' && params.damping <= 0) {
+  if (damping.isInstant(params.damping)) {
     return vec3.copy(out, vec3.copy(state.trackedPoint, scratchGoal));
   }
 

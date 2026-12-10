@@ -173,7 +173,7 @@ export function update(
   // Recompute the desired depth so target motion remains visible inside the dead zone.
   if (!insideDepthDeadZone) {
     if (activating && !skipReset) damping.reset(state.depthDamper);
-    const instant = typeof params.damping === 'number' && params.damping <= 0;
+    const instant = damping.isInstant(params.damping);
     state.depthDamper.value = currentDepth;
     const dampedDepth = instant
       ? desiredDepth

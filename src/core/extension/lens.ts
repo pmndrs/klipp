@@ -126,7 +126,7 @@ function dampLensField(
   dt: number,
   maxSpeed: number,
 ): number {
-  if (typeof dampingTime === 'number' && dampingTime <= 0) return target;
+  if (damping.isInstant(dampingTime)) return target;
   damper.value = current;
   return damping.damp(damper, target, dampingTime, dt, maxSpeed).value;
 }

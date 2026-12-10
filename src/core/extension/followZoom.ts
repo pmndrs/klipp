@@ -56,7 +56,7 @@ export function update(
 
   // The free part's width over the whole view's height, which `fov` and `orthographicSize` span.
   const widthPerHeight = params.aspect * params.freeHeight;
-  const instant = typeof params.damping === 'number' && params.damping <= 0;
+  const instant = damping.isInstant(params.damping);
   if (params.orthographic) {
     const width = instant ? params.width : damping.damp(state.damper, params.width, params.damping, dt).value;
     out.orthographicSize = width / (2 * widthPerHeight);
