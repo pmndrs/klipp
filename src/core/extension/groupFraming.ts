@@ -2,12 +2,12 @@ import { clamp, vec2, vec3, type Vec3 } from 'math';
 import { box3, type Box3 } from 'math/shapes';
 
 import * as basis from '../basis';
+import * as cameraSpace from '../cameraSpace';
 import * as targetExtent from '../targetExtent';
 import type { CameraState } from '../cameraState';
 import { withDefaults } from '../params';
 import type { TargetExtent } from '../targetExtent';
 
-import * as cameraSpace from '../aim/cameraSpace';
 import * as damping from '../damping/damping';
 import type { DamperState, DampingConstant } from '../damping/damping';
 

@@ -1,10 +1,10 @@
 import { vec3, type Quat, type Vec3 } from 'math';
 
+import * as cameraSpace from '../cameraSpace';
 import type { CameraState } from '../cameraState';
 import type { Obstacles } from '../Obstacles';
 import { withDefaults } from '../params';
 
-import * as cameraSpace from '../aim/cameraSpace';
 import { lookRotation } from '../aim/lookRotation';
 import type { DampingConstant } from '../damping/damping';
 

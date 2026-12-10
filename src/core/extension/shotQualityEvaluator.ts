@@ -1,10 +1,9 @@
 import { clamp, vec3, type Vec3 } from 'math';
 
+import * as cameraSpace from '../cameraSpace';
 import type { CameraState } from '../cameraState';
 import type { Obstacles } from '../Obstacles';
 import { withDefaults } from '../params';
-
-import * as cameraSpace from '../aim/cameraSpace';
 
 import * as lineOfSight from './lineOfSight';
 

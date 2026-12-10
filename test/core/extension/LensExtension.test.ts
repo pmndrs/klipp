@@ -1,7 +1,7 @@
 import { degreesToRadians, vec3 } from 'math';
 import { describe, expect, it } from 'vitest';
 
-import * as cameraSpace from '../../../src/core/aim/cameraSpace';
+import * as cameraSpace from '../../../src/core/cameraSpace';
 import * as cameraState from '../../../src/core/cameraState';
 import * as targetPose from '../../../src/core/targetPose';
 import { RotationComposerAim } from '../../../src/core/aim/RotationComposerAim';

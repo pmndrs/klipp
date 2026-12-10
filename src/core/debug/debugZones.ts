@@ -1,8 +1,8 @@
 import { clamp } from 'math';
 
+import * as cameraSpace from '../cameraSpace';
 import type { CameraState } from '../cameraState';
 
-import * as cameraSpace from '../aim/cameraSpace';
 import * as groupFraming from '../extension/groupFraming';
 import type { GroupFramingParams } from '../extension/groupFraming';
 
