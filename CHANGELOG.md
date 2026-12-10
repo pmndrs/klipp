@@ -11,6 +11,7 @@ This release keeps the camera clear of the scene: `Deoccluder`, `Decollider`, `S
 - `InputSystem.mouse` holds the buttons as `MouseButtons` bitmasks in `held`, `pressed` and `released` instead of the `buttons` sets: `(inputSystem.mouse.held & MouseButtons.left) !== 0`. ([#184](https://github.com/pmndrs/klipp/pull/184))
 - A `TargetSlot` from `TargetRegistry` holds this frame's transform only after `readSlot(slot)`, not after `refresh()`. ([#189](https://github.com/pmndrs/klipp/pull/189))
 - `TargetGroup` no longer holds the slots of its members: `targetSlots` and `slotOf` are gone, `GroupFramingExtensionThree.targetSlots` holds them, and `resolveMembers`, `resolveMemberSize` and `computeBounds` take them as their last argument. ([#208](https://github.com/pmndrs/klipp/pull/208))
+- `KlippControls` no longer takes `orbitStyle`, `orbits` and `splineCurvature` in `orbit`: it orbits on a sphere, since on three rings zoom, `fit` and `setLookAt` did nothing. ([#211](https://github.com/pmndrs/klipp/pull/211))
 
 ### ✨ New Features
 

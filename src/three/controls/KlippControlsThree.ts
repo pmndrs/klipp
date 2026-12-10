@@ -63,7 +63,7 @@ export type KlippControlsThreeOptions = Omit<
 > & {
   /** Starting pose, applied on creation. Defaults to the real camera's pose. */
   initialState?: InitialCameraState;
-  /** Settings of the orbit around the target. Its radius follows `distance` and `zoom`. */
+  /** Settings of the orbit around the target, a sphere whose radius follows `distance` and `zoom`. */
   orbit?: Omit<OrbitOptions, 'targetOffset'> & { targetOffset?: Vector3Like };
 };
 

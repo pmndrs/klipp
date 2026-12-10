@@ -37,8 +37,8 @@ export type KlippControlsOptions<T = TargetPose | null, B = ConfinerBounds | nul
     target?: T;
     /** A box or a sphere in world space the center of the orbit stays in. */
     panBounds?: B;
-    /** Settings of the orbit around the target. Its radius follows `distance` and `zoom`. */
-    orbit?: Omit<Partial<OrbitFollowParams>, 'radius'>;
+    /** Settings of the orbit around the target, a sphere whose radius follows `distance` and `zoom`. */
+    orbit?: Omit<Partial<OrbitFollowParams>, 'radius' | 'orbitStyle' | 'orbits' | 'splineCurvature'>;
   };
 
 /** Transition events plus when the viewer starts and stops controlling the camera, and when it starts and stops moving. */

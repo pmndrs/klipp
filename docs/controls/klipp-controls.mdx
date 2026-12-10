@@ -36,7 +36,7 @@ The camera's own settings, `name`, `priority`, `active`, `hints`, `initialState`
 | `panBounds` | A box or a sphere in world space the center of the orbit stays in. See [How it moves](#how-it-moves). | `null` |
 | `panSlowingDistance` | Width of the zone inside the edge of `panBounds` where panning toward the edge slows down, in world units. `0` stops it at the edge. | `0` |
 | `panLock` | Axes the center of the orbit doesn't pan along: `{ x, y, z, frame }`. See [How it moves](#how-it-moves). | none |
-| `orbit` | Settings of the orbit, the same as on [`OrbitFollow`](/body/orbit-follow#settings) but `radius`: `damping`, `bindingMode`, `orbitStyle`, `targetOffset` and the rest. Later on, change them on `controls.orbit`. | |
+| `orbit` | Settings of the orbit, the same as on [`OrbitFollow`](/body/orbit-follow#settings) but `radius`, `orbitStyle`, `orbits` and `splineCurvature`: `damping`, `bindingMode`, `targetOffset` and the rest. It always orbits on a sphere. Later on, change them on `controls.orbit`. | |
 | `horizontal`, `vertical`, `zoom` | Settings for each axis, like `damping`, `recentering` or `autoMove`. `zoom` takes no `range`: it follows `minDistance` and `maxDistance`. Later on, change them on `controls.horizontal` and the others. | see [Axes](#axes) |
 | `pan` | `damping` and `maxSpeed` of `panX` and `panY`. | |
 | `debug` | React only. Draws the orbit in the scene. | `false` |
