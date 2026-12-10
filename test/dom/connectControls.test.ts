@@ -92,6 +92,19 @@ describe('connectControls', () => {
     expect(controls.zoom.value).toBeCloseTo(0.1, 9);
   });
 
+  it('takes no input while the Klipp is disabled', () => {
+    const { klipp, controls, element } = setup();
+    klipp.mode = 'disabled';
+    for (let i = 0; i < 20; i++) scroll(element, -100);
+    klipp.mode = 'enabled';
+    klipp.update(1 / 60);
+    expect(controls.zoom.value).toBe(0);
+
+    scroll(element, -100);
+    klipp.update(1 / 60);
+    expect(controls.zoom.value).toBeCloseTo(0.1, 9);
+  });
+
   it('stops taking input once stopped', () => {
     const { klipp, controls, element, connection } = setup();
     connection.stop();

@@ -3,7 +3,7 @@ import { clamp, vec2, vec3, type Vec2, type Vec3 } from 'math';
 import * as cameraState from './cameraState';
 import { CameraMixer } from './CameraMixer';
 import type { CameraState } from './cameraState';
-import { advance, currentInsets, root, runCameras, subscribeFrameEnd } from './internal';
+import { advance, currentInsets, root, runCameras, subscribeDisabled, subscribeFrameEnd } from './internal';
 import type { KlippParams } from './klippState';
 import type { Obstacles } from './Obstacles';
 
@@ -49,6 +49,7 @@ export class Klipp extends CameraMixer {
   private readonly updates = new Set<FrameUpdate>();
   private readonly frameRequestListeners = new Set<() => void>();
   private readonly frameEndListeners = new Set<() => void>();
+  private readonly disabledListeners = new Set<() => void>();
   private readonly output = cameraState.create();
   private readonly previousResult = cameraState.create();
   private settled = false;
@@ -85,9 +86,11 @@ export class Klipp extends CameraMixer {
   /** Switching back to `'enabled'` writes the next shot even if it did not change, to take the camera back. */
   set mode(mode: KlippMode) {
     if (mode === this._mode) return;
+    const disabledChanged = (mode === 'disabled') !== (this._mode === 'disabled');
     this._mode = mode;
     if (mode === 'enabled') this.requestWrite();
     else this.requestFrame();
+    if (disabledChanged) for (const listener of this.disabledListeners) listener();
   }
 
   /** The shot of the last `update`. Read it after `update` to put it on your camera. */
@@ -217,6 +220,11 @@ export class Klipp extends CameraMixer {
   [subscribeFrameEnd](listener: () => void): () => void {
     this.frameEndListeners.add(listener);
     return () => this.frameEndListeners.delete(listener);
+  }
+
+  [subscribeDisabled](listener: () => void): () => void {
+    this.disabledListeners.add(listener);
+    return () => this.disabledListeners.delete(listener);
   }
 
   private runFrame(dt: number): boolean {

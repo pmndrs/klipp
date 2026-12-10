@@ -19,6 +19,7 @@ import {
   skip,
   startFresh,
   started,
+  subscribeDisabled,
   subscribeFrameEnd,
 } from './internal';
 import type { Insets, Klipp } from './Klipp';
@@ -172,7 +173,8 @@ export class VirtualCameraBase<
 
   /**
    * Calls `start` while this camera is on screen, and the function it returns once it leaves. On screen means its
-   * share of the shot is at least `blendThreshold`, as it blends in and as it blends out. Returns a function that stops.
+   * share of the shot is at least `blendThreshold`, as it blends in and as it blends out, and its `Klipp` is not
+   * `'disabled'`. Returns a function that stops.
    */
   whileOnScreen(start: () => () => void, { blendThreshold = 1 }: WhileOnScreenOptions = {}): () => void {
     const watcher: ScreenWatcher = { start, threshold: blendThreshold, stop: null };
@@ -212,7 +214,9 @@ export class VirtualCameraBase<
       unsubscribes.push(mixer.subscribeActiveCamera(this.checkScreen), mixer.subscribeLiveCamera(this.checkScreen));
     }
     const klipp = this.klipp;
-    if (klipp) unsubscribes.push(klipp[subscribeFrameEnd](this.checkScreen));
+    if (klipp) {
+      unsubscribes.push(klipp[subscribeFrameEnd](this.checkScreen), klipp[subscribeDisabled](this.checkScreen));
+    }
     this.stopWatchingScreen = () => {
       for (const unsubscribe of unsubscribes) unsubscribe();
     };
@@ -230,9 +234,9 @@ export class VirtualCameraBase<
       do {
         this.screenChanged = false;
         const weight = this.screenWeight;
-        const active = this.isActiveOnScreen();
+        const shown = (weight > 0 || this.isActiveOnScreen()) && this.klipp?.mode !== 'disabled';
         for (const watcher of this.screenWatchers) {
-          const onScreen = (weight > 0 || active) && weight >= watcher.threshold;
+          const onScreen = shown && weight >= watcher.threshold;
           if (onScreen && !watcher.stop) watcher.stop = watcher.start();
           else if (!onScreen && watcher.stop) {
             const stop = watcher.stop;

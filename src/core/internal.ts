@@ -18,6 +18,8 @@ export const setHints = Symbol('setHints');
 export const setActive = Symbol('setActive');
 /** Call a listener at the end of every `Klipp.update`. Returns a function that stops. */
 export const subscribeFrameEnd = Symbol('subscribeFrameEnd');
+/** Call a listener whenever a `Klipp` turns `'disabled'` or back. Returns a function that stops. */
+export const subscribeDisabled = Symbol('subscribeDisabled');
 /** Advance a mixer's arbitration and blend, without running any camera. */
 export const advance = Symbol('advance');
 /** Warn when another camera in a mixer already has this camera's name. */

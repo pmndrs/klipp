@@ -64,6 +64,7 @@ This release keeps the camera clear of the scene: `Deoccluder`, `Decollider`, `S
 - `<GroupFraming debug>` no longer resets fields set through its `ref` when the debug box changes. ([#208](https://github.com/pmndrs/klipp/pull/208))
 - `<Klipp.Events>` hears the first camera and not the unmount of the tree, wherever it is placed. ([#208](https://github.com/pmndrs/klipp/pull/208))
 - `BlendDriver.tick` takes the scene `up`, so its blend hints arc around it as the blends of `Klipp` do. ([#210](https://github.com/pmndrs/klipp/pull/210))
+- No camera is on screen while its `Klipp` is `'disabled'`, so `connectControls` and `<InputController>` take no input then, and the camera no longer jumps by what was scrolled meanwhile once it is enabled. ([#211](https://github.com/pmndrs/klipp/pull/211))
 
 ## [0.19.0](https://github.com/pmndrs/klipp/releases/tag/v0.19.0) - 2026-11-25 - Full Control
 
