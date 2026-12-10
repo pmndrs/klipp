@@ -319,7 +319,10 @@ describe('Klipp / useKlipp', () => {
       </Klipp>,
       { frameloop: 'demand' },
     );
-    const update = vi.spyOn(core!, 'update').mockReturnValue(true);
+    // A frame with nothing moving, so the next one starts idle however the mount's frames ended.
+    const update = vi.spyOn(core!, 'update').mockReturnValue(false);
+    await renderer.advanceFrames(1, 0.05);
+    update.mockClear().mockReturnValue(true);
     await renderer.advanceFrames(2, 0.05);
     expect(update.mock.calls.map(([dt]) => dt)).toEqual([1 / 30, 0.05]);
   });
