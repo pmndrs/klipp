@@ -5,6 +5,8 @@ export type { CameraState } from './cameraState';
 
 export { EventDispatcher, type DispatchedEvent, type EventListener } from './EventDispatcher';
 
+export { Klipp, type FrameUpdate, type Insets, type KlippMode, type KlippOptions } from './Klipp';
+
 export * as klippState from './klippState';
 export type {
   CameraSelection,
@@ -15,7 +17,6 @@ export type {
   KlippState,
   VirtualCameraConfig,
 } from './klippState';
-export { Klipp, type FrameUpdate, type Insets, type KlippMode, type KlippOptions } from './Klipp';
 
 export type { Obstacles } from './Obstacles';
 
