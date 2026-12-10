@@ -333,6 +333,23 @@ describe('PositionComposerBodyThree', () => {
       expect(depthOf(out, target)).toBeCloseTo(13, 4);
     });
 
+    it('lands the target at screenPosition at the depth it keeps, not at cameraDistance (real bug)', () => {
+      const target = new Vector3(0, 0, -12.5);
+      const body = new PositionComposerBodyThree(target, {
+        cameraDistance: 10,
+        screenPosition: [0.5, 0],
+        aspect: 1,
+        damping: 0,
+      });
+      body.depthDeadZone = 3;
+      const out = cameraState.create();
+
+      body.update(out, 0.1, false);
+
+      expect(depthOf(out, target)).toBeCloseTo(12.5, 5);
+      expect(projectToScreen(out, 1, target).x).toBeCloseTo(0.5, 4);
+    });
+
     it('tolerates gradual drift inside it over many frames (real bug: a frozen desired depth fought the target)', () => {
       const target = new Vector3(0, 0, -10);
       const body = new PositionComposerBodyThree(target, {

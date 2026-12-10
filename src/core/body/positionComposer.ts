@@ -182,7 +182,9 @@ export function update(
   }
 
   vec3.subtract(scratchRelative, target, position);
-  const halfHeight = cameraSpace.halfHeightAt(out, params.orthographic, params.cameraDistance) * params.freeHeight;
+  const depth = vec3.dot(scratchRelative, scratchForward);
+  const framedDepth = depth > 0 ? depth : params.cameraDistance;
+  const halfHeight = cameraSpace.halfHeightAt(out, params.orthographic, framedDepth) * params.freeHeight;
   const halfWidth = halfHeight * params.aspect;
 
   targetExtent.project(scratchExtents, extent, scratchRight, scratchUp);
