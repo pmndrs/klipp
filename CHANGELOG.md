@@ -74,6 +74,7 @@ This release keeps the camera clear of the scene: `Deoccluder`, `Decollider`, `S
 - `GroupFraming` frames a measured member around its geometry, so a model with its origin at its base is no longer half out of the frame. ([#211](https://github.com/pmndrs/klipp/pull/211))
 - A `SkinnedMesh` target is measured in its current pose, so `recalculateSize()` follows its animation. ([#211](https://github.com/pmndrs/klipp/pull/211))
 - `PanTilt`'s `lookAt`, `setFromRotation` and its start from the previous camera aim exactly there with a tilted target, instead of a few degrees off. ([#212](https://github.com/pmndrs/klipp/pull/212))
+- `maxSpeed` of `HardLockToTarget`, `Follow`, `OrbitFollow` and `PositionComposer` caps the camera's speed, instead of each axis on its own, which let it move up to 1.7× faster on a diagonal. ([#212](https://github.com/pmndrs/klipp/pull/212))
 
 ## [0.19.0](https://github.com/pmndrs/klipp/releases/tag/v0.19.0) - 2026-11-25 - Full Control
 
