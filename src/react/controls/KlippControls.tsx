@@ -85,7 +85,9 @@ export function KlippControls(props: KlippControlsProps) {
     modifiers,
     touches,
     wheel,
+    wheelX,
     pinch,
+    twist,
     suppressContextMenu = true,
     debug = false,
     children,
@@ -120,7 +122,7 @@ export function KlippControls(props: KlippControlsProps) {
   useImperativeHandle(ref, () => camera, [camera]);
   useInvalidateOnRender();
   const { isActive, isLive } = useCameraRegistration(camera, { name, priority, hints, active });
-  const mapping = controls.inputConfig(axisNames, { mouseButtons, modifiers, touches, wheel, pinch });
+  const mapping = controls.inputConfig(axisNames, { mouseButtons, modifiers, touches, wheel, wheelX, pinch, twist });
 
   return (
     <VirtualCameraProvider camera={camera} isActive={isActive} isLive={isLive}>

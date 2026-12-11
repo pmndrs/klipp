@@ -322,7 +322,9 @@ export function inputConfig<A>(
         : { ctrl: { left: dolly }, meta: panInstead, shift: panInstead, ...overrides.modifiers },
     touches: { one: orbit, two: pan, three: pan, ...overrides.touches },
     wheel: overrides.wheel === undefined ? { axis: zoom, gain: 0.001 } : overrides.wheel,
+    wheelX: overrides.wheelX,
     pinch: overrides.pinch === undefined ? { axis: zoom } : overrides.pinch,
+    twist: overrides.twist,
   };
 }
 

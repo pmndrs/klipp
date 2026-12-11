@@ -253,7 +253,7 @@ describe('InputControllerDom', () => {
     el.remove();
   });
 
-  it('leaves scrolling to the page unless wheel is mapped, and pinch zoom unless pinch is', () => {
+  it('leaves scrolling to the page unless wheel or wheelX is mapped, and pinch zoom unless pinch is', () => {
     const el = document.createElement('div');
     document.body.appendChild(el);
     controller = new InputControllerDom(emptyConfig());
@@ -266,6 +266,11 @@ describe('InputControllerDom', () => {
 
     expect([blocked({}), blocked({ ctrlKey: true })]).toEqual([false, false]);
 
+    controller.config.wheelX = { axis: new InputAxis() };
+    controller.update();
+    expect([blocked({}), blocked({ ctrlKey: true })]).toEqual([true, false]);
+
+    controller.config.wheelX = null;
     controller.config.wheel = { axis: new InputAxis() };
     controller.update();
     expect([blocked({}), blocked({ ctrlKey: true })]).toEqual([true, false]);

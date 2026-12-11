@@ -91,7 +91,9 @@ function buildConfig(owner: InputAxisOwner, props: InputControllerProps): InputC
       three: resolveSource(owner, props.touches?.three),
     },
     wheel: resolveAxisSource(owner, props.wheel),
+    wheelX: resolveAxisSource(owner, props.wheelX),
     pinch: resolveAxisSource(owner, props.pinch),
+    twist: resolveAxisSource(owner, props.twist),
   };
 }
 

@@ -151,4 +151,27 @@ describe('InputController - single-axis sources', () => {
     step();
     expect(axis.held).toBe(false);
   });
+
+  it('feeds horizontal wheel scrolling with right as positive', () => {
+    const { axis, controller, step } = single();
+    controller.config.wheelX = { axis, gain: 0.01 };
+    controller.input.wheelDeltaX = 100;
+    step();
+    expect(axis.value).toBeCloseTo(1, 10);
+  });
+
+  it('feeds a twist and holds its axis while two fingers are down', () => {
+    const { axis, controller, step } = single();
+    controller.config.twist = { axis, gain: 0.5 };
+    controller.input.twistDelta = 10;
+    controller.input.touchTwoHeld = true;
+    step();
+    expect(axis.value).toBeCloseTo(5, 10);
+    expect(axis.held).toBe(true);
+
+    controller.input.twistDelta = 0;
+    controller.input.touchTwoHeld = false;
+    step();
+    expect(axis.held).toBe(false);
+  });
 });
