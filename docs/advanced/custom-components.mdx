@@ -39,6 +39,7 @@ camera.addNoise({ update });     // stacks
 | `camera` | Set to the camera the piece is on, to ask for a frame: `this.camera?.klipp?.requestFrame()`. |
 | `onActivated` | Called each time the camera becomes the active one among its siblings, before its next update. For a move that starts over with every shot. |
 | `applyAfter` | When an Extension runs: `'start'` before the Body, to set the lens; `'body'` right after the Body, to limit where it put the camera; `'aim'`, the default, after the Aim; `'finalize'` last, after the Noise, to judge the finished shot. With `'start'` and `'body'`, only set the lens or limit the position: an offset would carry over to the next frame. |
+| `enabled` | `false` skips the piece, keeping its place. Enabled again, it gets `justActivated` once, to start over. |
 
 ## Example: drift toward the pointer
 

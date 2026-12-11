@@ -12,16 +12,19 @@ import { useVirtualCamera } from '../VirtualCameraContext';
 export type ConfinerProps = ConfinerOptions & {
   /** The box or sphere to keep the camera in: a three.js `Box3`, `Sphere` or `OBB`, or core bounds. */
   bounds?: ConfinerBoundsThree;
+  /** `false` skips it, keeping its place in the camera. Enabled again, it starts over. */
+  enabled?: boolean;
   ref?: Ref<ConfinerExtensionThree>;
 };
 
 /** Keeps the camera inside a box or a sphere. */
-export function Confiner({ bounds = null, ref, ...settings }: ConfinerProps) {
+export function Confiner({ bounds = null, enabled = true, ref, ...settings }: ConfinerProps) {
   const camera = useVirtualCamera();
   const params = confiner.createParams(settings);
   const [extension] = useState(() => new ConfinerExtensionThree(bounds, params));
   extension.bounds = bounds;
   Object.assign(extension, params);
+  extension.enabled = enabled;
 
   useImperativeHandle(ref, () => extension, [extension]);
   useInvalidateOnRender();

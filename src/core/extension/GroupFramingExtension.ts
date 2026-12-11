@@ -15,6 +15,8 @@ export type GroupFramingOptions = Partial<GroupFramingParams>;
 
 /** Keeps a group of members in frame by adjusting distance and view offset. Layers override `readMembers`. */
 export class GroupFramingExtension implements GroupFramingParams {
+  /** `false` skips it, keeping its place in the camera. Enabled again, it starts over. */
+  enabled = true;
   /** The members, updated by the caller every frame. */
   members: readonly GroupMember[];
   declare positionMode: GroupPositionMode;

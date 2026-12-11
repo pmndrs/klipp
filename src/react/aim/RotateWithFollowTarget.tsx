@@ -12,16 +12,19 @@ import { useVirtualCamera } from '../VirtualCameraContext';
 export type RotateWithFollowTargetProps = RotateWithFollowTargetOptions & {
   /** Target rotation to copy. Unresolved targets are ignored. */
   target?: Target;
+  /** `false` skips it, keeping its place in the camera. Enabled again, it starts over. */
+  enabled?: boolean;
   ref?: Ref<RotateWithFollowTargetAimThree>;
 };
 
 /** Copies a target's rotation, optionally with damping. */
-export function RotateWithFollowTarget({ target, ref, ...settings }: RotateWithFollowTargetProps) {
+export function RotateWithFollowTarget({ target, enabled = true, ref, ...settings }: RotateWithFollowTargetProps) {
   const camera = useVirtualCamera();
   const params = rotateWithFollowTarget.createParams(settings);
   const [aim] = useState(() => new RotateWithFollowTargetAimThree(target, params));
   aim.target = target;
   Object.assign(aim, params);
+  aim.enabled = enabled;
 
   useImperativeHandle(ref, () => aim, [aim]);
   useInvalidateOnRender();

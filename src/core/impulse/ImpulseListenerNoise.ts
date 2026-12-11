@@ -13,6 +13,8 @@ export type ImpulseListenerOptions = Partial<ImpulseListenerParams> & {
 
 /** Applies impulse offsets and optional strength-driven Perlin shake. */
 export class ImpulseListenerNoise implements ImpulseListenerParams {
+  /** `false` skips it, keeping its place in the camera. Enabled again, it starts over. */
+  enabled = true;
   declare field: ImpulseField;
   declare channelMask: number;
   declare gain: number;

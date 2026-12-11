@@ -13,15 +13,18 @@ import { useVirtualCamera } from '../VirtualCameraContext';
 import { withoutCameraFields } from '../withoutCameraFields';
 
 export type CameraOffsetProps = Omit<CameraOffsetThreeOptions, 'orthographic'> & {
+  /** `false` skips it, keeping its place in the camera. Enabled again, it starts over. */
+  enabled?: boolean;
   ref?: Ref<CameraOffsetExtensionThree>;
 };
 
 /** Moves the camera in its own space after the Body and Aim. */
-export function CameraOffset({ offset, ref, ...settings }: CameraOffsetProps) {
+export function CameraOffset({ offset, enabled = true, ref, ...settings }: CameraOffsetProps) {
   const camera = useVirtualCamera();
   const { offset: defaultOffset, ...params } = withoutCameraFields(cameraOffset.createParams(settings));
   const [extension] = useState(() => new CameraOffsetExtensionThree(params));
   Object.assign(extension, params);
+  extension.enabled = enabled;
   resolveVec3(extension.offset, offset ?? defaultOffset);
 
   useImperativeHandle(ref, () => extension, [extension]);

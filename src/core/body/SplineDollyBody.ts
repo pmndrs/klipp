@@ -16,6 +16,8 @@ export type SplineDollyOptions<T = TargetPose | null> = Partial<SplineDollyParam
 
 /** Moves the camera along a path, to `position` or by itself. */
 export class SplineDollyBody<T = TargetPose | null> implements SplineDollyParams {
+  /** `false` skips it, keeping its place in the camera. Enabled again, it starts over. */
+  enabled = true;
   target: T;
   declare spline: Spline | null;
   declare position: number;

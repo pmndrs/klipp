@@ -10,6 +10,8 @@ export type RotateWithFollowTargetOptions = Partial<RotateWithFollowTargetParams
 
 /** Follows the target's rotation. Layers override `readTarget` to read their own targets. */
 export class RotateWithFollowTargetAim<T = TargetPose | null> implements RotateWithFollowTargetParams {
+  /** `false` skips it, keeping its place in the camera. Enabled again, it starts over. */
+  enabled = true;
   target: T;
   declare damping: DampingConstant;
   declare maxSpeed: number;

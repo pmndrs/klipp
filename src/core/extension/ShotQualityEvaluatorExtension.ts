@@ -12,6 +12,8 @@ export type ShotQualityEvaluatorOptions = Partial<ShotQualityEvaluatorParams> & 
 
 /** Judges the finished shot by whether the camera sees its target and how far it is, with `klipp.obstacles`. */
 export class ShotQualityEvaluatorExtension implements ShotQualityEvaluatorParams {
+  /** `false` skips it, keeping its place in the camera. Enabled again, it starts over. */
+  enabled = true;
   declare minimumDistanceFromTarget: number;
   declare cameraRadius: number;
   declare optimalDistance: number;

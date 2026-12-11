@@ -20,6 +20,8 @@ export type SplineDollyProps = Omit<SplineDollyThreeOptions, 'spline'> & {
   spline?: SplineSource | Spline | null;
   /** Draws the path, its knots and the camera's point on it. */
   debug?: boolean;
+  /** `false` skips it, keeping its place in the camera. Enabled again, it starts over. */
+  enabled?: boolean;
   ref?: Ref<SplineDollyBodyThree>;
 };
 
@@ -31,6 +33,7 @@ export function SplineDolly({
   tension = 0,
   splineOffset,
   debug = false,
+  enabled = true,
   ref,
   ...settings
 }: SplineDollyProps) {
@@ -40,6 +43,7 @@ export function SplineDolly({
   const [body] = useState(() => new SplineDollyBodyThree({ ...params, target }));
   body.target = target;
   Object.assign(body, params);
+  body.enabled = enabled;
   resolveVec3(body.splineOffset, splineOffset ?? defaultSplineOffset);
 
   useImperativeHandle(ref, () => body, [body]);

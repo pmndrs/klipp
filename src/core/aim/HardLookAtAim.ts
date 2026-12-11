@@ -8,6 +8,8 @@ export type HardLookAtOptions = Partial<HardLookAtParams>;
 
 /** Rotates so the target is dead-center. Layers override `readTarget` to read their own targets. */
 export class HardLookAtAim<T = TargetPose | null> implements HardLookAtParams {
+  /** `false` skips it, keeping its place in the camera. Enabled again, it starts over. */
+  enabled = true;
   target: T;
   declare lookAt: 'target' | 'body';
 

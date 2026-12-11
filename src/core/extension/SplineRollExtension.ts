@@ -18,6 +18,8 @@ const isDolly = (body: BodyPiece | null): body is BodyPiece & SplineDollyLike & 
  * direction of travel, before the Aim frames with it.
  */
 export class SplineRollExtension implements SplineRollParams {
+  /** `false` skips it, keeping its place in the camera. Enabled again, it starts over. */
+  enabled = true;
   declare points: SplineRollPoint[];
   declare easing: number;
   readonly applyAfter = 'body';

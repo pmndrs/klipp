@@ -29,6 +29,7 @@ This release keeps the camera clear of the scene: `Deoccluder`, `Decollider`, `S
 - [`Confiner`](https://pmndrs.github.io/klipp/docs/extension/confiner) and `panBounds` of `KlippControls` take an oriented box, `{ center, halfExtents, rotation }`, or a three.js `OBB`. ([#199](https://github.com/pmndrs/klipp/pull/199))
 - `<InputController>` and `<KlippControls>` listen on the Canvas `eventSource` when it has one, or on the element given as `domElement`. ([#208](https://github.com/pmndrs/klipp/pull/208))
 - A `Group` target, like a loaded model, is measured from all meshes in it, so `GroupFraming`, `PositionComposer` and `RotationComposer` frame it without a `radius` or `size`. ([#211](https://github.com/pmndrs/klipp/pull/211))
+- `enabled` on every Body, Aim, Extension and Noise, and the `enabled` prop of their components, turns one off while keeping its place in the camera: a `CameraOffset` switched on for aiming still runs before the `Deoccluder` after it. ([#212](https://github.com/pmndrs/klipp/pull/212))
 
 ### ⚡ Performance
 

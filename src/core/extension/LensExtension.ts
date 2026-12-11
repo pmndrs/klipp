@@ -15,6 +15,8 @@ export type LensOptions = Partial<LensParams> & {
 
 /** Overrides lens fields with independent damping, and magnifies the view with the `zoom` input axis. */
 export class LensExtension implements LensParams, InputAxisOwner {
+  /** `false` skips it, keeping its place in the camera. Enabled again, it starts over. */
+  enabled = true;
   declare fov?: number;
   declare orthographicSize?: number;
   declare near?: number;

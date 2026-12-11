@@ -11,13 +11,16 @@ import { useVirtualCamera } from '../VirtualCameraContext';
 import { useBasicMultiChannelPerlinNoise } from './useBasicMultiChannelPerlinNoise';
 
 export type BasicMultiChannelPerlinProps = BasicMultiChannelPerlinThreeOptions & {
+  /** `false` skips it, keeping its place in the camera. Enabled again, it starts over. */
+  enabled?: boolean;
   ref?: Ref<BasicMultiChannelPerlinNoiseThree>;
 };
 
 /** Adds position and rotation noise to the camera. */
-export function BasicMultiChannelPerlin({ ref, ...props }: BasicMultiChannelPerlinProps) {
+export function BasicMultiChannelPerlin({ enabled = true, ref, ...props }: BasicMultiChannelPerlinProps) {
   const camera = useVirtualCamera();
   const noise = useBasicMultiChannelPerlinNoise(props);
+  noise.enabled = enabled;
 
   useImperativeHandle(ref, () => noise, [noise]);
   useInvalidateOnRender();

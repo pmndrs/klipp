@@ -24,6 +24,8 @@ const isDolly = (body: BodyPiece | null): body is BodyPiece & SplineDollyLike =>
  * along it. Layers override `readLookAt` to read their own targets.
  */
 export class SplineDollyLookAtTargetsAim<T = Vec3> implements SplineDollyLookAtTargetsParams<T> {
+  /** `false` skips it, keeping its place in the camera. Enabled again, it starts over. */
+  enabled = true;
   declare targets: SplineDollyLookAtTarget<T>[];
   declare easing: number;
   /** The camera's Body, kept up to date by the camera. */
