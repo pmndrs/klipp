@@ -109,10 +109,12 @@ Everything `src/react/index.ts` exports, under the same names, each in `src/tres
 - [ ] `HardLookAt` in the starter: the `lookAt` prop (`'target'` or `'body'`), like the React one
 - [ ] Body: `HardLockToTarget`, `OrbitFollow`, `PositionComposer`, `SplineDolly`
 - [ ] Aim: `RotateWithFollowTarget`, `RotationComposer`, `PanTilt`, `SplineDollyLookAtTargets`
-- [ ] Extension: `CameraOffset`, `Confiner`, `FollowZoom`, `GroupFraming`, `Lens`, `Recomposer`
+- [ ] Extension: `CameraOffset`, `Confiner`, `Decollider`, `Deoccluder`, `FollowZoom`, `GroupFraming`, `Lens`,
+      `Recomposer`, `ShotQualityEvaluator`, `SplineRoll`
 - [ ] Noise: `BasicMultiChannelPerlin`, `ImpulseListener`
 - [ ] `KlippControls`, with its input built in
-- [ ] Camera groups: `SequencerCamera`, `MixingCamera`
+- [ ] Camera groups: `SequencerCamera`, `MixingCamera`, `ClearShot`
+- [ ] `MeshObstacles`
 - [ ] `InputController`, with `blendThreshold` and `pointerLock`. Set `pointerLock` in a watcher, not in `setup` itself:
       it locks the pointer once connected
 - [ ] Events: `Klipp.Events`, `VirtualCamera.Events`

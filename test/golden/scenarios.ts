@@ -1,8 +1,7 @@
 /**
  * Golden scenarios: each one drives a module through the deterministic world and returns its
- * observable output. These drivers are the ONLY part that follows API changes during the math/DOD
- * migration: when a module's API changes, rewrite its driver so it feeds the same inputs to the new
- * API. Never re-record fixtures to make a failing scenario pass, unless the behavior change is
+ * observable output. These drivers are the ONLY part that follows API changes: when a module's API
+ * changes, rewrite its driver so it feeds the same inputs to the new API. Never re-record fixtures to make a failing scenario pass, unless the behavior change is
  * deliberate and documented.
  */
 import { quat, vec3, type Vec3 } from 'math';

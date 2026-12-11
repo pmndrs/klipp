@@ -56,9 +56,11 @@ import { Klipp, VirtualCamera, Body, Aim } from '@pmndrs/klipp/react';
 
 - **Virtual cameras** with priorities, and **blending** between them.
 - **KlippControls**: orbit, pan and zoom with the mouse or touch, in perspective and orthographic views.
-- **Groups**: play shots in a sequence, or mix several cameras by weight.
+- **Groups**: play shots in a sequence, mix several cameras by weight, or cut to the clearest shot.
 - **Body** and **Aim**: follow, frame or look at targets, or let the user orbit and look around.
-- **Extension**: lens, group framing, camera offset, follow zoom, confiner and recomposer.
+- **Extension**: lens, group framing, camera offset, follow zoom, confiner, recomposer, spline roll, deoccluder,
+  decollider and shot quality evaluator.
+- **Obstacles**: keep the target in view and the camera out of walls, with three.js meshes or your own collision world.
 - **Noise** and **Impulse**: camera shake.
 - **Perspective** and **orthographic** cameras.
 - **Debugging**: framing zones and camera frustums.
