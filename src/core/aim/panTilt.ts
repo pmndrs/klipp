@@ -1,4 +1,14 @@
-import { degreesToRadians, EulerOrder, quat, radiansToDegrees, vec3, type Euler, type Quat, type Vec3 } from 'math';
+import {
+  clamp,
+  degreesToRadians,
+  EulerOrder,
+  quat,
+  radiansToDegrees,
+  vec3,
+  type Euler,
+  type Quat,
+  type Vec3,
+} from 'math';
 
 import * as basis from '../basis';
 import type { CameraState } from '../cameraState';
@@ -31,23 +41,13 @@ const epsilon = 1e-6;
 
 const scratchFrame: Quat = [0, 0, 0, 1];
 const scratchRotation: Quat = [0, 0, 0, 1];
-const scratchAxisRotation: Quat = [0, 0, 0, 1];
 const scratchEuler: Euler = [0, 0, 0, EulerOrder.YXZ];
-const scratchForward: Vec3 = [0, 0, 0];
 const scratchTargetForward: Vec3 = [0, 0, 0];
-const scratchA: Vec3 = [0, 0, 0];
-const scratchB: Vec3 = [0, 0, 0];
-const scratchLeft: Vec3 = [0, 0, 0];
+const scratchLocal: Vec3 = [0, 0, 0];
 
 /** The frame pan and tilt are measured in: the target's rotation, or `referenceUp` alone. */
 function referenceFrame(out: Quat, targetRotation: Quat | null, referenceUp: Vec3): Quat {
   return targetRotation ? quat.copy(out, targetRotation) : quat.rotationTo(out, basis.up, referenceUp);
-}
-
-function projectOnPlane(out: Vec3, v: Vec3, normal: Vec3): Vec3 {
-  const lengthSq = vec3.squaredLength(normal);
-  if (lengthSq === 0) return vec3.copy(out, v);
-  return vec3.scaleAndAdd(out, v, normal, -vec3.dot(normal, v) / lengthSq);
 }
 
 /** Advances both axes and writes the resulting rotation to `out`. Returns `true` while an axis still has to move. */
@@ -103,7 +103,7 @@ export function lookAt(
   easeToward(state, targetRotation, scratchTargetForward, referenceUp, time);
 }
 
-/** Moves `pan` and `tilt` until the camera looks along the unit `direction`. */
+/** Moves `pan` and `tilt` until the camera looks along the unit `direction`, inverting the rotation `update` builds. */
 function easeToward(
   state: PanTiltState,
   targetRotation: Quat | null,
@@ -112,25 +112,9 @@ function easeToward(
   time: DampingConstant,
 ): void {
   referenceFrame(scratchFrame, targetRotation, referenceUp);
-  vec3.transformQuat(scratchForward, basis.forward, scratchFrame);
-
-  projectOnPlane(scratchA, scratchForward, referenceUp);
-  projectOnPlane(scratchB, direction, referenceUp);
-  let panRawDeg = 0;
-  if (vec3.squaredLength(scratchA) > epsilon && vec3.squaredLength(scratchB) > epsilon) {
-    panRawDeg = radiansToDegrees(vec3.signedAngle(scratchA, scratchB, referenceUp));
-  }
-
-  quat.setAxisAngle(scratchAxisRotation, referenceUp, degreesToRadians(panRawDeg));
-  vec3.transformQuat(scratchForward, scratchForward, scratchAxisRotation);
-  vec3.cross(scratchLeft, referenceUp, scratchForward);
-  let tiltDeg = 0;
-  if (vec3.squaredLength(scratchLeft) > epsilon) {
-    vec3.normalize(scratchLeft, scratchLeft);
-    tiltDeg = radiansToDegrees(vec3.signedAngle(scratchForward, direction, scratchLeft));
-  }
-
-  // pan.value grows in the opposite direction from a standard signed angle around referenceUp.
-  inputAxis.easeTo(state.pan, -panRawDeg, time);
-  inputAxis.easeTo(state.tilt, tiltDeg, time);
+  const local = vec3.transformQuat(scratchLocal, direction, quat.conjugate(scratchFrame, scratchFrame));
+  const pan = Math.hypot(local[0], local[2]) > epsilon ? Math.atan2(local[0], -local[2]) : 0;
+  const tilt = -Math.asin(clamp(local[1], -1, 1));
+  inputAxis.easeTo(state.pan, radiansToDegrees(pan), time);
+  inputAxis.easeTo(state.tilt, radiansToDegrees(tilt), time);
 }

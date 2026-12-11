@@ -11,21 +11,24 @@ import type { BasicMultiChannelPerlinProps } from '../noise/BasicMultiChannelPer
 import { useBasicMultiChannelPerlinNoise } from '../noise/useBasicMultiChannelPerlinNoise';
 
 /** Perlin shake options driven by the current impulse strength. */
-export type ImpulseShakeProps = Omit<BasicMultiChannelPerlinProps, 'amplitudeGain' | 'ref'>;
+export type ImpulseShakeProps = Omit<BasicMultiChannelPerlinProps, 'amplitudeGain' | 'enabled' | 'ref'>;
 
 export type ImpulseListenerProps = Omit<ImpulseListenerOptions, 'shake'> & {
   /** Optional Perlin shake driven by the impulse strength. */
   shake?: ImpulseShakeProps;
+  /** `false` skips it, keeping its place in the camera. Enabled again, it starts over. */
+  enabled?: boolean;
   ref?: Ref<ImpulseListenerNoise>;
 };
 
 /** Adds impulse-driven camera shake and kick. */
-export function ImpulseListener({ shake, ref, ...settings }: ImpulseListenerProps) {
+export function ImpulseListener({ shake, enabled = true, ref, ...settings }: ImpulseListenerProps) {
   const camera = useVirtualCamera();
   const invalidate = useThree((state) => state.invalidate);
   const params = impulseListener.createParams(settings);
   const [listener] = useState(() => new ImpulseListenerNoise(params));
   Object.assign(listener, params);
+  listener.enabled = enabled;
 
   useImperativeHandle(ref, () => listener, [listener]);
   useInvalidateOnRender();

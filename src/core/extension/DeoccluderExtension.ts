@@ -14,6 +14,8 @@ export type DeoccluderOptions = Partial<DeoccluderParams> & {
 
 /** Moves the camera in front of obstacles between it and its target, after the Aim, with `klipp.obstacles`. */
 export class DeoccluderExtension implements DeoccluderParams {
+  /** `false` skips it, keeping its place in the camera. Enabled again, it starts over. */
+  enabled = true;
   declare cameraRadius: number;
   declare minimumDistanceFromTarget: number;
   declare distanceLimit: number;

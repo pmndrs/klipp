@@ -4,15 +4,11 @@ import { Vector3, type Box3, type BufferAttribute, type Mesh, type Object3D, typ
 
 import * as orbitFollow from '../../core/body/orbitFollow';
 import * as targetPose from '../../core/targetPose';
-import type { CameraMixer } from '../../core/CameraMixer';
 import type { ControlsFitOptions } from '../../core/controls/controls';
 import { KlippControls, type KlippControlsOptions } from '../../core/controls/KlippControls';
 import type { ConfinerBounds } from '../../core/extension/confiner';
 import type { EaseOptions } from '../../core/input/axis';
-import { attachTo, prepare } from '../../core/internal';
-import type { Insets } from '../../core/Klipp';
 import type { TargetPose } from '../../core/targetPose';
-import type { CameraPiece } from '../../core/VirtualCamera';
 
 import { readTargetPose } from '../readTargetPose';
 import { resolveInitialState, type InitialCameraState } from '../VirtualCameraThree';
@@ -24,8 +20,7 @@ import {
 } from '../resolve/resolveConfinerBounds';
 import { isVector3, optionalVec3, resolveVec3, resolveVector3, type Vector3Like } from '../resolve/resolveVector3';
 import type { Target } from '../resolve/Target';
-import type { TargetSlot } from '../resolve/TargetRegistry';
-import { TargetSlots } from '../resolve/TargetSlots';
+import { targetSlot, type TargetSlot } from '../resolve/TargetRegistry';
 
 type OrbitOptions = NonNullable<KlippControlsOptions['orbit']>;
 
@@ -72,8 +67,7 @@ export type KlippControlsThreeOptions = Omit<
  * Without a target, it orbits the world origin.
  */
 export class KlippControlsThree extends KlippControls<Target, ConfinerBoundsThree> {
-  targetSlot: TargetSlot | null = null;
-  private readonly targetSlots = new TargetSlots();
+  [targetSlot]: TargetSlot | null = null;
   private readonly pose = targetPose.create();
   private readonly boundsScratch = createConfinerBoundsScratch();
   private readonly scratchPosition = vec3.create();
@@ -115,26 +109,9 @@ export class KlippControlsThree extends KlippControls<Target, ConfinerBoundsThre
     if (resolved) super.fit(resolved, options);
   }
 
-  override [attachTo](mixer: CameraMixer | null): void {
-    this.targetSlots.releaseAll();
-    super[attachTo](mixer);
-    this.targetSlots.attach(this.klipp);
-  }
-
-  override [prepare](width: number, height: number, insets: Readonly<Insets>, orthographic: boolean, up: Vec3): void {
-    super[prepare](width, height, insets, orthographic, up);
-    this.targetSlots.sync(this.pieces);
-    this.targetSlots.syncReader(this);
-  }
-
-  protected override removePiece(piece: CameraPiece): void {
-    super.removePiece(piece);
-    this.targetSlots.release(piece);
-  }
-
   protected override readTarget(): TargetPose | null {
     const withRotation = orbitFollow.needsTargetRotation(this.orbit.state, this.orbit);
-    return readTargetPose(this.pose, this.target, withRotation, this.targetSlot) ? this.pose : null;
+    return readTargetPose(this.pose, this.target, withRotation, this[targetSlot]) ? this.pose : null;
   }
 
   protected override readPanBounds(): ConfinerBounds | null {

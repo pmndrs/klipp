@@ -13,6 +13,8 @@ export type FollowOptions = Partial<FollowParams>;
 
 /** Follows a target with an offset rotated according to `bindingMode`. Layers override `readTarget`. */
 export class FollowBody<T = TargetPose | null> implements FollowParams {
+  /** `false` skips it, keeping its place in the camera. Enabled again, it starts over. */
+  enabled = true;
   target: T;
   declare offset: Vec3;
   declare damping: DampingConstant;

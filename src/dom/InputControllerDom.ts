@@ -4,8 +4,8 @@ import { InputController } from '../core/input/InputController';
 import { InputSystem } from './InputSystem';
 
 /**
- * `InputController` reading mouse, touch, wheel and gesture input from a DOM element. The page keeps its own
- * scrolling and pinch zoom over the element unless `wheel` or `pinch` is mapped.
+ * `InputController` reading mouse, touch, wheel and gesture input from a DOM element. The page keeps scrolling over
+ * the element until `wheel` or `wheelX` is mapped, and zooming until `pinch` is.
  */
 export class InputControllerDom extends InputController {
   readonly inputSystem = new InputSystem();
@@ -27,9 +27,9 @@ export class InputControllerDom extends InputController {
 
   private claimPageGestures(): void {
     const { wheel, safariGesture } = this.inputSystem;
-    const zoom = !!this.config.pinch;
-    wheel.preventPageScroll = !!this.config.wheel;
-    wheel.preventPageZoom = zoom;
-    safariGesture.preventPageZoom = zoom;
+    const { config } = this;
+    wheel.preventPageScroll = !!(config.wheel || config.wheelX);
+    wheel.preventPageZoom = !!config.pinch;
+    safariGesture.preventPageZoom = !!(config.pinch || config.twist);
   }
 }

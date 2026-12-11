@@ -10,6 +10,8 @@ export type HardLockToTargetOptions = Partial<HardLockToTargetParams>;
 
 /** Locks the camera position to a target. Layers override `readTarget` to read their own targets. */
 export class HardLockToTargetBody<T = TargetPose | null> implements HardLockToTargetParams {
+  /** `false` skips it, keeping its place in the camera. Enabled again, it starts over. */
+  enabled = true;
   target: T;
   declare damping: DampingConstant;
   declare maxSpeed: number;

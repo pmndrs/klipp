@@ -12,16 +12,19 @@ import { useVirtualCamera } from '../VirtualCameraContext';
 export type FollowProps = FollowThreeOptions & {
   /** Target to follow. Unresolved targets are ignored. */
   target?: Target;
+  /** `false` skips it, keeping its place in the camera. Enabled again, it starts over. */
+  enabled?: boolean;
   ref?: Ref<FollowBodyThree>;
 };
 
 /** Follows a target with a configurable offset and rotation frame. */
-export function Follow({ target, offset, ref, ...settings }: FollowProps) {
+export function Follow({ target, offset, enabled = true, ref, ...settings }: FollowProps) {
   const camera = useVirtualCamera();
   const { offset: defaultOffset, ...params } = follow.createParams(settings);
   const [body] = useState(() => new FollowBodyThree(target, params));
   body.target = target;
   Object.assign(body, params);
+  body.enabled = enabled;
   resolveVec3(body.offset, offset ?? defaultOffset);
 
   useImperativeHandle(ref, () => body, [body]);

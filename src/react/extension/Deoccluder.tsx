@@ -13,17 +13,20 @@ import { useVirtualCamera } from '../VirtualCameraContext';
 export type DeoccluderProps = Omit<DeoccluderOptions, 'obstacles'> & {
   /** Obstacles of its own, or a ref to them, in place of the `obstacles` of `<Klipp>`. */
   obstacles?: Obstacles | RefLike<Obstacles | null> | null;
+  /** `false` skips it, keeping its place in the camera. Enabled again, it starts over. */
+  enabled?: boolean;
   ref?: Ref<DeoccluderExtension>;
 };
 
 /** Moves the camera in front of obstacles between it and its target, with the `obstacles` of `<Klipp>`. */
-export function Deoccluder({ obstacles = null, ref, ...settings }: DeoccluderProps) {
+export function Deoccluder({ obstacles = null, enabled = true, ref, ...settings }: DeoccluderProps) {
   const camera = useVirtualCamera();
   const own = useObstacles(obstacles);
   const params = deoccluder.createParams(settings);
   const [extension] = useState(() => new DeoccluderExtension({ ...params, obstacles: own }));
   extension.obstacles = own;
   Object.assign(extension, params);
+  extension.enabled = enabled;
 
   useImperativeHandle(ref, () => extension, [extension]);
   useInvalidateOnRender();

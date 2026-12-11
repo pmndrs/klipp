@@ -17,6 +17,8 @@ const noOptions: EaseOptions = {};
 
 /** Rotation from two `InputAxis`: `pan` (yaw) and `tilt` (pitch), relative to an optional target's rotation. */
 export class PanTiltAim<T = TargetPose | null> implements InputAxisOwner {
+  /** `false` skips it, keeping its place in the camera. Enabled again, it starts over. */
+  enabled = true;
   readonly state = panTilt.createState();
   readonly pan = this.state.pan;
   readonly tilt = this.state.tilt;

@@ -20,16 +20,26 @@ export type PositionComposerProps = Omit<PositionComposerThreeOptions, 'aspect' 
   target?: Target;
   /** Draws the `deadZone` and `hardLimit` overlays. */
   debug?: boolean;
+  /** `false` skips it, keeping its place in the camera. Enabled again, it starts over. */
+  enabled?: boolean;
   ref?: Ref<PositionComposerBodyThree>;
 };
 
 /** Positions the camera around a target while maintaining screen composition. */
-export function PositionComposer({ target, targetOffset, debug = false, ref, ...settings }: PositionComposerProps) {
+export function PositionComposer({
+  target,
+  targetOffset,
+  debug = false,
+  enabled = true,
+  ref,
+  ...settings
+}: PositionComposerProps) {
   const camera = useVirtualCamera();
   const { targetOffset: defaultTargetOffset, ...params } = withoutCameraFields(positionComposer.createParams(settings));
   const [body] = useState(() => new PositionComposerBodyThree(target, params));
   body.target = target;
   Object.assign(body, params);
+  body.enabled = enabled;
   resolveVec3(body.targetOffset, targetOffset ?? defaultTargetOffset);
   body.radius = settings.radius;
   body.size = settings.size;

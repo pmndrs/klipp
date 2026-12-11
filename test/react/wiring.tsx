@@ -38,7 +38,7 @@ export async function mountInCamera(piece: ReactNode, initialState?: VirtualCame
   };
 }
 
-/** Every prop reaches the same instance on mount and after a change. */
+/** Every prop reaches the same instance on mount and after a change, `enabled` included. */
 export async function expectPropsReachInstance<Props extends object, Instance>(
   render: (props: Props, ref: RefObject<Instance | null>) => ReactNode,
   first: Props,
@@ -52,6 +52,9 @@ export async function expectPropsReachInstance<Props extends object, Instance>(
   await mounted.update(render(second, ref));
   expect(ref.current).toBe(instance);
   expect(instance).toMatchObject(second);
+
+  await mounted.update(render({ ...second, enabled: false }, ref));
+  expect(instance).toMatchObject({ enabled: false });
 }
 
 /**

@@ -27,6 +27,8 @@ export type OrbitFollowOptions = Partial<OrbitFollowParams> & {
  * Layers override `readTarget`.
  */
 export class OrbitFollowBody<T = TargetPose | null> implements OrbitFollowParams, InputAxisOwner {
+  /** `false` skips it, keeping its place in the camera. Enabled again, it starts over. */
+  enabled = true;
   target: T;
   declare orbitStyle: OrbitStyle;
   declare radius: number;

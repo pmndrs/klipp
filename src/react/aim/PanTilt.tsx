@@ -21,6 +21,8 @@ export type PanTiltProps = {
   tilt?: InputAxisSettings;
   /** `pan.autoNormalize`: keeps it inside its range after each drag. */
   autoNormalize?: boolean;
+  /** `false` skips it, keeping its place in the camera. Enabled again, it starts over. */
+  enabled?: boolean;
   ref?: Ref<PanTiltAimThree>;
   /** Nested `<InputController>` picks up `pan`/`tilt` without an explicit `target`. */
   children?: ReactNode;
@@ -34,7 +36,7 @@ function applyAxes(aim: PanTiltAimThree, { pan, tilt, autoNormalize }: PanTiltPr
 }
 
 /** Turns the camera with two input axes, `pan` and `tilt`. */
-export function PanTilt({ target, pan, tilt, autoNormalize = false, ref, children }: PanTiltProps) {
+export function PanTilt({ target, pan, tilt, autoNormalize = false, enabled = true, ref, children }: PanTiltProps) {
   const camera = useVirtualCamera();
   const [aim] = useState(() => {
     const created = new PanTiltAimThree(target);
@@ -43,6 +45,7 @@ export function PanTilt({ target, pan, tilt, autoNormalize = false, ref, childre
     return created;
   });
   aim.target = target;
+  aim.enabled = enabled;
   applyAxes(aim, { pan, tilt, autoNormalize });
 
   useImperativeHandle(ref, () => aim, [aim]);

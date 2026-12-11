@@ -3,6 +3,13 @@ import { Quaternion, Vector3, type Object3D } from 'three';
 
 import type { RefLike, Target } from './Target';
 
+/** The slot a piece reads its `target` through, given by the `KlippThree` on top. */
+export const targetSlot = Symbol('targetSlot');
+/** The targets a piece reads several of, each through its own slot. */
+export const slottedTargets = Symbol('slottedTargets');
+/** The registry of a `KlippThree`. */
+export const targetRegistry = Symbol('targetRegistry');
+
 /** A target whose world transform comes from the scene graph. */
 export type RegisteredTarget = Object3D | RefLike<Object3D | null>;
 
@@ -14,12 +21,12 @@ export type TargetSlot = {
   valid: boolean;
 };
 
-/** Something that reads several targets, each through its own slot in the registry of the `KlippThree` on top. */
+/** Several targets of one piece, each read through its own slot in the registry of the `KlippThree` on top. */
 export type SlottedTargets = {
-  targetCount(): number;
-  targetAt(index: number): Target;
-  /** Slots by target, kept up to date by the camera. Targets without one are read directly. */
-  targetSlots: ReadonlyMap<Target, TargetSlot>;
+  count(): number;
+  at(index: number): Target;
+  /** Slots by target, kept up to date by the `KlippThree`. Targets without one are read directly. */
+  slots: ReadonlyMap<Target, TargetSlot>;
 };
 
 type Entry = TargetSlot & { target: RegisteredTarget; count: number; stale: boolean };

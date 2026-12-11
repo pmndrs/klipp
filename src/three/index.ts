@@ -42,4 +42,3 @@ export {
 export type { ConfinerBoundsThree } from './resolve/resolveConfinerBounds';
 export { resolveVector3, type Vector3Like } from './resolve/resolveVector3';
 export { resolveTargetPosition, resolveTargetRotation, type RefLike, type Target } from './resolve/Target';
-export { readSlot, TargetRegistry, type RegisteredTarget, type TargetSlot } from './resolve/TargetRegistry';

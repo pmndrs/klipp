@@ -13,16 +13,19 @@ import { withoutCameraFields } from '../withoutCameraFields';
 export type FollowZoomProps = Omit<FollowZoomOptions, 'aspect' | 'freeHeight' | 'orthographic'> & {
   /** Target to keep the same size on screen. Unresolved targets are ignored. */
   target?: Target;
+  /** `false` skips it, keeping its place in the camera. Enabled again, it starts over. */
+  enabled?: boolean;
   ref?: Ref<FollowZoomExtensionThree>;
 };
 
 /** Keeps a target the same size on screen by changing the lens. */
-export function FollowZoom({ target, ref, ...settings }: FollowZoomProps) {
+export function FollowZoom({ target, enabled = true, ref, ...settings }: FollowZoomProps) {
   const camera = useVirtualCamera();
   const params = withoutCameraFields(followZoom.createParams(settings));
   const [extension] = useState(() => new FollowZoomExtensionThree(target, params));
   extension.target = target;
   Object.assign(extension, params);
+  extension.enabled = enabled;
 
   useImperativeHandle(ref, () => extension, [extension]);
   useInvalidateOnRender();

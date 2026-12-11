@@ -29,6 +29,8 @@ export type OrbitFollowProps = OrbitFollowThreeOptions & {
   autoNormalize?: boolean;
   /** Draws the orbit in the scene. */
   debug?: boolean;
+  /** `false` skips it, keeping its place in the camera. Enabled again, it starts over. */
+  enabled?: boolean;
   ref?: Ref<OrbitFollowBodyThree>;
   /** Nested `<InputController>` picks up `horizontal`/`vertical`/`radial` without an explicit `target`. */
   children?: ReactNode;
@@ -51,6 +53,7 @@ export function OrbitFollow({
   radial,
   autoNormalize = false,
   debug = false,
+  enabled = true,
   ref,
   children,
   ...settings
@@ -65,6 +68,7 @@ export function OrbitFollow({
   });
   body.target = target;
   Object.assign(body, params);
+  body.enabled = enabled;
   resolveVec3(body.targetOffset, targetOffset ?? defaultTargetOffset);
   applyAxes(body, { horizontal, vertical, radial, autoNormalize });
 

@@ -7,6 +7,8 @@ export type RecomposerOptions = Partial<RecomposerParams>;
 
 /** Turns, rolls and zooms the finished shot, for a final touch on a composition. */
 export class RecomposerExtension implements RecomposerParams {
+  /** `false` skips it, keeping its place in the camera. Enabled again, it starts over. */
+  enabled = true;
   declare tilt: number;
   declare pan: number;
   declare dutch: number;

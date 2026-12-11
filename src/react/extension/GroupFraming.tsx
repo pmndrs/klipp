@@ -31,6 +31,8 @@ export type GroupFramingProps = Omit<GroupFramingThreeOptions, 'aspect' | 'freeH
   positionMode?: GroupPositionMode;
   /** Draws the padding boundary. */
   debug?: boolean;
+  /** `false` skips it, keeping its place in the camera. Enabled again, it starts over. */
+  enabled?: boolean;
   ref?: Ref<GroupFramingExtensionThree>;
 };
 
@@ -39,6 +41,7 @@ export function GroupFraming({
   members,
   positionMode = 'groupCenter',
   debug = false,
+  enabled = true,
   ref,
   ...settings
 }: GroupFramingProps) {
@@ -50,6 +53,7 @@ export function GroupFraming({
   group.members = members;
   group.positionMode = positionMode;
   Object.assign(extension, params);
+  extension.enabled = enabled;
 
   useImperativeHandle(ref, () => extension, [extension]);
   useInvalidateOnRender();

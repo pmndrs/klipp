@@ -135,6 +135,48 @@ describe('VirtualCamera', () => {
     });
   });
 
+  describe('enabled', () => {
+    it('skips a disabled piece and runs it in its own place once enabled, starting over', () => {
+      const controller = new VirtualCamera('a');
+      const seen: string[] = [];
+      const piece = (name: string) => ({
+        enabled: true,
+        update: (_out: CameraState, _dt: number, justActivated: boolean) =>
+          void seen.push(justActivated ? `${name}!` : name),
+      });
+      const body = piece('body');
+      const aim = piece('aim');
+      const offset = piece('offset');
+      const deoccluder = piece('deoccluder');
+      const shake = piece('shake');
+      const finalShake = piece('finalShake');
+      controller.setBody(body);
+      controller.setAim(aim);
+      controller.addExtension(offset);
+      controller.addExtension(deoccluder);
+      controller.addNoise(shake);
+      controller.addNoise(finalShake);
+      controller.update(cameraState.create(), 0.1, false);
+
+      body.enabled = false;
+      offset.enabled = false;
+      shake.enabled = false;
+      controller.update(cameraState.create(), 0.1, false);
+      body.enabled = true;
+      offset.enabled = true;
+      shake.enabled = true;
+      controller.update(cameraState.create(), 0.1, false);
+      controller.update(cameraState.create(), 0.1, false);
+
+      expect(seen).toEqual([
+        ...['body', 'aim', 'offset', 'deoccluder', 'shake', 'finalShake'],
+        ...['aim', 'deoccluder', 'finalShake'],
+        ...['body!', 'aim', 'offset!', 'deoccluder', 'shake!', 'finalShake'],
+        ...['body', 'aim', 'offset', 'deoccluder', 'shake', 'finalShake'],
+      ]);
+    });
+  });
+
   describe('double-registration warning', () => {
     it('warns when a second Body or Aim replaces the first', () => {
       for (const [add, message] of [

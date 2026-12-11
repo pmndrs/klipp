@@ -13,6 +13,8 @@ export type RotationComposerOptions = Partial<RotationComposerParams>;
 
 /** Rotates the camera to place a target at `screenPosition`. Layers override `readTarget`. */
 export class RotationComposerAim<T = TargetPose | null> implements RotationComposerParams {
+  /** `false` skips it, keeping its place in the camera. Enabled again, it starts over. */
+  enabled = true;
   target: T;
   declare lookAt: 'target' | 'body';
   declare screenPosition: [number, number];

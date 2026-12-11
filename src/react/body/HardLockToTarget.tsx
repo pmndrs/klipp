@@ -12,16 +12,19 @@ import { useVirtualCamera } from '../VirtualCameraContext';
 export type HardLockToTargetProps = HardLockToTargetOptions & {
   /** Target position to follow. Unresolved targets are ignored. */
   target?: Target;
+  /** `false` skips it, keeping its place in the camera. Enabled again, it starts over. */
+  enabled?: boolean;
   ref?: Ref<HardLockToTargetBodyThree>;
 };
 
 /** Moves the camera to a target's position, optionally with damping. */
-export function HardLockToTarget({ target, ref, ...settings }: HardLockToTargetProps) {
+export function HardLockToTarget({ target, enabled = true, ref, ...settings }: HardLockToTargetProps) {
   const camera = useVirtualCamera();
   const params = hardLockToTarget.createParams(settings);
   const [body] = useState(() => new HardLockToTargetBodyThree(target, params));
   body.target = target;
   Object.assign(body, params);
+  body.enabled = enabled;
 
   useImperativeHandle(ref, () => body, [body]);
   useInvalidateOnRender();

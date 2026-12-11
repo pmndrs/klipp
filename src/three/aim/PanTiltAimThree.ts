@@ -11,11 +11,11 @@ import { readTargetRotation } from '../readTargetPose';
 import { resolveQuat } from '../resolve/resolveQuat';
 import { isVector3, resolveVec3, resolveVector3, type Vector3Like } from '../resolve/resolveVector3';
 import type { Target } from '../resolve/Target';
-import type { TargetSlot } from '../resolve/TargetRegistry';
+import { targetSlot, type TargetSlot } from '../resolve/TargetRegistry';
 
 /** `PanTiltAim` relative to an optional `Object3D` or ref's rotation. */
 export class PanTiltAimThree extends PanTiltAim<Target> {
-  targetSlot: TargetSlot | null = null;
+  [targetSlot]: TargetSlot | null = null;
   private readonly pose = targetPose.create();
   private readonly scratchRotation = quat.create();
   private readonly scratchPoint = vec3.create();
@@ -35,7 +35,7 @@ export class PanTiltAimThree extends PanTiltAim<Target> {
   }
 
   protected override readTarget(): TargetPose {
-    this.pose.hasRotation = readTargetRotation(this.pose.rotation, this.target, this.targetSlot);
+    this.pose.hasRotation = readTargetRotation(this.pose.rotation, this.target, this[targetSlot]);
     return this.pose;
   }
 }

@@ -10,6 +10,8 @@ export type FollowZoomOptions = Partial<FollowZoomParams>;
 
 /** Keeps the target the same size on screen by changing the lens. Layers override `readTarget`. */
 export class FollowZoomExtension<T = TargetPose | null> implements FollowZoomParams {
+  /** `false` skips it, keeping its place in the camera. Enabled again, it starts over. */
+  enabled = true;
   declare width: number;
   declare damping: DampingConstant;
   declare fovRange: [number, number];

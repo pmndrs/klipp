@@ -16,6 +16,7 @@ import { KlippControlsThree, type KlippControlsThreeOptions } from '../../../src
 import { GroupFramingExtensionThree } from '../../../src/three/extension/GroupFramingExtensionThree';
 import { TargetGroup } from '../../../src/three/extension/TargetGroup';
 import { KlippThree } from '../../../src/three/KlippThree';
+import { slottedTargets, targetRegistry, targetSlot } from '../../../src/three/resolve/TargetRegistry';
 
 function expectVec3Close(actual: Vec3, expected: Vec3) {
   for (let i = 0; i < 3; i++) expect(actual[i]).toBeCloseTo(expected[i], 8);
@@ -43,17 +44,17 @@ describe('KlippControlsThree', () => {
     klipp.update(0.016);
 
     expectVec3Close(controls.state.position, [2, 5, 4]);
-    expect(controls.targetSlot).not.toBeNull();
+    expect(controls[targetSlot]).not.toBeNull();
     klipp.remove(controls);
     klipp.update(0.016);
-    expect(klipp.targets.has(player)).toBe(false);
+    expect(klipp[targetRegistry].has(player)).toBe(false);
   });
 
   it('orbits a fixed point, and the world origin without a target', () => {
     const fixed = setup({ target: new Vector3(1, 2, 3) });
     fixed.klipp.update(0.016);
     expectVec3Close(fixed.controls.state.position, [1, 2, 13]);
-    expect(fixed.controls.targetSlot).toBeNull();
+    expect(fixed.controls[targetSlot]).toBeNull();
 
     const free = setup();
     free.klipp.update(0.016);
@@ -147,7 +148,7 @@ describe('KlippControlsThree', () => {
     const extension = new GroupFramingExtensionThree(group);
     controls.addExtension(extension);
     klipp.update(0.016);
-    expect([...extension.targetSlots.keys()]).toEqual([member]);
+    expect([...extension[slottedTargets].slots.keys()]).toEqual([member]);
   });
 
   it('writes forward into a Vector3 or an array', () => {

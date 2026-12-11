@@ -8,7 +8,7 @@ import { readTargetPose } from '../readTargetPose';
 
 import { optionalVec3, type Vector3Like } from '../resolve/resolveVector3';
 import type { Target } from '../resolve/Target';
-import type { TargetSlot } from '../resolve/TargetRegistry';
+import { targetSlot, type TargetSlot } from '../resolve/TargetRegistry';
 
 export type SplineDollyThreeOptions = Omit<SplineDollyOptions<Target>, 'spline' | 'splineOffset'> & {
   /** The path to ride: a `CatmullRomCurve3`, the points it runs through, or a `Spline`. */
@@ -23,7 +23,7 @@ export type SplineDollyThreeOptions = Omit<SplineDollyOptions<Target>, 'spline' 
 
 /** Moves the camera along a path, keeping up with an `Object3D`, ref or fixed point when told to. */
 export class SplineDollyBodyThree extends SplineDollyBody<Target> {
-  targetSlot: TargetSlot | null = null;
+  [targetSlot]: TargetSlot | null = null;
   private readonly pose = targetPose.create();
 
   constructor({ spline, closed, tension, splineOffset, ...options }: SplineDollyThreeOptions = {}) {
@@ -31,6 +31,6 @@ export class SplineDollyBodyThree extends SplineDollyBody<Target> {
   }
 
   protected override readTarget(): TargetPose | null {
-    return readTargetPose(this.pose, this.target, false, this.targetSlot) ? this.pose : null;
+    return readTargetPose(this.pose, this.target, false, this[targetSlot]) ? this.pose : null;
   }
 }

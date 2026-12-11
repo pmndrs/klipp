@@ -13,15 +13,18 @@ import { useVirtualCamera } from '../VirtualCameraContext';
 export type SplineRollProps = SplineRollOptions & {
   /** Draws the up direction along the path, banked by the roll. */
   debug?: boolean;
+  /** `false` skips it, keeping its place in the camera. Enabled again, it starts over. */
+  enabled?: boolean;
   ref?: Ref<SplineRollExtension>;
 };
 
 /** Banks the path of the camera's `<Body.SplineDolly>` at points along it. */
-export function SplineRoll({ debug = false, ref, ...settings }: SplineRollProps) {
+export function SplineRoll({ debug = false, enabled = true, ref, ...settings }: SplineRollProps) {
   const camera = useVirtualCamera();
   const params = splineRoll.createParams(settings);
   const [extension] = useState(() => new SplineRollExtension(params));
   Object.assign(extension, params);
+  extension.enabled = enabled;
 
   useImperativeHandle(ref, () => extension, [extension]);
   useInvalidateOnRender();

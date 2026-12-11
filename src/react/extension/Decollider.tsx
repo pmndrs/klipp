@@ -15,11 +15,13 @@ export type DecolliderProps = Omit<DecolliderOptions, 'obstacles' | 'terrain'> &
   obstacles?: Obstacles | RefLike<Obstacles | null> | null;
   /** The ground to keep the camera above, or a ref to it. */
   terrain?: Obstacles | RefLike<Obstacles | null> | null;
+  /** `false` skips it, keeping its place in the camera. Enabled again, it starts over. */
+  enabled?: boolean;
   ref?: Ref<DecolliderExtension>;
 };
 
 /** Keeps the camera above the `terrain` and out of the `obstacles` of `<Klipp>`. */
-export function Decollider({ obstacles = null, terrain = null, ref, ...settings }: DecolliderProps) {
+export function Decollider({ obstacles = null, terrain = null, enabled = true, ref, ...settings }: DecolliderProps) {
   const camera = useVirtualCamera();
   const own = useObstacles(obstacles);
   const ground = useObstacles(terrain, false);
@@ -28,6 +30,7 @@ export function Decollider({ obstacles = null, terrain = null, ref, ...settings 
   extension.obstacles = own;
   extension.terrain = ground;
   Object.assign(extension, params);
+  extension.enabled = enabled;
 
   useImperativeHandle(ref, () => extension, [extension]);
   useInvalidateOnRender();

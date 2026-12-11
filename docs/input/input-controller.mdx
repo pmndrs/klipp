@@ -14,7 +14,9 @@ Maps mouse buttons, finger counts, the wheel and pinches onto axes. On the core 
 | `modifiers` | What the buttons drive while a key is held: `{ ctrl, meta, shift, alt }`, each `{ left, right, middle }`. See [Modifier keys](#modifier-keys). | |
 | `touches` | What each finger count drives: `{ one, two, three }`. | |
 | `wheel` | What the mouse wheel drives. Scrolling up is positive. | |
+| `wheelX` | What scrolling sideways drives, on a trackpad or with Shift and the wheel. Scrolling right is positive. | |
 | `pinch` | What a pinch drives, with two fingers or on a trackpad. Spreading is positive. | |
+| `twist` | What a twist drives, with two fingers or on a trackpad in Safari, in degrees. Clockwise is positive. | |
 | `enabled` | Turns input on or off. | `true` |
 | `suppressContextMenu` | Disable the right-click menu on the canvas. | `false` |
 | `interactiveArea` | Only take input that starts inside part of the canvas: `{ x, y, width, height }` from `0` to `1`, from the top-left corner. | whole canvas |
@@ -49,9 +51,9 @@ A key held when a button goes down changes what the button drives for the whole 
 modifiers: { shift: { left: { axes: { x: 'panX', y: 'panY' } } } }
 ```
 
-## Wheel and pinch
+## Wheel, pinch and twist
 
-`wheel` and `pinch` each drive a single axis:
+`wheel`, `wheelX`, `pinch` and `twist` each drive a single axis:
 
 ```ts
 {
@@ -61,7 +63,7 @@ modifiers: { shift: { left: { axes: { x: 'panX', y: 'panY' } } } }
 }
 ```
 
-A pinch needs no `gain`, but the wheel moves in pixels and needs one. Until `wheel` and `pinch` are mapped, the page keeps scrolling and zooming over the canvas.
+A pinch or twist needs no `gain`, but the wheel moves in pixels and needs one. Until `wheel` or `wheelX` is mapped, the page keeps scrolling over the canvas, and until `pinch` is, zooming.
 
 ## Pointer lock
 

@@ -1,12 +1,13 @@
-import { OrthographicCamera, PerspectiveCamera, Vector3, type Camera } from 'three';
+import { Object3D, OrthographicCamera, PerspectiveCamera, Vector3, type Camera } from 'three';
 import { describe, expect, it, vi } from 'vitest';
 
 import { BlendCurves } from '../../src/core/blend/BlendCurves';
 import { LensExtension } from '../../src/core/extension/LensExtension';
-import type { VirtualCamera } from '../../src/core/VirtualCamera';
+import { VirtualCamera } from '../../src/core/VirtualCamera';
 
 import { HardLookAtAimThree } from '../../src/three/aim/HardLookAtAimThree';
 import { RotationComposerAimThree } from '../../src/three/aim/RotationComposerAimThree';
+import { FollowBodyThree } from '../../src/three/body/FollowBodyThree';
 import { HardLockToTargetBodyThree } from '../../src/three/body/HardLockToTargetBodyThree';
 import { PositionComposerBodyThree } from '../../src/three/body/PositionComposerBodyThree';
 import { KlippControlsThree } from '../../src/three/controls/KlippControlsThree';
@@ -14,6 +15,7 @@ import { FollowZoomExtensionThree } from '../../src/three/extension/FollowZoomEx
 import { GroupFramingExtensionThree } from '../../src/three/extension/GroupFramingExtensionThree';
 import { TargetGroup } from '../../src/three/extension/TargetGroup';
 import { KlippThree } from '../../src/three/KlippThree';
+import { targetRegistry, targetSlot } from '../../src/three/resolve/TargetRegistry';
 import { VirtualCameraThree, type VirtualCameraThreeOptions } from '../../src/three/VirtualCameraThree';
 
 function addCamera(klipp: KlippThree, name: string, options?: VirtualCameraThreeOptions): VirtualCameraThree {
@@ -149,6 +151,23 @@ describe('KlippThree', () => {
 
     klipp.camera = new OrthographicCamera();
     expect(requested).toHaveBeenCalled();
+  });
+
+  it('reads the targets of a core VirtualCamera through its registry too, until the camera leaves', () => {
+    const klipp = new KlippThree(new PerspectiveCamera());
+    const player = new Object3D();
+    const camera = new VirtualCamera('core');
+    const body = new FollowBodyThree(player);
+    camera.body = body;
+    klipp.add(camera);
+    klipp.update(0.1);
+    expect(body[targetSlot]).not.toBeNull();
+    expect(klipp[targetRegistry].has(player)).toBe(true);
+
+    klipp.remove(camera);
+    klipp.update(0.1);
+    expect(body[targetSlot]).toBeNull();
+    expect(klipp[targetRegistry].has(player)).toBe(false);
   });
 });
 

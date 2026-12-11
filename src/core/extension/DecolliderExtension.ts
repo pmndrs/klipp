@@ -19,6 +19,8 @@ export type DecolliderOptions = DecolliderSettings & {
 
 /** Keeps the camera above the `terrain` and out of `klipp.obstacles`, after the Aim. */
 export class DecolliderExtension implements DecolliderParams {
+  /** `false` skips it, keeping its place in the camera. Enabled again, it starts over. */
+  enabled = true;
   declare cameraRadius: number;
   declare decollision: DecolliderDecollision;
   declare terrainResolution: DecolliderTerrainResolution;

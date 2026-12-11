@@ -23,6 +23,22 @@ describe('Extension.CameraOffset', () => {
     );
   });
 
+  it('keeps its place before a later Extension while enabled toggles', async () => {
+    const scene = (enabled: boolean) => (
+      <>
+        <Extension.CameraOffset enabled={enabled} offset={[1, 0, 0]} />
+        <Extension.Recomposer pan={90} />
+      </>
+    );
+    const mounted = await mountInCamera(scene(false), { position: [0, 0, 0] });
+    await mounted.frame();
+    expect(mounted.state.position).toEqual([0, 0, 0]);
+
+    await mounted.update(scene(true));
+    await mounted.frame();
+    expect(mounted.state.position).toEqual([1, 0, 0]);
+  });
+
   it('stops moving the camera once unmounted', async () => {
     const ref = createRef<CameraOffsetExtensionThree>();
     const mounted = await mountInCamera(<Extension.CameraOffset ref={ref} offset={[1, 0, 0]} />);

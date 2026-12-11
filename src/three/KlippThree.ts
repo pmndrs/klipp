@@ -3,7 +3,9 @@ import type { Camera } from 'three';
 
 import * as cameraState from '../core/cameraState';
 import type { CameraState } from '../core/cameraState';
+import { readTargets, releaseTargets } from '../core/internal';
 import { Klipp, type KlippOptions } from '../core/Klipp';
+import type { CameraPiece, VirtualCamera } from '../core/VirtualCamera';
 
 import {
   isOrthographicCamera,
@@ -13,7 +15,8 @@ import {
   writeCameraTransform,
 } from './camera';
 
-import { TargetRegistry } from './resolve/TargetRegistry';
+import { TargetRegistry, targetRegistry } from './resolve/TargetRegistry';
+import { TargetSlots } from './resolve/TargetSlots';
 
 export type KlippThreeOptions = Omit<KlippOptions, 'initialCameraState'>;
 
@@ -36,7 +39,8 @@ function pristineStateOf(camera: Camera): CameraState {
  */
 export class KlippThree extends Klipp {
   /** Reads every target once per frame for all the pieces that follow it. */
-  readonly targets = new TargetRegistry();
+  readonly [targetRegistry] = new TargetRegistry();
+  private readonly cameraTargets = new Map<VirtualCamera, TargetSlots>();
   private _camera: Camera;
 
   constructor(camera: Camera, options: KlippThreeOptions = {}) {
@@ -64,7 +68,27 @@ export class KlippThree extends Klipp {
 
   protected override prepareFrame(): void {
     super.prepareFrame();
-    this.targets.refresh();
+    this[targetRegistry].refresh();
+  }
+
+  override [readTargets](camera: VirtualCamera, pieces: Iterable<CameraPiece>): void {
+    let slots = this.cameraTargets.get(camera);
+    if (!slots) {
+      slots = new TargetSlots(this[targetRegistry]);
+      this.cameraTargets.set(camera, slots);
+    }
+    slots.sync(camera, pieces);
+  }
+
+  override [releaseTargets](camera: VirtualCamera, piece?: CameraPiece): void {
+    const slots = this.cameraTargets.get(camera);
+    if (!slots) return;
+    if (piece) {
+      slots.release(piece);
+    } else {
+      slots.releaseAll();
+      this.cameraTargets.delete(camera);
+    }
   }
 
   protected override write(result: CameraState, transformChanged: boolean, lensChanged: boolean): void {

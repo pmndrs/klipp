@@ -10,15 +10,18 @@ import { useInvalidateOnRender } from '../useInvalidateOnRender';
 import { useVirtualCamera } from '../VirtualCameraContext';
 
 export type SplineDollyLookAtTargetsProps = SplineDollyLookAtTargetsOptions<Target> & {
+  /** `false` skips it, keeping its place in the camera. Enabled again, it starts over. */
+  enabled?: boolean;
   ref?: Ref<SplineDollyLookAtTargetsAimThree>;
 };
 
 /** Looks along the path of the camera's `<Body.SplineDolly>`, or at the targets placed along it. */
-export function SplineDollyLookAtTargets({ ref, ...settings }: SplineDollyLookAtTargetsProps) {
+export function SplineDollyLookAtTargets({ enabled = true, ref, ...settings }: SplineDollyLookAtTargetsProps) {
   const camera = useVirtualCamera();
   const params = splineDollyLookAtTargets.createParams<Target>(settings);
   const [aim] = useState(() => new SplineDollyLookAtTargetsAimThree(params));
   Object.assign(aim, params);
+  aim.enabled = enabled;
 
   useImperativeHandle(ref, () => aim, [aim]);
   useInvalidateOnRender();

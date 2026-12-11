@@ -109,7 +109,9 @@ export function startVector3(state: Vector3DamperState): void {
   start(state.z);
 }
 
-/** Damps the components of `out` toward `target` independently. Mutates and returns `out`. */
+const scratchGoal: Vec3 = [0, 0, 0];
+
+/** Damps the components of `out` toward `target`, `maxSpeed` capping the length of the move. Mutates and returns `out`. */
 export function dampVector3(
   out: Vec3,
   state: Vector3DamperState,
@@ -120,12 +122,20 @@ export function dampVector3(
 ): Vec3 {
   if (isInstant(damping)) return vec3.copy(out, target);
 
+  let goal = target;
+  if (maxSpeed !== Infinity && state.x.hasUpdated) {
+    const time = Math.max(0.0001, typeof damping === 'number' ? damping : Math.min(damping.into, damping.from));
+    const maxChange = maxSpeed * Math.max(time, dt);
+    const gap = vec3.distance(out, target);
+    if (gap > maxChange) goal = vec3.lerp(scratchGoal, out, target, maxChange / gap);
+  }
+
   state.x.value = out[0];
   state.y.value = out[1];
   state.z.value = out[2];
-  out[0] = damp(state.x, target[0], damping, dt, maxSpeed).value;
-  out[1] = damp(state.y, target[1], damping, dt, maxSpeed).value;
-  out[2] = damp(state.z, target[2], damping, dt, maxSpeed).value;
+  out[0] = damp(state.x, goal[0], damping, dt).value;
+  out[1] = damp(state.y, goal[1], damping, dt).value;
+  out[2] = damp(state.z, goal[2], damping, dt).value;
   return out;
 }
 

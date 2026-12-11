@@ -14,6 +14,8 @@ export type BasicMultiChannelPerlinOptions = Partial<BasicMultiChannelPerlinPara
 
 /** Adds Perlin position and rotation noise to a camera state. */
 export class BasicMultiChannelPerlinNoise implements BasicMultiChannelPerlinParams {
+  /** `false` skips it, keeping its place in the camera. Enabled again, it starts over. */
+  enabled = true;
   declare positionAmplitude: Vec3;
   declare positionFrequency: Vec3;
   declare rotationAmplitude: Vec3;

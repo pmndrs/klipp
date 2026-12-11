@@ -17,16 +17,26 @@ export type RotationComposerProps = Omit<RotationComposerThreeOptions, 'aspect' 
   target?: Target;
   /** Draws the `deadZone` and `hardLimit` overlays. */
   debug?: boolean;
+  /** `false` skips it, keeping its place in the camera. Enabled again, it starts over. */
+  enabled?: boolean;
   ref?: Ref<RotationComposerAimThree>;
 };
 
 /** Keeps a target within a chosen screen region by rotating the camera. */
-export function RotationComposer({ target, targetOffset, debug = false, ref, ...settings }: RotationComposerProps) {
+export function RotationComposer({
+  target,
+  targetOffset,
+  debug = false,
+  enabled = true,
+  ref,
+  ...settings
+}: RotationComposerProps) {
   const camera = useVirtualCamera();
   const { targetOffset: defaultTargetOffset, ...params } = withoutCameraFields(rotationComposer.createParams(settings));
   const [aim] = useState(() => new RotationComposerAimThree(target, params));
   aim.target = target;
   Object.assign(aim, params);
+  aim.enabled = enabled;
   resolveVec3(aim.targetOffset, targetOffset ?? defaultTargetOffset);
   aim.radius = settings.radius;
   aim.size = settings.size;

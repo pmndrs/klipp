@@ -15,7 +15,7 @@ export function useBasicMultiChannelPerlinNoise({
   rotationFrequency,
   seed,
   ...settings
-}: Omit<BasicMultiChannelPerlinProps, 'ref'>): BasicMultiChannelPerlinNoiseThree {
+}: Omit<BasicMultiChannelPerlinProps, 'enabled' | 'ref'>): BasicMultiChannelPerlinNoiseThree {
   const {
     positionAmplitude: defaultPositionAmplitude,
     positionFrequency: defaultPositionFrequency,

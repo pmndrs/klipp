@@ -54,8 +54,12 @@ export type InputControllerConfig<A = InputAxisData> = {
   };
   /** Vertical wheel scrolling, in pixels. Scrolling up is positive, like spreading a pinch. */
   wheel?: InputAxisMapping<A> | null;
+  /** Horizontal wheel scrolling, or Shift with a single wheel, in pixels. Scrolling right is positive. */
+  wheelX?: InputAxisMapping<A> | null;
   /** Pinch with two fingers or on a trackpad, as the change in `ln(scale)`. Spreading is positive. */
   pinch?: InputAxisMapping<A> | null;
+  /** Twist with two fingers or on a trackpad, in degrees. Clockwise is positive. */
+  twist?: InputAxisMapping<A> | null;
 };
 
 const isInverted = (invert: InputInvert | undefined, axis: 'x' | 'y'): boolean =>
@@ -139,6 +143,7 @@ export function feedAxes(config: InputControllerConfig, input: ConsumedInput, en
   resetHeld(touches?.two);
   resetHeld(touches?.three);
   if (config.pinch) config.pinch.axis.held = false;
+  if (config.twist) config.twist.axis.held = false;
   if (!enabled) return;
   const left = buttonMapping(config, 'left', input.leftModifiers);
   const right = buttonMapping(config, 'right', input.rightModifiers);
@@ -157,6 +162,9 @@ export function feedAxes(config: InputControllerConfig, input: ConsumedInput, en
   applyHeld(touches?.two, input.touchTwoHeld);
   applyHeld(touches?.three, input.touchThreeHeld);
   applyAxis(config.wheel, -input.wheelDeltaY);
+  applyAxis(config.wheelX, input.wheelDeltaX);
   applyAxis(config.pinch, input.pinchDelta);
+  applyAxis(config.twist, input.twistDelta);
   if (config.pinch && input.touchTwoHeld) config.pinch.axis.held = true;
+  if (config.twist && input.touchTwoHeld) config.twist.axis.held = true;
 }

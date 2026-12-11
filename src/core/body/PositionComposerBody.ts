@@ -12,6 +12,8 @@ export type PositionComposerOptions = Partial<PositionComposerParams>;
 
 /** Positions the camera using depth and screen-space composition. Layers override `readTarget`. */
 export class PositionComposerBody<T = TargetPose | null> implements PositionComposerParams {
+  /** `false` skips it, keeping its place in the camera. Enabled again, it starts over. */
+  enabled = true;
   target: T;
   declare cameraDistance: number;
   declare screenPosition: [number, number];

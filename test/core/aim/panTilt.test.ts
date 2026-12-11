@@ -4,10 +4,10 @@ import { describe, expect, it } from 'vitest';
 import * as panTilt from '../../../src/core/aim/panTilt';
 import * as cameraState from '../../../src/core/cameraState';
 
-function roundTrip(targetRotation: Quat | null, rotation: Quat): Quat {
+function roundTrip(targetRotation: Quat | null, rotation: Quat, upFromTarget = true): Quat {
   const state = panTilt.createState();
   const out = cameraState.create();
-  if (targetRotation) vec3.transformQuat(out.referenceUp, [0, 1, 0], targetRotation);
+  if (targetRotation && upFromTarget) vec3.transformQuat(out.referenceUp, [0, 1, 0], targetRotation);
   panTilt.setFromRotation(state, targetRotation, rotation, out.referenceUp);
   // A long step settles both axes on their seeded values.
   panTilt.update(out, state, targetRotation, 1);
@@ -47,5 +47,29 @@ describe('panTilt.setFromRotation', () => {
     const relative = quat.fromEuler(quat.create(), [-0.3, 0.5, 0, EulerOrder.YXZ]);
     const rotation = quat.multiply(quat.create(), targetRotation, relative);
     expectSameRotation(roundTrip(targetRotation, rotation), rotation);
+  });
+
+  it('reproduces it relative to a pitched target while referenceUp stays world up (real bug: off by degrees)', () => {
+    const targetRotation = quat.fromEuler(quat.create(), [0.6, 0.3, 0.2, EulerOrder.YXZ]);
+    const relative = quat.fromEuler(quat.create(), [-0.3, 0.5, 0, EulerOrder.YXZ]);
+    const rotation = quat.multiply(quat.create(), targetRotation, relative);
+    expectSameRotation(roundTrip(targetRotation, rotation, false), rotation);
+  });
+});
+
+describe('panTilt.lookAt', () => {
+  it('looks at the point from a pitched target while referenceUp stays world up (real bug: off by degrees)', () => {
+    const targetRotation = quat.fromEuler(quat.create(), [0.6, 0.3, 0.2, EulerOrder.YXZ]);
+    const state = panTilt.createState();
+    const out = cameraState.create();
+    vec3.set(out.position, 1, 2, 3);
+    const point: [number, number, number] = [-4, 0.5, -6];
+
+    panTilt.lookAt(state, targetRotation, out.position, point, out.referenceUp);
+    panTilt.update(out, state, targetRotation, 1);
+
+    const forward = vec3.transformQuat(vec3.create(), [0, 0, -1], out.quaternion);
+    const expected = vec3.normalize(vec3.create(), vec3.subtract(vec3.create(), point, out.position));
+    expect(vec3.dot(forward, expected)).toBeCloseTo(1, 9);
   });
 });

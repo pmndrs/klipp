@@ -490,7 +490,9 @@ describe('InputController (React wrapper)', () => {
             }}
             target={owner({ radial })}
             wheel={{ axis: 'radial', gain: 0.01 }}
+            wheelX={{ axis: 'radial', gain: 0.02 }}
             pinch={{ axis: 'radial', invert: true }}
+            twist={{ axis: 'radial', gain: 0.5 }}
           />
         </VirtualCamera>
       </Klipp>,
@@ -499,5 +501,7 @@ describe('InputController (React wrapper)', () => {
 
     expect(controller!.config.wheel).toEqual({ axis: radial, gain: 0.01, invert: undefined });
     expect(controller!.config.pinch).toEqual({ axis: radial, gain: undefined, invert: true });
+    expect(controller!.config.wheelX).toEqual({ axis: radial, gain: 0.02, invert: undefined });
+    expect(controller!.config.twist).toEqual({ axis: radial, gain: 0.5, invert: undefined });
   });
 });

@@ -21,6 +21,8 @@ Each camera is built from up to four kinds of pieces, which run in this order ev
 
 Body and Aim are independent, so a camera can follow one object while looking at another. Every piece is optional: a camera without an Aim keeps its starting rotation. A few Extensions run at a different point of the frame, see [Extensions](/extension/introduction).
 
+To turn a piece off for a while, set its `enabled` to `false`, or the `enabled` prop in React. It keeps its place in the order and starts over once enabled again.
+
 ## One piece in every integration
 
 Every piece is a core class. In three.js, `FollowBodyThree` is `FollowBody` reading `Object3D` targets, and in React `<Body.Follow>` creates one for you. Settings have the same names everywhere.

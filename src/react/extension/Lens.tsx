@@ -10,17 +10,20 @@ import { useVirtualCamera } from '../VirtualCameraContext';
 import { InputAxisOwnerContext } from '../input/InputAxisOwnerContext';
 
 export type LensProps = LensOptions & {
+  /** `false` skips it, keeping its place in the camera. Enabled again, it starts over. */
+  enabled?: boolean;
   ref?: Ref<LensExtension>;
   /** Nested `<InputController>` picks up `zoom` without an explicit `target`. */
   children?: ReactNode;
 };
 
 /** Animates the camera lens without forcing a React re-render, and magnifies it with the `zoom` input axis. */
-export function Lens({ ref, zoom, children, ...settings }: LensProps) {
+export function Lens({ enabled = true, ref, zoom, children, ...settings }: LensProps) {
   const camera = useVirtualCamera();
   const params = lens.createParams(settings);
   const [extension] = useState(() => new LensExtension({ ...params, zoom }));
   Object.assign(extension, params);
+  extension.enabled = enabled;
   applyAxisSettings(extension.zoom, lens.createAxisSettings().zoom, zoom);
 
   useImperativeHandle(ref, () => extension, [extension]);

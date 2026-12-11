@@ -6,14 +6,19 @@ import { RecomposerExtension, type RecomposerOptions } from '../../core/extensio
 import { useInvalidateOnRender } from '../useInvalidateOnRender';
 import { useVirtualCamera } from '../VirtualCameraContext';
 
-export type RecomposerProps = RecomposerOptions & { ref?: Ref<RecomposerExtension> };
+export type RecomposerProps = RecomposerOptions & {
+  /** `false` skips it, keeping its place in the camera. Enabled again, it starts over. */
+  enabled?: boolean;
+  ref?: Ref<RecomposerExtension>;
+};
 
 /** Turns, rolls and zooms the finished shot. */
-export function Recomposer({ ref, ...settings }: RecomposerProps) {
+export function Recomposer({ enabled = true, ref, ...settings }: RecomposerProps) {
   const camera = useVirtualCamera();
   const params = recomposer.createParams(settings);
   const [extension] = useState(() => new RecomposerExtension(params));
   Object.assign(extension, params);
+  extension.enabled = enabled;
 
   useImperativeHandle(ref, () => extension, [extension]);
   useInvalidateOnRender();

@@ -36,4 +36,19 @@ describe('dampVector3', () => {
 
     expect(step(2)).toBeLessThan(step());
   });
+
+  it('maxSpeed caps the speed along a diagonal, not each axis on its own (real bug: up to 1.7× faster)', () => {
+    const state = damping.createVector3State();
+    damping.startVector3(state);
+    const out: [number, number, number] = [0, 0, 0];
+    for (let i = 0; i < 60; i++) damping.dampVector3(out, state, [100, 100, 100], 0.5, 1 / 60, 1);
+    const straight: [number, number, number] = [0, 0, 0];
+    const straightState = damping.createVector3State();
+    damping.startVector3(straightState);
+    for (let i = 0; i < 60; i++) {
+      damping.dampVector3(straight, straightState, [100 * Math.sqrt(3), 0, 0], 0.5, 1 / 60, 1);
+    }
+
+    expect(Math.hypot(...out)).toBeCloseTo(straight[0], 6);
+  });
 });

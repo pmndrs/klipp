@@ -20,17 +20,25 @@ export type ShotQualityEvaluatorProps = Omit<
 > & {
   /** Obstacles of its own, or a ref to them, in place of the `obstacles` of `<Klipp>`. */
   obstacles?: Obstacles | RefLike<Obstacles | null> | null;
+  /** `false` skips it, keeping its place in the camera. Enabled again, it starts over. */
+  enabled?: boolean;
   ref?: Ref<ShotQualityEvaluatorExtension>;
 };
 
 /** Judges the finished shot by whether the camera sees its target and how far it is, with the `obstacles` of `<Klipp>`. */
-export function ShotQualityEvaluator({ obstacles = null, ref, ...settings }: ShotQualityEvaluatorProps) {
+export function ShotQualityEvaluator({
+  obstacles = null,
+  enabled = true,
+  ref,
+  ...settings
+}: ShotQualityEvaluatorProps) {
   const camera = useVirtualCamera();
   const own = useObstacles(obstacles);
   const params = withoutCameraFields(shotQualityEvaluator.createParams(settings));
   const [extension] = useState(() => new ShotQualityEvaluatorExtension({ ...params, obstacles: own }));
   extension.obstacles = own;
   Object.assign(extension, params);
+  extension.enabled = enabled;
 
   useImperativeHandle(ref, () => extension, [extension]);
   useInvalidateOnRender();

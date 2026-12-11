@@ -14,7 +14,7 @@ import { HardLockToTargetBodyThree } from '../../../src/three/body/HardLockToTar
 import { PositionComposerBodyThree } from '../../../src/three/body/PositionComposerBodyThree';
 import { GroupFramingExtensionThree } from '../../../src/three/extension/GroupFramingExtensionThree';
 import { TargetGroup } from '../../../src/three/extension/TargetGroup';
-import { TargetRegistry, type TargetSlot } from '../../../src/three/resolve/TargetRegistry';
+import { slottedTargets, TargetRegistry, targetSlot, type TargetSlot } from '../../../src/three/resolve/TargetRegistry';
 
 import { createWorld, dtAt, orbitCamera, type World } from '../../golden/world';
 
@@ -55,9 +55,9 @@ function runBothWays(makeStages: (world: World & { mesh: Mesh }) => Stage[], orb
   return histories;
 }
 
-const single = <T extends { update: Update; target: unknown; targetSlot: TargetSlot | null }>(stage: T): Stage => ({
+const single = <T extends { update: Update; target: unknown; [targetSlot]: TargetSlot | null }>(stage: T): Stage => ({
   update: stage.update,
-  useSlots: (slotOf) => (stage.targetSlot = slotOf(stage.target as Object3D)),
+  useSlots: (slotOf) => (stage[targetSlot] = slotOf(stage.target as Object3D)),
 });
 
 describe('stages read the same values from registry slots as from the scene graph', () => {
@@ -138,7 +138,7 @@ describe('stages read the same values from registry slots as from the scene grap
         {
           update: extension.update,
           useSlots: (slotOf) =>
-            (extension.targetSlots = new Map(
+            (extension[slottedTargets].slots = new Map(
               group.members.map((member) => [member.target, slotOf(member.target as Object3D)]),
             )),
         },

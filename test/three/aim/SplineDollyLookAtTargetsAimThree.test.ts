@@ -8,6 +8,7 @@ import { SplineDollyBody } from '../../../src/core/body/SplineDollyBody';
 import { SplineDollyLookAtTargetsAimThree } from '../../../src/three/aim/SplineDollyLookAtTargetsAimThree';
 import { SplineDollyBodyThree } from '../../../src/three/body/SplineDollyBodyThree';
 import { KlippThree } from '../../../src/three/KlippThree';
+import { slottedTargets, targetRegistry } from '../../../src/three/resolve/TargetRegistry';
 import { VirtualCameraThree } from '../../../src/three/VirtualCameraThree';
 
 describe('SplineDollyLookAtTargetsAimThree', () => {
@@ -56,13 +57,13 @@ describe('SplineDollyLookAtTargetsAimThree', () => {
     });
     camera.aim = aim;
     klipp.update(0.1);
-    expect([...aim.targetSlots.keys()]).toEqual([door]);
-    expect(klipp.targets.has(door)).toBe(true);
+    expect([...aim[slottedTargets].slots.keys()]).toEqual([door]);
+    expect(klipp[targetRegistry].has(door)).toBe(true);
     expect(aim.state.lookAt).toEqual([5, 0, 5]);
 
     camera.aim = null;
     klipp.update(0.1);
-    expect(aim.targetSlots.size).toBe(0);
-    expect(klipp.targets.has(door)).toBe(false);
+    expect(aim[slottedTargets].slots.size).toBe(0);
+    expect(klipp[targetRegistry].has(door)).toBe(false);
   });
 });
