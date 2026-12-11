@@ -3,9 +3,19 @@ import { clamp, vec2, vec3, type Vec2, type Vec3 } from 'math';
 import * as cameraState from './cameraState';
 import { CameraMixer } from './CameraMixer';
 import type { CameraState } from './cameraState';
-import { advance, currentInsets, root, runCameras, subscribeDisabled, subscribeFrameEnd } from './internal';
+import {
+  advance,
+  currentInsets,
+  readTargets,
+  releaseTargets,
+  root,
+  runCameras,
+  subscribeDisabled,
+  subscribeFrameEnd,
+} from './internal';
 import type { KlippParams } from './klippState';
 import type { Obstacles } from './Obstacles';
+import type { CameraPiece, VirtualCamera } from './VirtualCamera';
 
 import * as damping from './damping/damping';
 import type { DamperState, DampingConstant } from './damping/damping';
@@ -226,6 +236,10 @@ export class Klipp extends CameraMixer {
     this.disabledListeners.add(listener);
     return () => this.disabledListeners.delete(listener);
   }
+
+  [readTargets](_camera: VirtualCamera, _pieces: Iterable<CameraPiece>): void {}
+
+  [releaseTargets](_camera: VirtualCamera, _piece?: CameraPiece): void {}
 
   private runFrame(dt: number): boolean {
     this.prepareFrame();

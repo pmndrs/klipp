@@ -6,7 +6,7 @@ import * as cameraState from '../../src/core/cameraState';
 import { HardLookAtAimThree } from '../../src/three/aim/HardLookAtAimThree';
 import { FollowBodyThree } from '../../src/three/body/FollowBodyThree';
 import { PositionComposerBodyThree } from '../../src/three/body/PositionComposerBodyThree';
-import { TargetRegistry } from '../../src/three/resolve/TargetRegistry';
+import { TargetRegistry, targetSlot } from '../../src/three/resolve/TargetRegistry';
 
 import { makeMovingMeshTarget, makeMovingTarget, makeNestedTarget } from '../targets';
 
@@ -17,7 +17,7 @@ function twoCamerasOnSharedTarget(depth: number, withRegistry: boolean) {
   const cameras = [new Vector3(0, 3, 8), new Vector3(5, 2, 0)].map((offset) => {
     const follow = new FollowBodyThree(object, { offset, damping: 0.5 });
     const look = new HardLookAtAimThree(object);
-    if (withRegistry) follow.targetSlot = look.targetSlot = registry.acquire(object);
+    if (withRegistry) follow[targetSlot] = look[targetSlot] = registry.acquire(object);
     return { follow, look, out: cameraState.create() };
   });
   return () => {
@@ -59,7 +59,7 @@ function oneReaderAmong(count: number) {
   for (const { object } of targets) registry.acquire(object);
   const { object, step } = targets[0];
   const follow = new FollowBodyThree(object, { offset: [0, 3, 8], damping: 0.5 });
-  follow.targetSlot = registry.acquire(object);
+  follow[targetSlot] = registry.acquire(object);
   const out = cameraState.create();
   return () => {
     step();

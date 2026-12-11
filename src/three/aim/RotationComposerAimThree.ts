@@ -8,7 +8,7 @@ import { readTargetPose } from '../readTargetPose';
 
 import { optionalVec3, type Vector3Like } from '../resolve/resolveVector3';
 import type { Target } from '../resolve/Target';
-import type { TargetSlot } from '../resolve/TargetRegistry';
+import { targetSlot, type TargetSlot } from '../resolve/TargetRegistry';
 
 export type RotationComposerThreeOptions = Omit<RotationComposerOptions, 'targetOffset'> & {
   /** Offset from the target, in its local space. */
@@ -21,7 +21,7 @@ export type RotationComposerThreeOptions = Omit<RotationComposerOptions, 'target
 
 /** Rotates the camera to place an `Object3D`, ref or fixed point at `screenPosition`. */
 export class RotationComposerAimThree extends RotationComposerAim<Target> {
-  targetSlot: TargetSlot | null = null;
+  [targetSlot]: TargetSlot | null = null;
   radius?: number;
   size?: Vector3Like;
 
@@ -40,7 +40,7 @@ export class RotationComposerAimThree extends RotationComposerAim<Target> {
   }
 
   protected override readTarget(): TargetPose | null {
-    if (!readTargetPose(this.pose, this.target, rotationComposer.needsRotation(this), this.targetSlot)) return null;
+    if (!readTargetPose(this.pose, this.target, rotationComposer.needsRotation(this), this[targetSlot])) return null;
     if (rotationComposer.needsExtent(this)) {
       readTargetExtent(
         this.pose.extent,
@@ -48,7 +48,7 @@ export class RotationComposerAimThree extends RotationComposerAim<Target> {
         this.size,
         this.radius,
         this.forceSizeRecalculation,
-        this.targetSlot,
+        this[targetSlot],
       );
       this.forceSizeRecalculation = false;
     }

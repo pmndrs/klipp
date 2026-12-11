@@ -8,6 +8,7 @@ import { FollowBodyThree } from '../../src/three/body/FollowBodyThree';
 import { GroupFramingExtensionThree } from '../../src/three/extension/GroupFramingExtensionThree';
 import { TargetGroup } from '../../src/three/extension/TargetGroup';
 import { KlippThree } from '../../src/three/KlippThree';
+import { slottedTargets, targetRegistry, targetSlot } from '../../src/three/resolve/TargetRegistry';
 import {
   resolveInitialState,
   VirtualCameraThree,
@@ -56,11 +57,11 @@ describe('VirtualCameraThree', () => {
       camera.aim = aim;
       klipp.update(0.1);
 
-      expect(body.targetSlot).not.toBeNull();
-      expect(aim.targetSlot).toBe(body.targetSlot);
+      expect(body[targetSlot]).not.toBeNull();
+      expect(aim[targetSlot]).toBe(body[targetSlot]);
       body.target = [1, 2, 3];
       klipp.update(0.1);
-      expect(body.targetSlot).toBeNull();
+      expect(body[targetSlot]).toBeNull();
     });
 
     it('moves to the new slot when a target changes, and releases slots of removed pieces', () => {
@@ -73,14 +74,14 @@ describe('VirtualCameraThree', () => {
 
       body.target = b;
       klipp.update(0.1);
-      expect(body.targetSlot).toBe(klipp.targets.acquire(b));
-      klipp.targets.release(b);
+      expect(body[targetSlot]).toBe(klipp[targetRegistry].acquire(b));
+      klipp[targetRegistry].release(b);
       klipp.update(0.1);
-      expect(klipp.targets.has(a)).toBe(false);
+      expect(klipp[targetRegistry].has(a)).toBe(false);
 
       camera.body = null;
       klipp.update(0.1);
-      expect(klipp.targets.has(b)).toBe(false);
+      expect(klipp[targetRegistry].has(b)).toBe(false);
     });
 
     it('reads a target changed in a frame update in that same frame', () => {
@@ -106,12 +107,12 @@ describe('VirtualCameraThree', () => {
 
       klipp.remove(camera);
       klipp.update(0.1);
-      expect(klipp.targets.has(player)).toBe(false);
+      expect(klipp[targetRegistry].has(player)).toBe(false);
 
       klipp.add(camera);
       klipp.update(0.1);
-      expect(body.targetSlot).not.toBeNull();
-      expect(klipp.targets.has(player)).toBe(true);
+      expect(body[targetSlot]).not.toBeNull();
+      expect(klipp[targetRegistry].has(player)).toBe(true);
     });
 
     it('releases the slots of a group swapped out', () => {
@@ -125,8 +126,8 @@ describe('VirtualCameraThree', () => {
       extension.group = new TargetGroup([{ target: after }]);
       klipp.update(0.1);
       klipp.update(0.1);
-      expect(klipp.targets.has(before)).toBe(false);
-      expect([...extension.targetSlots.keys()]).toEqual([after]);
+      expect(klipp[targetRegistry].has(before)).toBe(false);
+      expect([...extension[slottedTargets].slots.keys()]).toEqual([after]);
     });
 
     it('reads a group shared by cameras of two KlippThree with each one this frame', () => {
@@ -143,7 +144,7 @@ describe('VirtualCameraThree', () => {
       member.updateMatrixWorld();
       for (const { klipp, extension } of scenes) {
         klipp.update(0.1);
-        expect(group.resolveMembers(false, extension.targetSlots)[0].position).toEqual([7, 0, 0]);
+        expect(group.resolveMembers(false, extension[slottedTargets].slots)[0].position).toEqual([7, 0, 0]);
       }
     });
 
@@ -154,12 +155,12 @@ describe('VirtualCameraThree', () => {
       const extension = new GroupFramingExtensionThree(group);
       camera.addExtension(extension);
       klipp.update(0.1);
-      const slots = extension.targetSlots;
+      const slots = extension[slottedTargets].slots;
       expect([...slots.keys()]).toEqual([a]);
 
       group.members = [{ target: a, radius: 2 }, { target: [1, 2, 3] }];
       klipp.update(0.1);
-      expect(extension.targetSlots).toBe(slots);
+      expect(extension[slottedTargets].slots).toBe(slots);
     });
 
     it('in a camera group, reads targets through the KlippThree on top, also when it joins the group first', () => {
@@ -172,12 +173,12 @@ describe('VirtualCameraThree', () => {
       manager.children.add(child);
       klipp.add(manager);
       klipp.update(0.1);
-      expect(body.targetSlot).not.toBeNull();
-      expect(klipp.targets.has(player)).toBe(true);
+      expect(body[targetSlot]).not.toBeNull();
+      expect(klipp[targetRegistry].has(player)).toBe(true);
 
       klipp.remove(manager);
       klipp.update(0.1);
-      expect(klipp.targets.has(player)).toBe(false);
+      expect(klipp[targetRegistry].has(player)).toBe(false);
     });
   });
 });

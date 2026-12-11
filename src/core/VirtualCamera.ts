@@ -3,8 +3,8 @@ import { quat, vec2, vec3, type Quat, type Vec3 } from 'math';
 import * as cameraState from './cameraState';
 import type { CameraMixer } from './CameraMixer';
 import type { CameraState } from './cameraState';
-import { attachTo, inherit, prepare, startFresh } from './internal';
-import type { Insets } from './Klipp';
+import { attachTo, inherit, prepare, readTargets, releaseTargets, startFresh } from './internal';
+import type { Insets, Klipp } from './Klipp';
 import type { CameraTransitionEventMap } from './klippState';
 import { VirtualCameraBase, type VirtualCameraOptions } from './VirtualCameraBase';
 
@@ -87,6 +87,8 @@ export class VirtualCamera<TEventMap extends CameraTransitionEventMap = CameraTr
 {
   /** Every piece, in no particular order. */
   protected readonly pieces = new Set<CameraPiece>();
+  /** The `Klipp` that read the targets of the pieces, to let go of them once the camera leaves it. */
+  private targetsReadBy: Klipp | null = null;
   /** Width divided by height of the part of the viewport the insets leave free. */
   protected aspect = 1;
   /** Share of the viewport's height the insets leave free. */
@@ -193,6 +195,10 @@ export class VirtualCamera<TEventMap extends CameraTransitionEventMap = CameraTr
 
   override [attachTo](mixer: CameraMixer | null): void {
     super[attachTo](mixer);
+    if (this.targetsReadBy && this.targetsReadBy !== this.klipp) {
+      this.targetsReadBy[releaseTargets](this);
+      this.targetsReadBy = null;
+    }
     // An Aim set before the camera joined was primed without the scene up.
     if (mixer && !this.hasRun && this.initialState?.quaternion) {
       this._aim?.primeFrom?.(this.state.quaternion, this.state.referenceUp);
@@ -219,6 +225,8 @@ export class VirtualCamera<TEventMap extends CameraTransitionEventMap = CameraTr
       if (sized && 'aspect' in piece) piece.aspect = this.aspect;
       if (sized && 'freeHeight' in piece) piece.freeHeight = this.freeHeight;
     }
+    this.targetsReadBy = this.klipp;
+    this.targetsReadBy?.[readTargets](this, this.pieces);
   }
 
   /** Starts over from the position and rotation of `shot`, with each piece primed from it, Extensions from its lens too. */
@@ -239,6 +247,7 @@ export class VirtualCamera<TEventMap extends CameraTransitionEventMap = CameraTr
     this.extensions.delete(piece);
     this.noises.delete(piece);
     this.paused.delete(piece);
+    this.targetsReadBy?.[releaseTargets](this, piece);
     this.claim(piece, false);
     this._inputAxes = null;
     this.klipp?.requestFrame();

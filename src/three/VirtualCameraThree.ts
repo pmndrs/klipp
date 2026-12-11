@@ -1,16 +1,12 @@
-import { quat, type Quat, type Vec3 } from 'math';
+import { quat, type Quat } from 'math';
 import { Vector3, type Quaternion } from 'three';
 
-import type { CameraMixer } from '../core/CameraMixer';
 import type { CameraState } from '../core/cameraState';
-import { attachTo, prepare } from '../core/internal';
-import type { Insets } from '../core/Klipp';
-import { VirtualCamera, type CameraPiece } from '../core/VirtualCamera';
+import { VirtualCamera } from '../core/VirtualCamera';
 import type { VirtualCameraOptions } from '../core/VirtualCameraBase';
 
 import { resolveQuat } from './resolve/resolveQuat';
 import { resolveVector3, type Vector3Like } from './resolve/resolveVector3';
-import { TargetSlots } from './resolve/TargetSlots';
 
 /** A starting pose and lens, with three.js vector shorthand. */
 export type InitialCameraState = Partial<
@@ -30,28 +26,10 @@ export type VirtualCameraThreeOptions = Omit<VirtualCameraOptions, 'initialState
 
 const scratch = new Vector3();
 
-/** `VirtualCamera` for three.js: points every piece's target at its slot in the registry of the `KlippThree` on top. */
+/** `VirtualCamera` whose `initialState` takes three.js vectors. */
 export class VirtualCameraThree extends VirtualCamera {
-  private readonly targetSlots = new TargetSlots();
-
   constructor(name: string, options: VirtualCameraThreeOptions = {}) {
     super(name, { ...options, initialState: options.initialState && resolveInitialState(options.initialState) });
-  }
-
-  override [attachTo](mixer: CameraMixer | null): void {
-    this.targetSlots.releaseAll();
-    super[attachTo](mixer);
-    this.targetSlots.attach(this.klipp);
-  }
-
-  override [prepare](width: number, height: number, insets: Readonly<Insets>, orthographic: boolean, up: Vec3): void {
-    super[prepare](width, height, insets, orthographic, up);
-    this.targetSlots.sync(this.pieces);
-  }
-
-  protected override removePiece(piece: CameraPiece): void {
-    super.removePiece(piece);
-    this.targetSlots.release(piece);
   }
 }
 

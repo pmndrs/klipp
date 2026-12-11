@@ -40,6 +40,10 @@ export const startFresh = Symbol('startFresh');
 export const started = Symbol('started');
 /** The cameras a mixer holds, taking part or not. */
 export const members = Symbol('members');
+/** Have the `Klipp` on top read the targets of a camera's pieces for this frame, where its integration does that. */
+export const readTargets = Symbol('readTargets');
+/** Have the `Klipp` let go of what it holds for one of a camera's pieces, or for all of them. */
+export const releaseTargets = Symbol('releaseTargets');
 /** Start a camera fresh from a shot, for `BlendHints.inheritPosition`. */
 export const inherit = Symbol('inherit');
 /** A mesh table's working data for the cast in progress. */

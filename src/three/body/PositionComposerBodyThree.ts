@@ -8,7 +8,7 @@ import { readTargetPose } from '../readTargetPose';
 
 import { optionalVec3, type Vector3Like } from '../resolve/resolveVector3';
 import type { Target } from '../resolve/Target';
-import type { TargetSlot } from '../resolve/TargetRegistry';
+import { targetSlot, type TargetSlot } from '../resolve/TargetRegistry';
 
 export type PositionComposerThreeOptions = Omit<PositionComposerOptions, 'targetOffset'> & {
   /** Offset from the target, in its local space. */
@@ -21,7 +21,7 @@ export type PositionComposerThreeOptions = Omit<PositionComposerOptions, 'target
 
 /** Positions the camera around an `Object3D`, ref or fixed point, measuring its size from geometry. */
 export class PositionComposerBodyThree extends PositionComposerBody<Target> {
-  targetSlot: TargetSlot | null = null;
+  [targetSlot]: TargetSlot | null = null;
   radius?: number;
   size?: Vector3Like;
 
@@ -40,7 +40,7 @@ export class PositionComposerBodyThree extends PositionComposerBody<Target> {
   }
 
   protected override readTarget(): TargetPose | null {
-    if (!readTargetPose(this.pose, this.target, positionComposer.needsRotation(this), this.targetSlot)) return null;
+    if (!readTargetPose(this.pose, this.target, positionComposer.needsRotation(this), this[targetSlot])) return null;
     if (positionComposer.needsExtent(this)) {
       readTargetExtent(
         this.pose.extent,
@@ -48,7 +48,7 @@ export class PositionComposerBodyThree extends PositionComposerBody<Target> {
         this.size,
         this.radius,
         this.forceSizeRecalculation,
-        this.targetSlot,
+        this[targetSlot],
       );
       this.forceSizeRecalculation = false;
     }
