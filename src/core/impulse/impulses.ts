@@ -57,13 +57,13 @@ function distanceFalloff(distance: number, radius: number, dissipationDistance: 
   return t >= 1 ? 0 : 1 - t;
 }
 
-/** Drop expired events in place, without allocating. */
+/** Drop expired events, and those ahead of a clock that went back, in place without allocating. */
 export function prune(state: ImpulseFieldState, now: number): void {
   const { events } = state;
   let writeIndex = 0;
   for (let readIndex = 0; readIndex < events.length; readIndex++) {
     const event = events[readIndex];
-    if (now <= event.expiresAt) events[writeIndex++] = event;
+    if (event.startTime <= now && now <= event.expiresAt) events[writeIndex++] = event;
   }
   events.length = writeIndex;
 }
@@ -118,7 +118,8 @@ export function sample(
     const delay = hasPropagationDelay ? distance / event.propagationSpeed : 0;
     const localTime = now - event.startTime - delay;
     const t = event.duration > 0 ? localTime / event.duration : -1;
-    if (t < 0 || t > 1) continue;
+    // Felt once the clock moves past the moment it was fired, so a stopped clock holds every shape at rest.
+    if (localTime <= 0 || t < 0 || t > 1) continue;
 
     const amplitude = event.shape(t) * distanceFalloff(distance, event.radius, event.dissipationDistance) * gain;
     if (amplitude <= 0) continue;

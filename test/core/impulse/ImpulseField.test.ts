@@ -1,22 +1,31 @@
 import type { Vec3 } from 'math';
 import { describe, expect, it, vi } from 'vitest';
 
+import * as impulses from '../../../src/core/impulse/impulses';
 import { ImpulseField } from '../../../src/core/impulse/ImpulseField';
 import { ImpulseShapes, type GenerateImpulseOptions } from '../../../src/core/impulse/impulses';
 
 const always = () => 1;
 
+/** A field whose clock stands at `time`. */
+function fieldAt(time: number) {
+  const field = new ImpulseField();
+  field.clock = () => time;
+  return field;
+}
+
 /** A field with one event from the origin, kicking +X by 10. */
 function fieldWith(options: Partial<GenerateImpulseOptions> = {}, start = 0) {
-  const field = new ImpulseField();
-  field.generate({ position: [0, 0, 0], direction: [10, 0, 0], shape: always, duration: 1, ...options }, start);
+  const field = fieldAt(start);
+  field.generate({ position: [0, 0, 0], direction: [10, 0, 0], shape: always, duration: 1, ...options });
   return field;
 }
 
 /** The offset and strength felt at `at`, at time `now`. */
 function feel(field: ImpulseField, now: number, at: Vec3 = [0, 0, 0], channelMask = 1, gain = 1) {
+  field.clock = () => now;
   const offset: Vec3 = [9, 9, 9];
-  const strength = field.sample(offset, at, channelMask, gain, now);
+  const strength = field.sample(offset, at, channelMask, gain);
   return { offset, strength };
 }
 
@@ -34,9 +43,16 @@ describe('ImpulseField', () => {
     expect(feel(field, 7.01).offset).toEqual([0, 0, 0]);
   });
 
+  it('is felt once the clock moves past the moment it was fired, even a recoil at full strength', () => {
+    const field = fieldWith({ shape: ImpulseShapes.recoil });
+    expect(feel(field, 0).strength).toBe(0);
+    expect(feel(field, 0.01).strength).toBeGreaterThan(0.99);
+    expect(feel(fieldWith({ duration: Infinity }), 1000).offset[0]).toBeCloseTo(10, 5);
+  });
+
   it('defaults to the bump shape and a 0.4 s duration', () => {
-    const field = new ImpulseField();
-    field.generate({ position: [0, 0, 0], direction: [10, 0, 0] }, 0);
+    const field = fieldAt(0);
+    field.generate({ position: [0, 0, 0], direction: [10, 0, 0] });
     expect(feel(field, 0.2 * 0.4).offset[0]).toBeCloseTo(10 * ImpulseShapes.bump(0.2), 5);
   });
 
@@ -78,13 +94,17 @@ describe('ImpulseField', () => {
 
   it('adds up overlapping events, scaled by gain', () => {
     const field = fieldWith();
-    field.generate({ position: [0, 0, 0], direction: [0, 5, 0], shape: always, duration: 1 }, 0);
+    field.generate({ position: [0, 0, 0], direction: [0, 5, 0], shape: always, duration: 1 });
 
     const { offset, strength } = feel(field, 0.5, [0, 0, 0], 1, 2);
 
     expect(offset[0]).toBeCloseTo(20, 5);
     expect(offset[1]).toBeCloseTo(10, 5);
     expect(strength).toBeCloseTo(4, 5);
+  });
+
+  it('plays by the seconds of performance.now() unless given its own clock', () => {
+    expect(new ImpulseField().clock).toBe(impulses.now);
   });
 
   it('uses sensible defaults for a plain sample call', () => {
@@ -98,7 +118,7 @@ describe('ImpulseField', () => {
   describe('expired events', () => {
     it('are dropped without disturbing the live events after them', () => {
       const field = fieldWith({ duration: 0.1 });
-      field.generate({ position: [0, 0, 0], direction: [0, 20, 0], shape: always, duration: 5 }, 0);
+      field.generate({ position: [0, 0, 0], direction: [0, 20, 0], shape: always, duration: 5 });
 
       const { offset } = feel(field, 1);
 
@@ -108,12 +128,23 @@ describe('ImpulseField', () => {
 
     it('are dropped on generate too, while live ones stay (real bug: grew without bound when nothing listened)', () => {
       const field = new ImpulseField();
-      for (let i = 0; i < 10_000; i++) field.generate({ position: [0, 0, 0], duration: 0.4 }, i);
+      for (let i = 0; i < 10_000; i++) {
+        field.clock = () => i;
+        field.generate({ position: [0, 0, 0], duration: 0.4 });
+      }
       expect(field.state.events).toHaveLength(1);
 
       const live = fieldWith();
-      live.generate({ position: [0, 0, 0], direction: [1, 0, 0], shape: always, duration: 1 }, 0.5);
+      live.clock = () => 0.5;
+      live.generate({ position: [0, 0, 0], direction: [1, 0, 0], shape: always, duration: 1 });
       expect(feel(live, 0.75).strength).toBe(2);
+    });
+
+    it('are dropped when the clock goes back past them, so a restarted clock never plays them again', () => {
+      const field = fieldWith({ duration: 1 }, 100);
+      feel(field, 0);
+      expect(field.hasEvents).toBe(false);
+      expect(feel(field, 100.5).strength).toBe(0);
     });
 
     it('hasEvents is true from generate until an event expires, on any channel', () => {
@@ -133,9 +164,9 @@ describe('ImpulseField', () => {
     const listener = vi.fn();
     const stop = field.subscribeImpulses(listener);
 
-    field.generate({ position: [0, 0, 0] }, 0);
+    field.generate({ position: [0, 0, 0] });
     stop();
-    field.generate({ position: [0, 0, 0] }, 0);
+    field.generate({ position: [0, 0, 0] });
     expect(listener).toHaveBeenCalledTimes(1);
   });
 });

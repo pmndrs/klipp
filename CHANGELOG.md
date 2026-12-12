@@ -10,6 +10,7 @@ This release keeps the camera clear of the scene: `Deoccluder`, `Decollider`, `S
 
 - `InputSystem.mouse` holds the buttons as `MouseButtons` bitmasks in `held`, `pressed` and `released` instead of the `buttons` sets: `(inputSystem.mouse.held & MouseButtons.left) !== 0`. ([#184](https://github.com/pmndrs/klipp/pull/184))
 - `KlippThree` reads the targets of every camera under it, a core `VirtualCamera` too, so `TargetRegistry`, `TargetSlot`, `RegisteredTarget`, its `targets` and the `targetSlot` of pieces are no longer public. ([#212](https://github.com/pmndrs/klipp/pull/212))
+- `ImpulseField`'s `generate` and `sample` and `ImpulseListenerNoise`'s `update` no longer take `now`: impulses play by the field's `clock`. ([#213](https://github.com/pmndrs/klipp/pull/213))
 - `TargetGroup` no longer has `targetSlots` and `slotOf`. ([#208](https://github.com/pmndrs/klipp/pull/208))
 - `KlippControls` no longer takes `orbitStyle`, `orbits` and `splineCurvature` in `orbit`: it orbits on a sphere, since on three rings zoom, `fit` and `setLookAt` did nothing. ([#211](https://github.com/pmndrs/klipp/pull/211))
 
@@ -31,6 +32,7 @@ This release keeps the camera clear of the scene: `Deoccluder`, `Decollider`, `S
 - A `Group` target, like a loaded model, is measured from all meshes in it, so `GroupFraming`, `PositionComposer` and `RotationComposer` frame it without a `radius` or `size`. ([#211](https://github.com/pmndrs/klipp/pull/211))
 - `enabled` on every Body, Aim, Extension and Noise, and the `enabled` prop of their components, turns one off while keeping its place in the camera: a `CameraOffset` switched on for aiming still runs before the `Deoccluder` after it. ([#212](https://github.com/pmndrs/klipp/pull/212))
 - [`InputController`](https://pmndrs.github.io/klipp/docs/input/input-controller), `KlippControls` and `connectControls` map two more sources onto an axis: `wheelX` for scrolling sideways and `twist` for a two-finger twist. ([#212](https://github.com/pmndrs/klipp/pull/212))
+- `clock` on [`ImpulseField`](https://pmndrs.github.io/klipp/docs/impulse/introduction) is the time impulses and their `shake` play by, so they can pause and slow down with your game: `impulseField.clock = () => gameTime`. ([#213](https://github.com/pmndrs/klipp/pull/213))
 
 ### ⚡ Performance
 

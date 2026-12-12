@@ -535,14 +535,14 @@ export const scenarios: Scenario[] = [
     run: () =>
       simulate((w) => {
         const field = new ImpulseField();
+        field.clock = () => w.clock.time; // explicit clock: never performance.now() in golden tests
         const listener = new ImpulseListenerNoise({ field, channelMask: 1, gain: 1 });
         const { controller, state } = rig(w);
         return (dt, frame) => {
-          const now = w.clock.time; // explicit clock: never performance.now() in golden tests
-          if (frame === 20) field.generate({ position: [0, 0, 0], direction: [1, 0.5, 0], duration: 0.6 }, now);
-          if (frame === 90) field.generate({ position: [2, 0, 1], direction: [0, 1, 0], duration: 1, radius: 30 }, now);
+          if (frame === 20) field.generate({ position: [0, 0, 0], direction: [1, 0.5, 0], duration: 0.6 });
+          if (frame === 90) field.generate({ position: [2, 0, 1], direction: [0, 1, 0], duration: 1, radius: 30 });
           controller.update(startFrame(state), dt, frame === 0);
-          listener.update(state, dt, frame === 0, now);
+          listener.update(state, dt, frame === 0);
           return state;
         };
       }),
