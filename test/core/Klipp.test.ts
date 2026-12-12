@@ -444,8 +444,8 @@ describe('Klipp - tick(dt): blend lifecycle', () => {
     core[advance](0); // 'main' snaps live (main1 not registered yet)
 
     const unregisterMain1 = core[register]({ name: 'main1', priority: 12, state: main1 });
-    main.position[0] = 1; // 'main' keeps moving in the background, unrelated to the blend
-    expect(core[advance](0.5).position[0]).toBeCloseTo(5, 10); // halfway through the main -> main1 blend
+    main.position[0] = 1; // 'main' keeps moving, and the blend starts from where it is
+    expect(core[advance](0.5).position[0]).toBeCloseTo(5.5, 10); // halfway through the main -> main1 blend
 
     main.position[0] = 2; // moves again before the toggle-off
     unregisterMain1(); // main1 vanishes mid-blend; 'main' - the OLD liveName - is the only candidate left
@@ -1049,6 +1049,16 @@ describe('Klipp - standbyUpdate', () => {
     expect(a.dts()).toEqual([0.1, 0.3]);
     expect(b.dts()).toEqual([0.2, 0.3]);
     expect(c.dts()).toEqual([0.3, 0.3]);
+  });
+
+  it('runs the camera the shot blends from every frame, until the blend ends', () => {
+    const klipp = new Klipp({ defaultBlend: { curve: BlendCurves.linear, time: 0.3 } });
+    const main = recording(klipp, 'main', { priority: 10, standbyUpdate: 'never' });
+    const other = recording(klipp, 'other', { priority: 5, standbyUpdate: 'never' });
+    klipp.update(0.1);
+    other.camera.priority = 20;
+    for (let i = 0; i < 5; i++) klipp.update(0.1);
+    expect(main.dts()).toEqual([0.1, 0.1, 0.1, 0.1]);
   });
 
   it('always runs the camera the shot heads to', () => {

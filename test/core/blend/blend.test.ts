@@ -104,6 +104,39 @@ describe('blend.tick', () => {
     expect(state.liveName).toBe('c');
   });
 
+  it('blends from the camera it leaves as that camera moves, and from its last state once it goes away', () => {
+    const leaving = cameraState.create();
+    const coming = cameraState.create();
+    vec3.set(coming.position, 10, 0, 0);
+    const state = blend.create<string>();
+    blend.setTarget(state, 'leaving', leaving, linear);
+    blend.tick(state, 0, leaving);
+    blend.setTarget(state, 'coming', coming, linear);
+
+    leaving.position[0] = 4;
+    expect(blend.tick(state, 0.5, coming, leaving).position[0]).toBeCloseTo(7, 9);
+    blend.forget(state, 'leaving', leaving);
+    leaving.position[0] = 100;
+    expect(blend.tick(state, 0.25, coming, leaving).position[0]).toBeCloseTo(8.5, 9);
+  });
+
+  it('blends from the output as it was, once it cuts into another blend', () => {
+    const [a, b, c] = [0, 10, 20].map((x) => {
+      const out = cameraState.create();
+      out.position[0] = x;
+      return out;
+    });
+    const state = blend.create<string>();
+    blend.setTarget(state, 'a', a, linear);
+    blend.tick(state, 0, a);
+    blend.setTarget(state, 'b', b, linear);
+    blend.tick(state, 0.5, b, a);
+    blend.setTarget(state, 'c', c, linear);
+
+    a.position[0] = 100;
+    expect(blend.tick(state, 0.5, c, a).position[0]).toBeCloseTo(12.5, 9);
+  });
+
   it('blends around the target after interrupting a blend that started from a camera without one', () => {
     const free = cameraState.create();
     vec3.set(free.position, 0, 0, 10);

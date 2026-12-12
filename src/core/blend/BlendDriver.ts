@@ -34,7 +34,7 @@ export class BlendDriver<Name> {
     return blend.targetName(this.state);
   }
 
-  /** Set the transition destination. Retargeting starts from the current output. */
+  /** Set the transition destination. Retargeting during a blend starts from the current output. */
   setTarget(toName: Name, definition: BlendDefinition, hints: BlendHints = BlendHints.none): void {
     if (toName === blend.targetName(this.state)) return;
     blend.setTarget(this.state, toName, this.getState(toName), definition, hints);
@@ -42,12 +42,19 @@ export class BlendDriver<Name> {
 
   /** Remove a candidate without discarding the current output. */
   forget(name: Name): void {
-    blend.forget(this.state, name);
+    blend.forget(this.state, name, this.state.transition.fromName === name ? this.getState(name) : undefined);
   }
 
   /** Advance the blend and return the reusable output state. Blend hints arc around `up`. */
   tick(dt: number, up?: Vec3): CameraState {
     const targetName = blend.targetName(this.state);
-    return blend.tick(this.state, dt, targetName !== null ? this.getState(targetName) : null, up);
+    const fromName = this.state.transition.fromName;
+    return blend.tick(
+      this.state,
+      dt,
+      targetName !== null ? this.getState(targetName) : null,
+      fromName !== null ? this.getState(fromName) : null,
+      up,
+    );
   }
 }

@@ -128,7 +128,7 @@ export function unregister(state: KlippState, camera: KlippCamera): void {
   state.cameras.delete(camera.name);
   // Continue from the current output if the camera disappears.
   const previousLiveName = state.blend.liveName;
-  blend.forget(state.blend, camera.name);
+  blend.forget(state.blend, camera.name, camera.state);
   reportLiveChange(state, previousLiveName);
   recompute(state);
 }
@@ -188,7 +188,14 @@ export function tick(state: KlippState, params: KlippParams, dt: number, up?: Ve
 
   const wasBlending = blendState.transition.active;
   const targetName = blend.targetName(blendState);
-  const result = blend.tick(blendState, dt, targetName !== null ? state.cameras.get(targetName)!.state : null, up);
+  const fromName = blendState.transition.fromName;
+  const result = blend.tick(
+    blendState,
+    dt,
+    targetName !== null ? state.cameras.get(targetName)!.state : null,
+    fromName !== null ? (state.cameras.get(fromName)?.state ?? null) : null,
+    up,
+  );
   if (wasBlending && !blendState.transition.active && !justCreatedCut) {
     state.events.push({ type: 'blendFinished', incoming: blendState.liveName! });
   }

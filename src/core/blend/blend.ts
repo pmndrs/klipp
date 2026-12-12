@@ -10,10 +10,13 @@ import type { BlendDefinition, CustomBlend } from './BlendDefinition';
 import { BlendHints } from './BlendHints';
 import type { AngleContinuity } from './lerpCameraState';
 
-/** A transition in flight from a frozen `from` state toward the live `toName` camera. */
+/** A transition in flight from `from` toward the live `toName` camera. */
 export type BlendTransition<Name> = {
   active: boolean;
+  /** The output when the transition started, or the last state of `fromName` once it went away. */
   from: CameraState;
+  /** The camera blended from while it keeps moving, or `null` for a blend that cut into another one. */
+  fromName: Name | null;
   toName: Name | null;
   definition: BlendDefinition | null;
   elapsed: number;
@@ -46,6 +49,7 @@ export const create = <Name>(): BlendState<Name> => ({
   transition: {
     active: false,
     from: cameraState.create(),
+    fromName: null,
     toName: null,
     definition: null,
     elapsed: 0,
@@ -64,6 +68,10 @@ export const create = <Name>(): BlendState<Name> => ({
 /** Destination of the active transition, or `liveName` when settled. */
 export const targetName = <Name>(state: BlendState<Name>): Name | null =>
   state.transition.active ? state.transition.toName : state.liveName;
+
+/** The other camera the output follows: the one the active transition blends from, or `liveName` when settled. */
+export const sourceName = <Name>(state: BlendState<Name>): Name | null =>
+  state.transition.active ? state.transition.fromName : state.liveName;
 
 /**
  * Start a transition to `toName`, from the current output. The very first target is taken over at once
@@ -87,6 +95,7 @@ export function setTarget<Name>(
 
   const transition = state.transition;
   cameraState.copy(transition.from, state.output);
+  transition.fromName = transition.active ? null : state.liveName;
   freezeWeights(state);
   transition.active = true;
   transition.toName = toName;
@@ -146,9 +155,13 @@ export function weightOf<Name>(state: BlendState<Name>, name: Name): number {
   return weight;
 }
 
-/** Drop a camera that went away, keeping the current output. */
-export function forget<Name>(state: BlendState<Name>, name: Name): void {
+/** Drop a camera that went away, keeping the current output. A blend from it finishes from `lastState`, its state. */
+export function forget<Name>(state: BlendState<Name>, name: Name, lastState?: CameraState): void {
   const transition = state.transition;
+  if (transition.fromName === name) {
+    transition.fromName = null;
+    if (lastState) cameraState.copy(transition.from, lastState);
+  }
   for (let i = transition.fromCount - 1; i >= 0; i--) {
     if (transition.fromNames[i] === name) removeFromWeight(transition, i);
   }
@@ -162,17 +175,19 @@ export function forget<Name>(state: BlendState<Name>, name: Name): void {
 }
 
 /**
- * Advance the transition and composite the output. `targetState` is the state of `targetName(state)`,
- * or `null` when there is none. Blend hints arc around `up`.
+ * Advance the transition and composite the output. `targetState` is the state of `targetName(state)` and
+ * `fromState` of `transition.fromName`, each `null` when there is none. Blend hints arc around `up`.
  */
 export function tick<Name>(
   state: BlendState<Name>,
   dt: number,
   targetState: CameraState | null,
+  fromState: CameraState | null = null,
   up?: Vec3,
 ): CameraState {
   const transition = state.transition;
   if (transition.active && targetState) {
+    const from = transition.fromName !== null && fromState ? fromState : transition.from;
     const definition = transition.definition!;
     let t: number;
     let done: boolean;
@@ -189,12 +204,13 @@ export function tick<Name>(
     }
 
     transition.weight = t;
-    cameraState.lerp(state.output, transition.from, targetState, t, transition.hints, transition.angle, up);
+    cameraState.lerp(state.output, from, targetState, t, transition.hints, transition.angle, up);
 
     if (done) {
       state.liveName = transition.toName;
       transition.active = false;
       transition.toName = null;
+      transition.fromName = null;
     }
   } else if (state.liveName !== null && targetState) {
     cameraState.copy(state.output, targetState);

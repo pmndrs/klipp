@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import * as consumedInput from '../../../src/core/input/consumedInput';
 import * as targetPose from '../../../src/core/targetPose';
+import { BlendCurves } from '../../../src/core/blend/BlendCurves';
 import { BlendHints } from '../../../src/core/blend/BlendHints';
 import { KlippControls, type KlippControlsOptions } from '../../../src/core/controls/KlippControls';
 import { feedAxes } from '../../../src/core/input/inputMapping';
@@ -948,8 +949,9 @@ describe('KlippControls - events', () => {
     expect(requested).toHaveBeenCalledOnce();
   });
 
-  it("rests once another camera takes over, with standbyUpdate 'never', and wakes when it is back", () => {
+  it("rests once another camera cuts in, with standbyUpdate 'never', and wakes when it is back", () => {
     const { klipp, controls } = setup({ standbyUpdate: 'never', priority: 5 });
+    klipp.defaultBlend = { curve: BlendCurves.cut, time: 0 };
     const events = record(controls);
     const other = new VirtualCamera('other');
     klipp.add(other);

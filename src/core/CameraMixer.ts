@@ -50,6 +50,8 @@ export class CameraMixer extends EventDispatcher<CameraTransitionEventMap> imple
   private readonly liveCameraListeners = new Set<() => void>();
   private draining = false;
   private roundRobinTurn = 0;
+  /** `blend.sourceName` for this frame's cameras, or `null` when it is the active camera. */
+  private sourceName: string | null = null;
 
   constructor(selection: CameraSelection, settings?: Partial<KlippParams>) {
     super();
@@ -187,6 +189,8 @@ export class CameraMixer extends EventDispatcher<CameraTransitionEventMap> imple
     const orthographic = klipp?.orthographic ?? false;
     const up = klipp?.up ?? basis.up;
 
+    const source = blend.sourceName(this.state.blend);
+    this.sourceName = source === this.state.activeName ? null : source;
     let roundRobinCount = 0;
     for (const camera of this.cameras) {
       if (camera.active && !this.runsEveryFrame(camera) && camera.standbyUpdate === 'roundRobin') roundRobinCount++;
@@ -210,9 +214,9 @@ export class CameraMixer extends EventDispatcher<CameraTransitionEventMap> imple
     return stillInFlight;
   }
 
-  /** Whether `camera` runs every frame, whatever its `standbyUpdate`: the camera the shot heads to. */
+  /** Whether `camera` runs every frame, whatever its `standbyUpdate`: the camera the shot heads to or comes from. */
   protected runsEveryFrame(camera: VirtualCameraBase): boolean {
-    return camera.name === this.state.activeName;
+    return camera.name === this.state.activeName || camera.name === this.sourceName;
   }
 
   /** Advance the blend and return the reusable output state. */
