@@ -42,19 +42,11 @@ export class BlendDriver<Name> {
 
   /** Remove a candidate without discarding the current output. */
   forget(name: Name): void {
-    blend.forget(this.state, name, this.state.transition.fromName === name ? this.getState(name) : undefined);
+    blend.forget(this.state, name, blend.holds(this.state, name) ? this.getState(name) : undefined);
   }
 
   /** Advance the blend and return the reusable output state. Blend hints arc around `up`. */
   tick(dt: number, up?: Vec3): CameraState {
-    const targetName = blend.targetName(this.state);
-    const fromName = this.state.transition.fromName;
-    return blend.tick(
-      this.state,
-      dt,
-      targetName !== null ? this.getState(targetName) : null,
-      fromName !== null ? this.getState(fromName) : null,
-      up,
-    );
+    return blend.tick(this.state, dt, this.getState, up);
   }
 }

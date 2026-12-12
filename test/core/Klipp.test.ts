@@ -355,11 +355,25 @@ describe('Klipp - tick(dt): blend lifecycle', () => {
     expect(core[advance](0.25).position[0]).toBeCloseTo(2.5, 10); // 25% of the way from a to b
 
     core[register]({ name: 'c', priority: 30, state: c });
-    const interrupted = core[advance](0.5); // 50% of the way from the frozen 2.5 midpoint to c (x=100)
+    const interrupted = core[advance](0.5); // 50% of the way from the 2.5 point of the blend it cut short to c (x=100)
 
     expect(interrupted.position[0]).toBeCloseTo(2.5 + (100 - 2.5) * 0.5, 10);
     expect(interrupted.position[0]).not.toBeCloseTo(50, 1); // NOT a naive a(0)->c(100) blend
     expect(interrupted.position[0]).not.toBeCloseTo(100, 1); // NOT a snap straight to c
+  });
+
+  it('keeps the shot in place when a camera of the blend it cut short goes away', () => {
+    for (const gone of ['a', 'b'] as const) {
+      const core = new Klipp({ defaultBlend: { curve: BlendCurves.linear, time: 1 } });
+      const remove = { a: core[register]({ name: 'a', priority: 10, state: stateAt(0) }), b: () => {} };
+      core[advance](0);
+      remove.b = core[register]({ name: 'b', priority: 20, state: stateAt(10) });
+      core[advance](0.25);
+      core[register]({ name: 'c', priority: 30, state: stateAt(100) });
+      const before = core[advance](0.25).position[0];
+      remove[gone]();
+      expect(core[advance](0.001).position[0]).toBeCloseTo(before, 0);
+    }
   });
 
   it('mid-blend interruption resolves Custom Blends against the interrupted blend\'s TARGET as "from", not the original outgoing camera', () => {
@@ -1061,6 +1075,20 @@ describe('Klipp - standbyUpdate', () => {
     expect(main.dts()).toEqual([0.1, 0.1, 0.1, 0.1]);
   });
 
+  it('runs both cameras of a blend cut short every frame, until the blend after it ends', () => {
+    const klipp = new Klipp({ defaultBlend: { curve: BlendCurves.linear, time: 0.3 } });
+    const main = recording(klipp, 'main', { priority: 10, standbyUpdate: 'never' });
+    const other = recording(klipp, 'other', { priority: 5, standbyUpdate: 'never' });
+    const third = recording(klipp, 'third', { priority: 1, standbyUpdate: 'never' });
+    klipp.update(0.1);
+    other.camera.priority = 20;
+    klipp.update(0.1);
+    third.camera.priority = 30;
+    for (let i = 0; i < 5; i++) klipp.update(0.1);
+    expect(main.dts()).toHaveLength(5);
+    expect(other.dts()).toHaveLength(4);
+  });
+
   it('always runs the camera the shot heads to', () => {
     const klipp = new Klipp();
     const main = recording(klipp, 'main', { priority: 10, standbyUpdate: 'never' });
@@ -1079,6 +1107,95 @@ describe('Klipp - standbyUpdate', () => {
     off.camera.priority = 20;
     klipp.update(0.1);
     expect(off.dts()).toEqual([0.1]);
+  });
+});
+
+describe('Klipp - turning a camera off', () => {
+  /** A camera whose Body records the `dt` and `justActivated` of every run. */
+  function recording(klipp: Klipp, name: string, options: VirtualCameraOptions) {
+    const runs: { dt: number; justActivated: boolean }[] = [];
+    const camera = addCamera(klipp, name, options);
+    camera.body = { update: (_out, dt, justActivated) => void runs.push({ dt, justActivated }) };
+    return { camera, runs };
+  }
+
+  it('runs a camera turned off on screen until the blend away from it ends, then lets it go', () => {
+    const klipp = new Klipp({ defaultBlend: { curve: BlendCurves.linear, time: 0.3 } });
+    const main = recording(klipp, 'main', { priority: 10, standbyUpdate: 'never' });
+    recording(klipp, 'other', { priority: 5 });
+    klipp.update(0.1);
+
+    main.camera.active = false;
+    expect(klipp.activeCameraName).toBe('other');
+    for (let i = 0; i < 5; i++) klipp.update(0.1);
+    expect(main.runs).toHaveLength(4);
+    expect(klipp.liveCameraName).toBe('other');
+    expect(klipp.state.cameras.has('main')).toBe(false);
+  });
+
+  it('goes on without starting over when it is turned back on during the blend away from it', () => {
+    const klipp = new Klipp({ defaultBlend: { curve: BlendCurves.linear, time: 1 } });
+    const main = recording(klipp, 'main', { priority: 10 });
+    recording(klipp, 'other', { priority: 5 });
+    klipp.update(0.1);
+    main.camera.active = false;
+    klipp.update(0.1);
+
+    main.camera.active = true;
+    klipp.update(0.1);
+    expect(klipp.activeCameraName).toBe('main');
+    expect(main.runs.map((run) => run.justActivated)).toEqual([true, false, false]);
+  });
+
+  it('blends to a camera turned on right after the one on screen is turned off', () => {
+    const klipp = new Klipp({ defaultBlend: { curve: BlendCurves.linear, time: 0.3 } });
+    const main = recording(klipp, 'main', { priority: 10 });
+    const next = recording(klipp, 'next', { priority: 10, active: false });
+    klipp.update(0.1);
+
+    main.camera.active = false;
+    next.camera.active = true;
+    for (let i = 0; i < 5; i++) klipp.update(0.1);
+    expect(main.runs).toHaveLength(4);
+    expect(klipp.state.cameras.has('main')).toBe(false);
+  });
+
+  it('keeps a camera turned off while its Klipp is disabled until it runs again', () => {
+    const klipp = new Klipp({ defaultBlend: { curve: BlendCurves.linear, time: 0.3 } });
+    const main = recording(klipp, 'main', { priority: 10 });
+    recording(klipp, 'other', { priority: 5 });
+    klipp.update(0.1);
+    klipp.mode = 'disabled';
+    main.camera.active = false;
+    klipp.update(0.1);
+    expect(klipp.state.cameras.has('main')).toBe(true);
+
+    klipp.mode = 'enabled';
+    for (let i = 0; i < 4; i++) klipp.update(0.1);
+    expect(main.runs).toHaveLength(4);
+    expect(klipp.state.cameras.has('main')).toBe(false);
+  });
+
+  it('lets a camera go at once when it is off screen or removed, and on the next frame when none takes over', () => {
+    const klipp = new Klipp({ defaultBlend: { curve: BlendCurves.linear, time: 1 } });
+    const main = recording(klipp, 'main', { priority: 10 });
+    const other = recording(klipp, 'other', { priority: 5 });
+    const third = recording(klipp, 'third', { priority: 1 });
+    klipp.update(0.1);
+
+    third.camera.active = false;
+    expect(klipp.state.cameras.has('third')).toBe(false);
+
+    main.camera.active = false;
+    klipp.update(0.1);
+    klipp.remove(main.camera);
+    expect(klipp.state.cameras.has('main')).toBe(false);
+
+    klipp.update(1);
+    other.camera.active = false;
+    expect(klipp.state.cameras.has('other')).toBe(true);
+    klipp.update(0.1);
+    expect(klipp.state.cameras.has('other')).toBe(false);
   });
 });
 

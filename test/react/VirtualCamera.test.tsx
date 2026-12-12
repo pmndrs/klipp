@@ -350,7 +350,7 @@ describe('VirtualCamera - active prop', () => {
     await renderer.update(scene(true));
     await renderer.advanceFrames(2, 0.1);
 
-    expect(seen).toEqual([true, false, true, false]);
+    expect(seen).toEqual([true, false, false, true, false]);
   });
 });
 
@@ -430,6 +430,26 @@ describe('useIsLiveVirtualCamera', () => {
 
     await renderer.advanceFrames(1, 2); // past the 2s blend duration
     expect(bLive).toBe(true);
+    expect(aLive).toBe(false);
+  });
+
+  it('stays live after it is turned off on screen, until the blend away from it ends', async () => {
+    let aLive: boolean | undefined;
+    const scene = (aOn: boolean) => (
+      <Klipp defaultBlend={{ curve: BlendCurves.linear, time: 2 }}>
+        <VirtualCamera name="a" priority={10} active={aOn}>
+          <LiveReader onRead={(v) => (aLive = v)} />
+        </VirtualCamera>
+        <VirtualCamera name="b" priority={5} />
+      </Klipp>
+    );
+
+    const renderer = await create(scene(true));
+    await renderer.advanceFrames(1, 0.05);
+    await renderer.update(scene(false));
+    await renderer.advanceFrames(1, 0.5);
+    expect(aLive).toBe(true);
+    await renderer.advanceFrames(2, 1);
     expect(aLive).toBe(false);
   });
 });

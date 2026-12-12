@@ -10,7 +10,8 @@ This release keeps the camera clear of the scene: `Deoccluder`, `Decollider`, `S
 
 - `InputSystem.mouse` holds the buttons as `MouseButtons` bitmasks in `held`, `pressed` and `released` instead of the `buttons` sets: `(inputSystem.mouse.held & MouseButtons.left) !== 0`. ([#184](https://github.com/pmndrs/klipp/pull/184))
 - `KlippThree` reads the targets of every camera under it, a core `VirtualCamera` too, so `TargetRegistry`, `TargetSlot`, `RegisteredTarget`, its `targets` and the `targetSlot` of pieces are no longer public. ([#212](https://github.com/pmndrs/klipp/pull/212))
-- `blend.tick` takes the state of the camera it blends from after `targetState`, before `up`. ([#213](https://github.com/pmndrs/klipp/pull/213))
+- `blend.tick` takes a function that gives the state of each camera by name, in place of `targetState`. ([#213](https://github.com/pmndrs/klipp/pull/213))
+- `BlendTransition` lists the cameras it blends from in `sources`, each with its share, in place of `fromNames`, `fromWeights` and `fromCount`. ([#213](https://github.com/pmndrs/klipp/pull/213))
 - `ImpulseField`'s `generate` and `sample` and `ImpulseListenerNoise`'s `update` no longer take `now`: impulses play by the field's `clock`. ([#213](https://github.com/pmndrs/klipp/pull/213))
 - `TargetGroup` no longer has `targetSlots` and `slotOf`. ([#208](https://github.com/pmndrs/klipp/pull/208))
 - `KlippControls` no longer takes `orbitStyle`, `orbits` and `splineCurvature` in `orbit`: it orbits on a sphere, since on three rings zoom, `fit` and `setLookAt` did nothing. ([#211](https://github.com/pmndrs/klipp/pull/211))
@@ -61,7 +62,7 @@ This release keeps the camera clear of the scene: `Deoccluder`, `Decollider`, `S
 - Losing focus or hiding the tab during a drag asks for a frame, so with `frameloop="demand"` the release shows at once. ([#206](https://github.com/pmndrs/klipp/pull/206))
 - Ctrl + mouse wheel zooms at most 10% a notch instead of 2.7×. Trackpad pinch is unchanged. ([#206](https://github.com/pmndrs/klipp/pull/206))
 - Text selection and the long-press menu stay off during a drag in Safari on iOS. ([#206](https://github.com/pmndrs/klipp/pull/206))
-- A blend follows the camera it leaves, which keeps updating every frame until the blend ends, instead of starting from where that camera stood: a blend between two cameras chasing a car keeps the car in view. ([#213](https://github.com/pmndrs/klipp/pull/213))
+- A blend follows the camera it leaves, which keeps updating every frame until the blend ends, instead of starting from where that camera stood: a blend between two cameras chasing a car keeps the car in view. A blend cut short by another one keeps following its cameras, and a camera turned off with `active` while on screen keeps moving until the blend away from it ends. ([#213](https://github.com/pmndrs/klipp/pull/213))
 - `<DebugZoneOverlay>` draws the zones in the damped insets the shot moves with. ([#206](https://github.com/pmndrs/klipp/pull/206))
 - Vectors, quaternions and curves from another copy of three.js are read as such. ([#208](https://github.com/pmndrs/klipp/pull/208))
 - `CameraFrustumHelperThree` draws the frustum with the view offset the camera renders with. ([#208](https://github.com/pmndrs/klipp/pull/208))

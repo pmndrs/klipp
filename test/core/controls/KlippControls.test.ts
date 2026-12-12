@@ -980,11 +980,12 @@ describe('KlippControls - events', () => {
     klipp.update(1 / 60);
     expect(events).toEqual(['controlStart', 'wake']);
     controls.active = false;
-    expect(events).toEqual(['controlStart', 'wake', 'controlEnd', 'rest']);
+    klipp.update(1 / 60);
+    expect(events).toEqual(['controlStart', 'wake', 'rest', 'controlEnd']);
 
     controls.horizontal.held = false;
     controls.active = true;
     klipp.update(1 / 60);
-    expect(events).toEqual(['controlStart', 'wake', 'controlEnd', 'rest']);
+    expect(events).toEqual(['controlStart', 'wake', 'rest', 'controlEnd']);
   });
 });

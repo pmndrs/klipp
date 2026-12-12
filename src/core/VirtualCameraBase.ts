@@ -8,10 +8,13 @@ import {
   attachTo,
   checkName,
   inherit,
+  leave,
+  left,
   owner,
   parent,
   prepare,
   register,
+  rejoin,
   root,
   run,
   setHints,
@@ -110,7 +113,8 @@ export class VirtualCameraBase<
     if (name === this._name) return;
     this._name = name;
     this._parent?.[checkName](this);
-    if (this.unregister) {
+    if (this.leaving) this.release();
+    else if (this.unregister) {
       this.unregister();
       this.unregister = this._parent![register](this.registration());
     }
@@ -134,12 +138,16 @@ export class VirtualCameraBase<
     if (this.unregister) this._parent![setHints](this._name, hints);
   }
 
-  /** Whether this camera takes part. Turning it back on starts it fresh, like a first activation. */
+  /**
+   * Whether this camera takes part. Turned off on screen, it keeps moving until the blend away from it ends. Turned
+   * back on after that, it starts fresh, like a first activation.
+   */
   get active(): boolean {
     return this._active;
   }
 
   set active(active: boolean) {
+    if (active === this._active) return;
     this._active = active;
     this.syncRegistration();
   }
@@ -300,16 +308,33 @@ export class VirtualCameraBase<
     return { name: this._name, priority: this._priority, state: this.state, hints: this._hints };
   }
 
+  /** Turned off, but still registered until the blend away from it ends. */
+  private get leaving(): boolean {
+    return this.unregister !== null && !this._active;
+  }
+
+  [left](): void {
+    if (this.leaving) this.release();
+  }
+
   private syncRegistration(): void {
-    const shouldRegister = this._parent !== null && this._active;
-    if (shouldRegister && !this.unregister) {
-      this.unregister = this._parent![register](this.registration());
-      this[startFresh]();
-    } else if (!shouldRegister && this.unregister) {
-      this.unregister();
-      this.unregister = null;
-      this.stopped();
+    const mixer = this._parent;
+    if (mixer && this._active) {
+      if (this.unregister) {
+        mixer[rejoin](this);
+      } else {
+        this.unregister = mixer[register](this.registration());
+        this[startFresh]();
+      }
+    } else if (this.unregister && !mixer?.[leave](this)) {
+      this.release();
     }
+  }
+
+  private release(): void {
+    this.unregister?.();
+    this.unregister = null;
+    this.stopped();
   }
 
   /** Called once the camera stops taking part, turned off or removed from its mixer, so it stops running. */
