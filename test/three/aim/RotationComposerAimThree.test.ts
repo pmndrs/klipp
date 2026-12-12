@@ -1,4 +1,4 @@
-import { vec3, vec4 } from 'math';
+import { quat, vec3, vec4 } from 'math';
 import {
   BoxGeometry,
   Euler,
@@ -39,6 +39,9 @@ function projectToScreenOrthographic(out: CameraState, aspect: number, target: V
 
 const rotationOf = (out: CameraState) => new Quaternion().fromArray(out.quaternion);
 
+/** Height of the camera's right side above world up: the sine of its roll. */
+const roll = (out: CameraState) => new Vector3(1, 0, 0).applyQuaternion(rotationOf(out)).y;
+
 /** Runs one update on a throwaway state, so the next update damps instead of snapping. */
 function warmUp(aim: RotationComposerAimThree): RotationComposerAimThree {
   aim.update(cameraState.create(), 0.016, false);
@@ -74,6 +77,17 @@ describe('RotationComposerAimThree', () => {
       expect(projected.x).toBeCloseTo(0.3, 5);
       expect(projected.y).toBeCloseTo(0.2, 5);
     }
+  });
+
+  it('keeps the horizon level with the target off center', () => {
+    const target = new Vector3(2, -3, -10);
+    const out = cameraState.create();
+    new RotationComposerAimThree(target, { screenPosition: [0.5, 0.5], aspect: 16 / 9 }).update(out, 0.1, false);
+
+    expect(roll(out)).toBeCloseTo(0, 10);
+    const projected = projectToScreen(out, 16 / 9, target);
+    expect(projected.x).toBeCloseTo(0.5, 5);
+    expect(projected.y).toBeCloseTo(0.5, 5);
   });
 
   it('takes targetOffset as a Vector3, and keeps radius and size', () => {
@@ -362,6 +376,37 @@ describe('RotationComposerAimThree', () => {
     };
 
     expect(gap(20)).toBeGreaterThan(gap(Infinity));
+  });
+
+  it('keeps the horizon level while damping a turn', () => {
+    const target = new Vector3(-10, -6, -10);
+    const aim = new RotationComposerAimThree(target, { aspect: 16 / 9, damping: 0.5 });
+    const out = cameraState.create();
+    aim.update(out, 1 / 60, true);
+    target.set(10, 6, -10);
+
+    for (let i = 0; i < 240; i++) {
+      aim.update(out, 1 / 60, false);
+      expect(roll(out)).toBeCloseTo(0, 9);
+    }
+    expect(projectToScreen(out, 16 / 9, target).x).toBeCloseTo(0, 5);
+  });
+
+  it('eases a rolled camera it starts from back to a level horizon', () => {
+    const aim = new RotationComposerAimThree(new Vector3(0, 0, -10), { aspect: 1, damping: 0.5 });
+    aim.primeFrom();
+    const out = cameraState.create();
+    quat.setAxisAngle(out.quaternion, [0, 0, 1], Math.PI / 9);
+
+    aim.update(out, 1 / 60, true);
+    let previous = roll(out);
+    expect(previous).toBeGreaterThan(0.3);
+    for (let i = 0; i < 180; i++) {
+      aim.update(out, 1 / 60, false);
+      expect(roll(out)).toBeLessThanOrEqual(previous);
+      previous = roll(out);
+    }
+    expect(roll(out)).toBeCloseTo(0, 5);
   });
 
   describe('target extent', () => {

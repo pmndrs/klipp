@@ -126,7 +126,7 @@ export function update(
     vec3.scaleAndAdd(out.position, point, scratchDirection, state.distance);
     if (scratchLocal[2] < 0) {
       lookRotation(scratchLook, out.position, point, out.referenceUp, out.quaternion);
-      cameraSpace.rotateToDirection(out.quaternion, scratchLook, scratchLocal);
+      cameraSpace.rotateToDirection(out.quaternion, scratchLook, scratchLocal, out.referenceUp);
     }
   }
   return moving || waiting;

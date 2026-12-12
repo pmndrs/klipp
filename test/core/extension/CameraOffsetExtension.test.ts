@@ -51,6 +51,25 @@ describe('CameraOffsetExtension', () => {
     expectClose(out.lookAtTarget, target);
   });
 
+  it('with preserveComposition, keeps the horizon level for a look-at target off center', () => {
+    const target: Vec3 = [3, 2, -10];
+    const out = cameraState.create();
+    vec3.copy(out.lookAtTarget, target);
+    out.hasLookAtTarget = true;
+    const before = vec3.normalize(
+      vec3.create(),
+      cameraSpace.fromWorld(vec3.create(), out.position, out.quaternion, target),
+    );
+    new CameraOffsetExtension({ offset: [1, 0.5, 0], preserveComposition: true }).update(out);
+
+    const after = vec3.normalize(
+      vec3.create(),
+      cameraSpace.fromWorld(vec3.create(), out.position, out.quaternion, target),
+    );
+    expectClose(after, before);
+    expect(vec3.transformQuat(vec3.create(), [1, 0, 0], out.quaternion)[1]).toBeCloseTo(0, 10);
+  });
+
   it('with preserveComposition and an orthographic camera, keeps the look-at target at the same sideways offset on screen', () => {
     const target: Vec3 = [2, 1, -10];
     const out = lookingAt(target);

@@ -39,7 +39,7 @@ export function update(out: CameraState, params: CameraOffsetParams): void {
       cameraSpace.placeAtDistance(scratchTargetDirection, vec3.distance(out.position, out.lookAtTarget));
     }
     lookRotation(scratchLookAt, out.position, out.lookAtTarget, out.referenceUp, out.quaternion);
-    cameraSpace.rotateToDirection(out.quaternion, scratchLookAt, scratchTargetDirection);
+    cameraSpace.rotateToDirection(out.quaternion, scratchLookAt, scratchTargetDirection, out.referenceUp);
   } else {
     vec3.add(out.lookAtTarget, out.lookAtTarget, scratchOffset);
   }

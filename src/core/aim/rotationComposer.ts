@@ -1,4 +1,16 @@
-import { clamp, degreesToRadians, quat, vec3, vec4, type Quat, type Vec3 } from 'math';
+import {
+  clamp,
+  degreesToRadians,
+  deltaAngle,
+  euler,
+  EulerOrder,
+  quat,
+  vec3,
+  vec4,
+  type Euler,
+  type Quat,
+  type Vec3,
+} from 'math';
 
 import * as basis from '../basis';
 import * as cameraSpace from '../cameraSpace';
@@ -9,7 +21,7 @@ import type { TargetPose } from '../targetPose';
 
 import * as damping from '../damping/damping';
 import * as predictor from '../damping/predictor';
-import type { DamperState, DampingConstant } from '../damping/damping';
+import type { DamperState, DampingConstant, Vector3DamperState } from '../damping/damping';
 import type { PredictorState } from '../damping/predictor';
 
 import { lookRotation } from './lookRotation';
@@ -65,7 +77,8 @@ export const createParams = (settings?: Partial<RotationComposerParams>): Rotati
   );
 
 export type RotationComposerState = {
-  damper: DamperState;
+  /** Damps the camera's pitch, yaw and roll around `referenceUp`. */
+  damper: Vector3DamperState;
   /** Damps the published look-at direction as a rotation to avoid degenerate intermediate points. */
   lookAtDirectionDamper: DamperState;
   lookAtDistanceDamper: DamperState;
@@ -83,7 +96,7 @@ export type RotationComposerState = {
 };
 
 export const createState = (): RotationComposerState => ({
-  damper: damping.createState(),
+  damper: damping.createVector3State(),
   lookAtDirectionDamper: damping.createState(),
   lookAtDistanceDamper: damping.createState(),
   publishedLookRotation: [0, 0, 0, 1],
@@ -116,6 +129,14 @@ const scratchDesiredDir: Vec3 = [0, 0, 0];
 const scratchRight: Vec3 = [0, 0, 0];
 const scratchUp: Vec3 = [0, 0, 0];
 const scratchExtents: [number, number] = [0, 0];
+const scratchFrame: Quat = [0, 0, 0, 1];
+const scratchFrameInverse: Quat = [0, 0, 0, 1];
+const scratchLocalRotation: Quat = [0, 0, 0, 1];
+const scratchEuler: Euler = [0, 0, 0, EulerOrder.YXZ];
+const scratchAngles: Vec3 = [0, 0, 0];
+const scratchGoalAngles: Vec3 = [0, 0, 0];
+/** How close the quaternions of rotations 1e-5 rad apart are, past which the camera rests on its goal. */
+const restingDot = Math.cos(5e-6);
 /**
  * `[x, y, depth, halfHeight]` of a world point in the camera's screen space, with the view's half height at that
  * depth. `depth <= 0` means behind the camera.
@@ -159,7 +180,44 @@ function composeRotationForScreenPoint(
   } else {
     vec3.set(scratchDesiredDir, desiredX * halfHeight * params.aspect, desiredY * halfHeight, -1);
   }
-  cameraSpace.rotateToDirection(out, lookAt, scratchDesiredDir);
+  cameraSpace.rotateToDirection(out, lookAt, scratchDesiredDir, camera.referenceUp);
+}
+
+/** Writes `[pitch, yaw, roll]` of `rotation` in radians, measured in the frame `frameInverse` undoes. */
+function anglesOf(out: Vec3, rotation: Quat, frameInverse: Quat): Vec3 {
+  quat.multiply(scratchLocalRotation, frameInverse, rotation);
+  euler.fromQuat(scratchEuler, scratchLocalRotation, EulerOrder.YXZ);
+  return vec3.set(out, scratchEuler[0], scratchEuler[1], scratchEuler[2]);
+}
+
+/** Damps `rotation` toward the level `desired` by pitch and yaw around `up`, easing out any roll. */
+function turnToward(
+  rotation: Quat,
+  damper: Vector3DamperState,
+  desired: Quat,
+  up: Vec3,
+  params: RotationComposerParams,
+  dt: number,
+): void {
+  if (damping.isInstant(params.damping)) {
+    quat.copy(rotation, desired);
+    return;
+  }
+  if (Math.abs(quat.dot(rotation, desired)) > restingDot) {
+    quat.copy(rotation, desired);
+    damping.startVector3(damper);
+    return;
+  }
+  quat.conjugate(scratchFrameInverse, basis.upFrame(scratchFrame, up));
+  const angles = anglesOf(scratchAngles, rotation, scratchFrameInverse);
+  const goal = anglesOf(scratchGoalAngles, desired, scratchFrameInverse);
+  goal[1] = angles[1] + deltaAngle(angles[1], goal[1]);
+  goal[2] = 0;
+  damping.dampVector3(angles, damper, goal, params.damping, dt, degreesToRadians(params.maxSpeed));
+  scratchEuler[0] = angles[0];
+  scratchEuler[1] = angles[1];
+  scratchEuler[2] = angles[2];
+  quat.multiply(rotation, scratchFrame, quat.fromEuler(scratchLocalRotation, scratchEuler));
 }
 
 /**
@@ -299,15 +357,8 @@ export function update(
     quat.copy(scratchDesiredRotation, rotation); // No previous target means no correction.
   }
 
-  if (activating && !skipReset) damping.reset(state.damper);
-  damping.dampQuaternion(
-    rotation,
-    state.damper,
-    scratchDesiredRotation,
-    params.damping,
-    dt,
-    degreesToRadians(params.maxSpeed),
-  );
+  if (activating && !skipReset) damping.resetVector3(state.damper);
+  turnToward(rotation, state.damper, scratchDesiredRotation, referenceUp, params, dt);
 
   if (hardLimit[0] <= 0 && hardLimit[1] <= 0) return;
 
@@ -354,6 +405,6 @@ export function retarget(state: RotationComposerState): void {
 
 /** Start the next activation from the camera's rotation instead of snapping to the target. */
 export function prime(state: RotationComposerState): void {
-  damping.start(state.damper);
+  damping.startVector3(state.damper);
   state.primed = true;
 }
