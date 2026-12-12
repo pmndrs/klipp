@@ -41,6 +41,18 @@ export type KlippControlsOptions<T = TargetPose | null, B = ConfinerBounds | nul
     orbit?: Omit<Partial<OrbitFollowParams>, 'radius' | 'orbitStyle' | 'orbits' | 'splineCurvature'>;
   };
 
+type FitRequest = {
+  pending: boolean;
+  shape: 'box' | 'sphere' | 'points';
+  center: Vec3;
+  halfExtents: Vec3;
+  radius: number;
+  points: ArrayLike<number>;
+  count: number;
+  padding: number;
+  damping: DampingConstant;
+};
+
 /** Transition events plus when the viewer starts and stops controlling the camera, and when it starts and stops moving. */
 export type KlippControlsEventMap = CameraTransitionEventMap & {
   /** The viewer started controlling the camera: a button or a finger came down on it. */
@@ -106,6 +118,8 @@ export class KlippControls<T = TargetPose | null, B = ConfinerBounds | null>
   /** How far panning has moved the orbit's center from the target, in the frame of `orbit.bindingMode`. */
   readonly pan: Vec3 = [0, 0, 0];
 
+  private readonly axes: readonly InputAxis[] = [this.horizontal, this.vertical, this.zoom, this.panX, this.panY];
+
   private readonly pivot = targetPose.create();
   private readonly zoomLimits: [number, number] = [-Infinity, Infinity];
   private readonly zoomPastLimits: [number, number] = [-Infinity, Infinity];
@@ -115,16 +129,16 @@ export class KlippControls<T = TargetPose | null, B = ConfinerBounds | null>
   private viewportHeight = 0;
   private readonly panApplied: [number, number] = [0, 0];
   private readonly panTransition = controls.createPanTransition();
-  private readonly fitRequest = {
+  private readonly fitRequest: FitRequest = {
     pending: false,
-    shape: 'sphere' as 'box' | 'sphere' | 'points',
-    center: [0, 0, 0] as Vec3,
-    halfExtents: [0, 0, 0] as Vec3,
+    shape: 'sphere',
+    center: [0, 0, 0],
+    halfExtents: [0, 0, 0],
     radius: 0,
-    points: noPoints as ArrayLike<number>,
+    points: noPoints,
     count: 0,
     padding: 0,
-    damping: 0 as DampingConstant,
+    damping: 0,
   };
   private controlling = false;
   private moving = false;
@@ -245,8 +259,8 @@ export class KlippControls<T = TargetPose | null, B = ConfinerBounds | null>
   moveTo(point: Vec3, { damping = 0 }: EaseOptions = noOptions): void {
     const pose = this.readSource();
     if (!pose) return;
-    tracker.referenceOrientation(scratchFrame, this.orbit.state.tracker, this.orbit.bindingMode, pose);
-    controls.startPan(this.panTransition, this.pan, this.panToward(scratchGoal, pose, point), damping);
+    const frame = this.frameOf(pose);
+    controls.startPan(this.panTransition, this.pan, this.panToward(scratchGoal, pose, point, frame), damping);
     this.holdAxes();
     this.klipp?.requestFrame();
   }
@@ -255,9 +269,9 @@ export class KlippControls<T = TargetPose | null, B = ConfinerBounds | null>
   setLookAt(position: Vec3, center?: Vec3, { damping = 0 }: EaseOptions = noOptions): void {
     const pose = this.readSource();
     if (!pose) return;
-    tracker.referenceOrientation(scratchFrame, this.orbit.state.tracker, this.orbit.bindingMode, pose);
-    const look = center ? vec3.copy(scratchLook, center) : this.center(scratchLook, pose.position);
-    this.panToward(scratchGoal, pose, look);
+    const frame = this.frameOf(pose);
+    const look = center ? vec3.copy(scratchLook, center) : this.center(scratchLook, pose.position, frame);
+    this.panToward(scratchGoal, pose, look, frame);
     const direction = vec3.subtract(scratchDirection, position, look);
     const distance = vec3.length(direction);
     const axes = orbitFollow.axesAlong(this.orbit.state, this.orbit, pose, direction);
@@ -318,9 +332,7 @@ export class KlippControls<T = TargetPose | null, B = ConfinerBounds | null>
 
   /** Stops every move where it is: methods, input damping, recentering and `autoMove`. Following the target goes on. */
   stop(): void {
-    for (const axis of [this.horizontal, this.vertical, this.zoom, this.panX, this.panY]) {
-      inputAxis.setValue(axis, axis.value);
-    }
+    for (const axis of this.axes) inputAxis.setValue(axis, axis.value);
     this.panTransition.active = false;
     this.fitRequest.pending = false;
     this.fitRequest.points = noPoints;
@@ -336,8 +348,7 @@ export class KlippControls<T = TargetPose | null, B = ConfinerBounds | null>
 
   override [run](dt: number): boolean {
     const stillInFlight = super[run](dt);
-    const { horizontal, vertical, zoom, panX, panY } = this;
-    const controlling = horizontal.held || vertical.held || zoom.held || panX.held || panY.held;
+    const controlling = this.anyAxisHeld();
     if (controlling !== this.controlling) this.queueEvent(controlling ? 'controlStart' : 'controlEnd');
     this.controlling = controlling;
 
@@ -415,10 +426,15 @@ export class KlippControls<T = TargetPose | null, B = ConfinerBounds | null>
     return this.target == null ? origin : this.readTarget();
   }
 
-  /** The pan that puts the center of the orbit at `center` for `pose`, with the frame `scratchFrame` holds. */
-  private panToward(out: Vec3, pose: TargetPose, center: Vec3): Vec3 {
+  /** The orbit's frame for `pose`, the one `pan` is in. */
+  private frameOf(pose: TargetPose): Quat {
+    return tracker.referenceOrientation(scratchFrame, this.orbit.state.tracker, this.orbit.bindingMode, pose);
+  }
+
+  /** The pan that puts the center of the orbit at `center` for `pose`. */
+  private panToward(out: Vec3, pose: TargetPose, center: Vec3, frame: Quat): Vec3 {
     vec3.subtract(out, center, pose.position);
-    vec3.transformQuat(out, out, quat.conjugate(scratchInverse, scratchFrame));
+    vec3.transformQuat(out, out, quat.conjugate(scratchInverse, frame));
     return vec3.subtract(out, out, this.orbit.targetOffset);
   }
 
@@ -429,7 +445,7 @@ export class KlippControls<T = TargetPose | null, B = ConfinerBounds | null>
     // The points are read only here, so the request doesn't keep them alive.
     request.points = noPoints;
     if (shape === 'points') controls.pointsCenter(center, points, count);
-    tracker.referenceOrientation(scratchFrame, this.orbit.state.tracker, this.orbit.bindingMode, pose);
+    const frame = this.frameOf(pose);
     const { shown, aspect, freeHeight } = this;
     const view = shown.quaternion;
     let zoom: number | null = null;
@@ -454,23 +470,20 @@ export class KlippControls<T = TargetPose | null, B = ConfinerBounds | null>
       if (distance > 0) zoom = this.zoomWithinLimits(controls.zoomAt(this, distance));
     }
     if (zoom !== null) inputAxis.easeTo(this.zoom, zoom, damping);
-    controls.startPan(this.panTransition, this.pan, this.panToward(scratchGoal, pose, center), damping);
+    controls.startPan(this.panTransition, this.pan, this.panToward(scratchGoal, pose, center, frame), damping);
   }
 
-  private inputTouches(): boolean {
-    const { horizontal, vertical, zoom, panX, panY } = this;
-    return (
-      horizontal.held ||
-      horizontal.hadDelta ||
-      vertical.held ||
-      vertical.hadDelta ||
-      zoom.held ||
-      zoom.hadDelta ||
-      panX.held ||
-      panX.hadDelta ||
-      panY.held ||
-      panY.hadDelta
-    );
+  private anyAxisHeld(): boolean {
+    const axes = this.axes;
+    for (let i = 0; i < axes.length; i++) if (axes[i].held) return true;
+    return false;
+  }
+
+  /** Whether any axis is held or moved by input this frame. */
+  private hasInput(): boolean {
+    const axes = this.axes;
+    for (let i = 0; i < axes.length; i++) if (axes[i].held || axes[i].hadDelta) return true;
+    return false;
   }
 
   /** Whether a move from a method is under way. */
@@ -480,11 +493,8 @@ export class KlippControls<T = TargetPose | null, B = ConfinerBounds | null>
 
   /** Holds recentering and `autoMove` on every axis for its next update, so their wait starts over. */
   private holdAxes(): void {
-    this.horizontal.holding = true;
-    this.vertical.holding = true;
-    this.zoom.holding = true;
-    this.panX.holding = true;
-    this.panY.holding = true;
+    const axes = this.axes;
+    for (let i = 0; i < axes.length; i++) axes[i].holding = true;
   }
 
   private updateOrbit(out: CameraState, dt: number, justActivated: boolean): boolean {
@@ -502,7 +512,7 @@ export class KlippControls<T = TargetPose | null, B = ConfinerBounds | null>
     const range = this.zoom.range;
     this.zoom.rawValue = clamp(this.zoom.rawValue, range[0], range[1]);
     if (this.fitRequest.pending && pivot) this.startFit(pivot);
-    const touched = this.inputTouches();
+    const touched = this.hasInput();
     if (touched) {
       this.panTransition.active = false;
       inputAxis.stopEasing(this.horizontal);
@@ -510,7 +520,7 @@ export class KlippControls<T = TargetPose | null, B = ConfinerBounds | null>
       inputAxis.stopEasing(this.zoom);
     }
     if (justActivated || touched || this.movingByMethod()) this.holdAxes();
-    const moving = controls.stepPan(this.panTransition, this.pan, dt);
+    const panEasing = controls.stepPan(this.panTransition, this.pan, dt);
     const zooming = this.zoom.update(dt);
     const dollyForward = dollyPastLimits ? controls.takeDollyPastLimits(this.zoom, this) : 0;
     const panning = this.updatePan(pivot, dt, dollyForward);
@@ -520,12 +530,12 @@ export class KlippControls<T = TargetPose | null, B = ConfinerBounds | null>
         this.primePosition,
         orbitFollow.center(scratchCenter, this.orbit.state, this.orbit, pivot),
       );
-      if (distance > 0) this.zoom.setValue(this.zoomWithinLimits(controls.zoomAt(this, distance)));
+      if (distance > 0) inputAxis.setValue(this.zoom, this.zoomWithinLimits(controls.zoomAt(this, distance)));
     }
     this.orbit.radius = this.orthographic ? this.distance : controls.distanceAt(this, this.zoom.value);
     this.orbit.target = pivot;
     const orbiting = this.orbit.update(out, dt, justActivated);
-    return orbiting || zooming || panning || moving;
+    return orbiting || zooming || panning || panEasing;
   }
 
   // The pan axes keep the drag not applied yet; what they ease through this frame moves the orbit's center.
@@ -537,48 +547,49 @@ export class KlippControls<T = TargetPose | null, B = ConfinerBounds | null>
     this.panApplied[0] = movingX ? this.panX.value : 0;
     this.panApplied[1] = movingY ? this.panY.value : 0;
     // A settled axis starts over from zero, so its value doesn't grow without bound.
-    if (!movingX) this.panX.setValue(0);
-    if (!movingY) this.panY.setValue(0);
+    if (!movingX) inputAxis.setValue(this.panX, 0);
+    if (!movingY) inputAxis.setValue(this.panY, 0);
     if (!pivot) return movingX || movingY;
 
-    tracker.referenceOrientation(scratchFrame, this.orbit.state.tracker, this.orbit.bindingMode, pivot);
-    quat.conjugate(scratchInverse, scratchFrame);
+    const frame = this.frameOf(pivot);
     const bounds = this.readPanBounds();
     const lock = this.panLock;
     const inView = lock.frame !== 'orbit' && (lock.x || lock.y || lock.z);
-    const lockFrame = inView ? controls.viewFrame(scratchLockFrame, scratchFrame, this.shown.quaternion) : scratchFrame;
+    const lockFrame = inView ? controls.viewFrame(scratchLockFrame, frame, this.shown.quaternion) : frame;
     if ((dx !== 0 || dy !== 0) && this.viewportHeight > 0) {
       const distance = controls.distanceAt(this, this.zoom.value);
       const height = controls.viewHeight(this.shown, distance, this.orthographic);
       controls.panDelta(scratchPan, this.shown.quaternion, dx, dy, height / this.viewportHeight);
       controls.constrainPan(scratchPan, scratchPan, this.panLock, lockFrame, this.shown.quaternion);
-      this.shiftCenter(scratchPan, pivot, bounds);
+      this.shiftCenter(scratchPan, pivot, bounds, frame);
     }
     if (dollyForward !== 0) {
       vec3.scale(scratchPan, vec3.transformQuat(scratchPan, basis.forward, this.shown.quaternion), dollyForward);
-      this.shiftCenter(controls.constrainDolly(scratchPan, scratchPan, this.panLock, lockFrame), pivot, bounds);
+      const dolly = controls.constrainDolly(scratchPan, scratchPan, this.panLock, lockFrame);
+      this.shiftCenter(dolly, pivot, bounds, frame);
     }
     if (bounds) {
-      confiner.confinePoint(scratchCenter, bounds, this.center(scratchCenter, pivot.position));
-      vec3.transformQuat(scratchOffset, this.orbit.targetOffset, scratchFrame);
+      confiner.confinePoint(scratchCenter, bounds, this.center(scratchCenter, pivot.position, frame));
+      vec3.transformQuat(scratchOffset, this.orbit.targetOffset, frame);
       vec3.subtract(pivot.position, scratchCenter, scratchOffset);
     } else {
-      vec3.add(pivot.position, pivot.position, vec3.transformQuat(scratchPan, this.pan, scratchFrame));
+      vec3.add(pivot.position, pivot.position, vec3.transformQuat(scratchPan, this.pan, frame));
     }
     return movingX || movingY;
   }
 
   /** Moves the orbit's center by `delta` in world space, slowing down and stopping at the pan bounds. Uses `delta`. */
-  private shiftCenter(delta: Vec3, pivot: TargetPose, bounds: ConfinerBounds | null): void {
+  private shiftCenter(delta: Vec3, pivot: TargetPose, bounds: ConfinerBounds | null, frame: Quat): void {
+    const inverse = quat.conjugate(scratchInverse, frame);
     if (!bounds) {
-      vec3.add(this.pan, this.pan, vec3.transformQuat(delta, delta, scratchInverse));
+      vec3.add(this.pan, this.pan, vec3.transformQuat(delta, delta, inverse));
       return;
     }
     // The pan never piles up past the edge, so dragging back moves the view right away.
-    confiner.confinePoint(scratchCenter, bounds, this.center(scratchCenter, pivot.position));
+    confiner.confinePoint(scratchCenter, bounds, this.center(scratchCenter, pivot.position, frame));
     vec3.add(delta, scratchCenter, delta);
     confiner.confineStep(scratchCenter, bounds, scratchCenter, delta, this.panSlowingDistance);
-    vec3.transformQuat(this.pan, vec3.subtract(scratchCenter, scratchCenter, pivot.position), scratchInverse);
+    vec3.transformQuat(this.pan, vec3.subtract(scratchCenter, scratchCenter, pivot.position), inverse);
     vec3.subtract(this.pan, this.pan, this.orbit.targetOffset);
   }
 
@@ -588,9 +599,9 @@ export class KlippControls<T = TargetPose | null, B = ConfinerBounds | null>
     return clamp(zoom, farthest, closest);
   }
 
-  /** The center of the orbit around `targetPosition`, with the pan and `orbit.targetOffset` turned by `scratchFrame`. */
-  private center(out: Vec3, targetPosition: Vec3): Vec3 {
-    vec3.transformQuat(out, vec3.add(out, this.pan, this.orbit.targetOffset), scratchFrame);
+  /** The center of the orbit around `targetPosition`, with the pan and `orbit.targetOffset` turned by `frame`. */
+  private center(out: Vec3, targetPosition: Vec3, frame: Quat): Vec3 {
+    vec3.transformQuat(out, vec3.add(out, this.pan, this.orbit.targetOffset), frame);
     return vec3.add(out, out, targetPosition);
   }
 }
