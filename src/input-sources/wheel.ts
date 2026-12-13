@@ -11,8 +11,10 @@ export type WheelState = {
   pinchDelta: number;
   /** Only scrolls that start inside this normalized region count. */
   interactiveArea: InteractiveArea | null;
-  /** Keep the page from scrolling under the element. */
-  preventPageScroll: boolean;
+  /** Keep the page from scrolling sideways under the element. */
+  preventPageScrollX: boolean;
+  /** Keep the page from scrolling up and down under the element. */
+  preventPageScrollY: boolean;
   /** Keep a trackpad pinch from zooming the page. */
   preventPageZoom: boolean;
   /** Pixels per line, for wheels that report lines. */
@@ -30,7 +32,8 @@ export const create = (): WheelState => ({
   deltaY: 0,
   pinchDelta: 0,
   interactiveArea: null,
-  preventPageScroll: true,
+  preventPageScrollX: true,
+  preventPageScrollY: true,
   preventPageZoom: true,
   pixelsPerLine: 33,
   pixelsPerPage: 800,
@@ -53,17 +56,21 @@ const pixelsPerUnit = (state: WheelState, deltaMode: number): number =>
 export function connect(state: WheelState, element: HTMLElement, onInput?: () => void): () => void {
   const onWheel = (event: WheelEvent): void => {
     if (!isInsideInteractiveArea(element, state.interactiveArea, event.clientX, event.clientY)) return;
-    if (event.ctrlKey ? state.preventPageZoom : state.preventPageScroll) event.preventDefault();
     const scale = pixelsPerUnit(state, event.deltaMode);
     if (event.ctrlKey) {
+      if (state.preventPageZoom) event.preventDefault();
       // Browsers send a trackpad pinch as a ctrlKey wheel with deltaY = -100 * ln(scale).
       state.pendingPinch -= clamp((event.deltaY * scale) / 100, -maxPinchStep, maxPinchStep);
-    } else if (event.shiftKey && event.deltaX === 0) {
-      // Most mice have one wheel and report shift+scroll on deltaY.
-      state.pendingX += event.deltaY * scale;
     } else {
-      state.pendingX += event.deltaX * scale;
-      state.pendingY += event.deltaY * scale;
+      // Most mice have one wheel and report shift+scroll on deltaY.
+      const sideways = event.shiftKey && event.deltaX === 0;
+      const deltaX = sideways ? event.deltaY : event.deltaX;
+      const deltaY = sideways ? 0 : event.deltaY;
+      if ((deltaX !== 0 && state.preventPageScrollX) || (deltaY !== 0 && state.preventPageScrollY)) {
+        event.preventDefault();
+      }
+      state.pendingX += deltaX * scale;
+      state.pendingY += deltaY * scale;
     }
     onInput?.();
   };

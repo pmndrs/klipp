@@ -15,6 +15,7 @@ This release keeps the camera clear of the scene: `Deoccluder`, `Decollider`, `S
 - `blend.tick` takes a function that gives each camera's state by name, in place of `targetState`, and `BlendTransition` lists the cameras it blends from in `sources`, in place of `fromNames`, `fromWeights` and `fromCount`. ([#213](https://github.com/pmndrs/klipp/pull/213))
 - `AngleContinuity` holds a `turn` as well: `{ delta: NaN, turn: [0, 0, 0, 1] }`. ([#213](https://github.com/pmndrs/klipp/pull/213))
 - `RotationComposerState.damper` is a `Vector3DamperState`. ([#213](https://github.com/pmndrs/klipp/pull/213))
+- `InputSystem.wheel` has `preventPageScrollX` and `preventPageScrollY` in place of `preventPageScroll`. ([#214](https://github.com/pmndrs/klipp/pull/214))
 
 ### ✨ New Features
 
@@ -28,7 +29,7 @@ This release keeps the camera clear of the scene: `Deoccluder`, `Decollider`, `S
 - [`Confiner`](https://pmndrs.github.io/klipp/docs/extension/confiner) and `panBounds` of `KlippControls` take an oriented box, `{ center, halfExtents, rotation }`, or a three.js `OBB`. ([#199](https://github.com/pmndrs/klipp/pull/199))
 - A `Group` target, like a loaded model, is measured from all its meshes, so `GroupFraming`, `PositionComposer` and `RotationComposer` frame it without a `radius` or `size`. ([#211](https://github.com/pmndrs/klipp/pull/211))
 - `<InputController>` and `<KlippControls>` listen on the Canvas `eventSource`, or on the element given as `domElement`. ([#208](https://github.com/pmndrs/klipp/pull/208))
-- [`InputController`](https://pmndrs.github.io/klipp/docs/input/input-controller), `KlippControls` and `connectControls` map `wheelX`, for scrolling sideways, and `twist`, for a two-finger twist, onto an axis. ([#212](https://github.com/pmndrs/klipp/pull/212))
+- [`InputController`](https://pmndrs.github.io/klipp/docs/input/input-controller), `KlippControls` and `connectControls` map `wheelX`, for scrolling sideways, and `twist`, for a two-finger twist, onto an axis. The page keeps scrolling up and down over the canvas until `wheel` is mapped, and sideways until `wheelX` is. ([#212](https://github.com/pmndrs/klipp/pull/212), [#214](https://github.com/pmndrs/klipp/pull/214))
 - `clock` on [`ImpulseField`](https://pmndrs.github.io/klipp/docs/impulse/introduction) is the time impulses play by, so they pause and slow down with your game. ([#213](https://github.com/pmndrs/klipp/pull/213))
 
 ### ⚡ Performance

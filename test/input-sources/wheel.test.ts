@@ -114,7 +114,8 @@ describe('wheel', () => {
 
   it('can leave scrolling and pinch zoom to the page, while still reading them', () => {
     const { state, scroll } = setup();
-    state.preventPageScroll = false;
+    state.preventPageScrollX = false;
+    state.preventPageScrollY = false;
     expect(scroll({ deltaY: 100 }).defaultPrevented).toBe(false);
     expect(scroll({ deltaY: 5, ctrlKey: true }).defaultPrevented).toBe(true);
 
@@ -123,5 +124,20 @@ describe('wheel', () => {
     wheel.update(state);
     expect(state.deltaY).toBe(100);
     expect(state.pinchDelta).toBeCloseTo(-0.1, 10);
+  });
+
+  it('keeps the page from scrolling only in the directions it is told to', () => {
+    const { state, scroll } = setup();
+    state.preventPageScrollX = false;
+    expect(scroll({ deltaY: 100 }).defaultPrevented).toBe(true);
+    expect(scroll({ deltaX: 100 }).defaultPrevented).toBe(false);
+    expect(scroll({ deltaY: 100, shiftKey: true }).defaultPrevented).toBe(false);
+    expect(scroll({ deltaX: 20, deltaY: 100 }).defaultPrevented).toBe(true);
+
+    state.preventPageScrollX = true;
+    state.preventPageScrollY = false;
+    expect(scroll({ deltaY: 100 }).defaultPrevented).toBe(false);
+    expect(scroll({ deltaX: 100 }).defaultPrevented).toBe(true);
+    expect(scroll({ deltaY: 100, shiftKey: true }).defaultPrevented).toBe(true);
   });
 });
