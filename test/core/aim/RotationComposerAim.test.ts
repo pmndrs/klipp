@@ -3,9 +3,12 @@ import { describe, expect, it } from 'vitest';
 
 import * as hardLookAt from '../../../src/core/aim/hardLookAt';
 import * as rotationComposer from '../../../src/core/aim/rotationComposer';
+import * as cameraSpace from '../../../src/core/cameraSpace';
 import * as cameraState from '../../../src/core/cameraState';
 import * as targetPose from '../../../src/core/targetPose';
 import { RotationComposerAim } from '../../../src/core/aim/RotationComposerAim';
+import { OrbitFollowBody } from '../../../src/core/body/OrbitFollowBody';
+import { VirtualCamera } from '../../../src/core/VirtualCamera';
 
 import { expectSameAs } from '../expectSameAs';
 
@@ -55,6 +58,37 @@ describe('RotationComposerAim', () => {
     aim.update(out, 1 / 60, true);
 
     expect(out.quaternion.every(Number.isFinite)).toBe(true);
+  });
+
+  it('keeps the horizon level and the target on its screen point as a damped camera orbits up and down', () => {
+    const pose = targetPose.create();
+    const body = new OrbitFollowBody(pose, { orbitStyle: 'threeRing', vertical: { damping: 0.1 } });
+    const screenPosition: [number, number] = [-0.5, -0.1];
+    const aim = new RotationComposerAim(pose, { screenPosition, damping: 0.5, aspect: 16 / 9 });
+    const camera = new VirtualCamera('orbit');
+    camera.setBody(body);
+    camera.setAim(aim);
+    const out = cameraState.create();
+    const right = vec3.create();
+    const local = vec3.create();
+    let maxTilt = 0;
+    let maxDrift = 0;
+    for (let frame = 0; frame < 200; frame++) {
+      if (frame >= 60) body.vertical.setValue(Math.floor(frame / 10) % 2 ? -1 : 1);
+      camera.update(out, 1 / 60, frame === 0);
+      if (frame < 60) continue;
+      maxTilt = Math.max(
+        maxTilt,
+        Math.abs(vec3.dot(vec3.transformQuat(right, [1, 0, 0], out.quaternion), out.referenceUp)),
+      );
+      cameraSpace.fromWorld(local, out.position, out.quaternion, pose.position);
+      const halfHeight = cameraSpace.halfHeightAt(out, false, -local[2]);
+      const x = local[0] / (halfHeight * aim.aspect);
+      const y = local[1] / halfHeight;
+      maxDrift = Math.max(maxDrift, Math.hypot(x - screenPosition[0], y - screenPosition[1]));
+    }
+    expect(maxTilt).toBeLessThan(1e-9);
+    expect(maxDrift).toBeLessThan(1e-6);
   });
 
   it('matches rotationComposer.update step for step on a TargetPose the caller updates', () => {
