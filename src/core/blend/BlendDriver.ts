@@ -42,7 +42,10 @@ export class BlendDriver<Name> {
 
   /** Remove a candidate without discarding the current output. */
   forget(name: Name): void {
-    blend.forget(this.state, name, blend.holds(this.state, name) ? this.getState(name) : undefined);
+    const { sources, sourceCount } = this.state.transition;
+    let mixed = false;
+    for (let i = 0; i < sourceCount; i++) mixed ||= sources[i].name === name;
+    blend.forget(this.state, name, mixed ? this.getState(name) : undefined);
   }
 
   /** Advance the blend and return the reusable output state. Blend hints arc around `up`. */

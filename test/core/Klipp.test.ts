@@ -355,9 +355,9 @@ describe('Klipp - tick(dt): blend lifecycle', () => {
     expect(core[advance](0.25).position[0]).toBeCloseTo(2.5, 10); // 25% of the way from a to b
 
     core[register]({ name: 'c', priority: 30, state: c });
-    const interrupted = core[advance](0.5); // 50% of the way from the 2.5 point of the blend it cut short to c (x=100)
+    expect(core[advance](0).position[0]).toBeCloseTo(2.5, 10);
+    const interrupted = core[advance](0.5);
 
-    expect(interrupted.position[0]).toBeCloseTo(2.5 + (100 - 2.5) * 0.5, 10);
     expect(interrupted.position[0]).not.toBeCloseTo(50, 1); // NOT a naive a(0)->c(100) blend
     expect(interrupted.position[0]).not.toBeCloseTo(100, 1); // NOT a snap straight to c
   });
@@ -966,11 +966,16 @@ describe('Klipp - whileOnScreen', () => {
     expect(calls).toEqual(['start']);
 
     third.priority = 30;
-    klipp.update(0.5);
-    expect(right.screenWeight).toBeCloseTo(0.2, 9);
-    expect(calls).toEqual(['start']);
-    klipp.update(0.1);
+    klipp.update(0);
+    expect(right.screenWeight).toBeCloseTo(0.4, 9);
+    let weight = right.screenWeight;
+    while (calls.length === 1) {
+      expect(weight).toBeGreaterThanOrEqual(0.2);
+      klipp.update(0.05);
+      weight = right.screenWeight;
+    }
     expect(calls).toEqual(['start', 'stop']);
+    expect(weight).toBeLessThan(0.2);
   });
 
   it('works for a camera watched before it is added', () => {

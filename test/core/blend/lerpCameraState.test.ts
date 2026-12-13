@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import * as cameraState from '../../../src/core/cameraState';
 import { lookRotation } from '../../../src/core/aim/lookRotation';
 import { BlendHints } from '../../../src/core/blend/BlendHints';
+import { createAngleContinuity } from '../../../src/core/blend/lerpCameraState';
 import type { CameraState } from '../../../src/core/cameraState';
 
 import { angleBetween, forwardDot, lookAtQuaternion, yaw } from '../mathHelpers';
@@ -140,10 +141,11 @@ describe('cameraState.lerp', () => {
       expect(quat.dot(outWithFlippedB.quaternion, outWithNormalB.quaternion)).toBeGreaterThan(0.9999);
     });
 
-    it('a continuously-rotating "b" (e.g. Aim tracking an orbiting target) never takes a sudden jump, even sweeping past where "shortest from the frozen a" would flip sides', () => {
+    it('with continuity, a continuously-rotating "b" (e.g. Aim tracking an orbiting target) never takes a sudden jump, even sweeping past where "shortest from the frozen a" would flip sides', () => {
       const out = cameraState.create();
       const from = makeState(); // frozen "a", identity - stays fixed the whole time, like a real blend
-      vec4.copy(out.quaternion, from.quaternion); // seed "previous output" the same way Klipp does at blend start
+      vec4.copy(out.quaternion, from.quaternion);
+      const continuity = createAngleContinuity();
 
       const axis: Vec3 = [0, 1, 0];
       const live = makeState();
@@ -154,10 +156,22 @@ describe('cameraState.lerp', () => {
         quat.setAxisAngle(live.quaternion, axis, angle);
         const before = quat.clone(out.quaternion);
 
-        cameraState.lerp(out, from, live, 0.5); // fixed t: isolates "b moves" as the only variable
+        cameraState.lerp(out, from, live, 0.5, BlendHints.none, continuity); // fixed t: isolates "b moves"
 
         expect(angleBetween(before, out.quaternion)).toBeLessThan(0.2);
       }
+    });
+
+    it('without continuity, turns the shortest way whatever the output held before', () => {
+      const out = cameraState.create();
+      const from = makeState();
+      const to = makeState();
+      quat.setAxisAngle(to.quaternion, [0, 1, 0], Math.PI / 3);
+      vec4.negate(out.quaternion, to.quaternion);
+
+      cameraState.lerp(out, from, to, 0.5);
+
+      expect(angleBetween(from.quaternion, out.quaternion)).toBeCloseTo(Math.PI / 6, 9);
     });
   });
 
@@ -230,6 +244,18 @@ describe('cameraState.lerp', () => {
       expect(vec3.distance(out.position, target)).toBeCloseTo((radiusA + 5) / 2, 9);
       cameraState.lerp(out, orbitingA, free, 1, BlendHints.sphericalPosition);
       for (let i = 0; i < 3; i++) expect(out.position[i]).toBeCloseTo(free.position[i], 9);
+    });
+
+    it('keeps turning with the arc the same way while the side without a target turns past half a turn', () => {
+      const free = makeState({ position: [0, 0, 5] });
+      const out = cameraState.create();
+      const continuity = { delta: NaN, turn: quat.create() };
+      for (let angle = 0; angle <= Math.PI * 2; angle += 0.05) {
+        quat.setAxisAngle(free.quaternion, [0, 1, 0], angle);
+        const before = quat.clone(out.quaternion);
+        cameraState.lerp(out, orbitingA, free, 0.5, BlendHints.sphericalPosition, continuity);
+        if (angle > 0) expect(angleBetween(before, out.quaternion)).toBeLessThan(0.1);
+      }
     });
 
     it('moves in a straight line when neither side has a target', () => {
@@ -392,14 +418,14 @@ describe('cameraState.lerp', () => {
       expect(out.hasTarget).toBe(false);
     });
 
-    it('takes the look-at target from the only side that has one', () => {
+    it('has a look-at target only when both sides have one', () => {
       const out = cameraState.create();
       const looking = makeState({ lookAtTarget: [0, 3, 0], hasLookAtTarget: true });
-      cameraState.lerp(out, makeState(), looking, 0.5);
+      cameraState.lerp(out, looking, makeState({ lookAtTarget: [0, 1, 0], hasLookAtTarget: true }), 0.5);
       expect(out.hasLookAtTarget).toBe(true);
-      expect(out.lookAtTarget).toEqual([0, 3, 0]);
+      expect(out.lookAtTarget).toEqual([0, 2, 0]);
 
-      cameraState.lerp(out, makeState(), makeState(), 0.5);
+      cameraState.lerp(out, makeState(), looking, 0.5);
       expect(out.hasLookAtTarget).toBe(false);
     });
 
@@ -420,7 +446,7 @@ describe('cameraState.lerp', () => {
       ] as const) {
         it(`${name} keeps going the same way round instead of jumping to the other side`, () => {
           const from = around(0);
-          const continuity = { delta: NaN };
+          const continuity = { delta: NaN, turn: quat.create() };
           const out = cameraState.create();
           let previous = 0;
           for (let degrees = 10; degrees <= 270; degrees += 10) {
@@ -434,7 +460,7 @@ describe('cameraState.lerp', () => {
       }
 
       it('starts the way round over when a radius is too small to give an angle', () => {
-        const continuity = { delta: 3 };
+        const continuity = { delta: 3, turn: quat.create() };
         cameraState.lerp(
           cameraState.create(),
           around(0),
