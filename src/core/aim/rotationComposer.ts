@@ -135,6 +135,10 @@ const scratchLocalRotation: Quat = [0, 0, 0, 1];
 const scratchEuler: Euler = [0, 0, 0, EulerOrder.YXZ];
 const scratchAngles: Vec3 = [0, 0, 0];
 const scratchGoalAngles: Vec3 = [0, 0, 0];
+const scratchToTarget: Vec3 = [0, 0, 0];
+const scratchLevel: Quat = [0, 0, 0, 1];
+const scratchInverse: Quat = [0, 0, 0, 1];
+const scratchOrbitLook: Quat = [0, 0, 0, 1];
 /** How close the quaternions of rotations 1e-5 rad apart are, past which the camera rests on its goal. */
 const restingDot = Math.cos(5e-6);
 /**
@@ -188,6 +192,25 @@ function anglesOf(out: Vec3, rotation: Quat, frameInverse: Quat): Vec3 {
   quat.multiply(scratchLocalRotation, frameInverse, rotation);
   euler.fromQuat(scratchEuler, scratchLocalRotation, EulerOrder.YXZ);
   return vec3.set(out, scratchEuler[0], scratchEuler[1], scratchEuler[2]);
+}
+
+/** Turns `rotation` with the orbit's `bypass`, keeping the target where it was on screen and its roll. */
+function turnWithOrbit(rotation: Quat, bypass: Quat, position: Vec3, target: Vec3, up: Vec3): void {
+  quat.conjugate(scratchFrameInverse, basis.upFrame(scratchFrame, up));
+  const angles = anglesOf(scratchAngles, rotation, scratchFrameInverse);
+  const roll = angles[2];
+  scratchEuler[0] = angles[0];
+  scratchEuler[1] = angles[1];
+  scratchEuler[2] = 0;
+  quat.multiply(scratchLevel, scratchFrame, quat.fromEuler(scratchLocalRotation, scratchEuler));
+  // Where the target was in the level camera's space before the orbit turned.
+  vec3.subtract(scratchToTarget, target, position);
+  vec3.transformQuat(scratchToTarget, scratchToTarget, quat.conjugate(scratchInverse, bypass));
+  vec3.transformQuat(scratchToTarget, scratchToTarget, quat.conjugate(scratchInverse, scratchLevel));
+  if (scratchToTarget[2] >= 0) return;
+  lookRotation(scratchOrbitLook, position, target, up, rotation);
+  cameraSpace.rotateToDirection(rotation, scratchOrbitLook, scratchToTarget, up);
+  quat.multiply(rotation, rotation, quat.setAxisAngle(scratchLocalRotation, basis.back, roll));
 }
 
 /** Damps `rotation` toward the level `desired` by pitch and yaw around `up`, easing out any roll. */
@@ -259,7 +282,7 @@ export function update(
 
   const { position, referenceUp, quaternion: rotation, rotationDampingBypass: bypass } = out;
   if (!activating && bypass[3] !== 1) {
-    quat.normalize(rotation, quat.multiply(rotation, bypass, rotation));
+    turnWithOrbit(rotation, bypass, position, target, referenceUp);
     quat.normalize(
       state.publishedLookRotation,
       quat.multiply(state.publishedLookRotation, bypass, state.publishedLookRotation),
