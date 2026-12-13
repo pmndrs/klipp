@@ -1,3 +1,4 @@
+import type { RefObject } from 'react';
 import { describe, expect, it } from 'vitest';
 
 import type { DecolliderExtension } from '../../../src/core/extension/DecolliderExtension';
@@ -8,7 +9,7 @@ import type { DecolliderProps } from '../../../src/react/extension/Decollider';
 import { Extension } from '../../../src/react/extension/Extension';
 import { MeshObstacles } from '../../../src/react/obstacles/MeshObstacles';
 
-import { expectPropsReachInstance, mountInCamera } from '../wiring';
+import { expectPropsReachInstance, expectRefChangesKept, mountInCamera } from '../wiring';
 
 /** A thin plane across `axis` at `level`, which a sphere can't pass from either side. */
 const plane = (axis: number, level: number): Obstacles => ({
@@ -86,6 +87,14 @@ describe('Extension.Decollider', () => {
     ref.current = plane(1, 0);
     await mounted.frame();
     expect(mounted.state.position[1]).toBeCloseTo(0.201, 6);
+  });
+
+  it('keeps fields set through its ref when it renders again', async () => {
+    const render = (props: object, ref: RefObject<DecolliderExtension | null>) => (
+      <Extension.Decollider ref={ref} {...props} />
+    );
+    const props = () => ({ obstacles: plane(2, 5), cameraRadius: 0.3 });
+    await expectRefChangesKept(render, props, 'cameraRadius', { ref: 2, prop: 1, default: 0.4 });
   });
 
   it('passes every prop to the same extension, on mount and when props change', async () => {

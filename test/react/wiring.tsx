@@ -58,6 +58,33 @@ export async function expectPropsReachInstance<Props extends object, Instance>(
 }
 
 /**
+ * A field set through `ref` stays after a re-render with props of the same value in new objects, until its prop
+ * changes, and a prop taken away sets its default.
+ */
+export async function expectRefChangesKept<Instance>(
+  render: (props: Record<string, unknown>, ref: RefObject<Instance | null>) => ReactNode,
+  props: () => Record<string, unknown>,
+  field: string,
+  changes: { ref: unknown; prop: unknown; default: unknown },
+) {
+  const ref = createRef<Instance>();
+  const mounted = await mountInCamera(render(props(), ref));
+  const instance = ref.current as Record<string, unknown>;
+
+  instance[field] = structuredClone(changes.ref);
+  await mounted.update(render(props(), ref));
+  expect(instance[field]).toEqual(changes.ref);
+
+  await mounted.update(render({ ...props(), [field]: changes.prop }, ref));
+  expect(instance[field]).toEqual(changes.prop);
+
+  instance[field] = structuredClone(changes.ref);
+  const { [field]: _taken, ...rest } = props();
+  await mounted.update(render(rest, ref));
+  expect(instance[field]).toEqual(changes.default);
+}
+
+/**
  * The piece stops affecting the camera once unmounted. The target is a fixed point, read every frame, so a
  * piece left registered would follow the edit.
  */

@@ -6,6 +6,7 @@ import type { FollowZoomOptions } from '../../core/extension/FollowZoomExtension
 import { FollowZoomExtensionThree } from '../../three/extension/FollowZoomExtensionThree';
 import type { Target } from '../../three/resolve/Target';
 
+import { assignChanged } from '../assignChanged';
 import { useInvalidateOnRender } from '../useInvalidateOnRender';
 import { useVirtualCamera } from '../VirtualCameraContext';
 import { withoutCameraFields } from '../withoutCameraFields';
@@ -23,9 +24,7 @@ export function FollowZoom({ target, enabled = true, ref, ...settings }: FollowZ
   const camera = useVirtualCamera();
   const params = withoutCameraFields(followZoom.createParams(settings));
   const [extension] = useState(() => new FollowZoomExtensionThree(target, params));
-  extension.target = target;
-  Object.assign(extension, params);
-  extension.enabled = enabled;
+  assignChanged(extension, { ...params, enabled }, { target });
 
   useImperativeHandle(ref, () => extension, [extension]);
   useInvalidateOnRender();

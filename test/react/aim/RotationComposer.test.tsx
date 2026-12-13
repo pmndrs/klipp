@@ -1,4 +1,5 @@
 import { create } from '@react-three/test-renderer';
+import type { RefObject } from 'react';
 import { Object3D, Quaternion, Vector3 } from 'three';
 import { afterEach, describe, expect, it } from 'vitest';
 
@@ -9,7 +10,7 @@ import type { RotationComposerProps } from '../../../src/react/aim/RotationCompo
 import { Klipp } from '../../../src/react/Klipp';
 import { VirtualCamera } from '../../../src/react/VirtualCamera';
 
-import { expectPropsReachInstance, expectStopsWhenUnmounted, mountInCamera } from '../wiring';
+import { expectPropsReachInstance, expectRefChangesKept, expectStopsWhenUnmounted, mountInCamera } from '../wiring';
 
 afterEach(() => {
   document.body.replaceChildren();
@@ -27,6 +28,14 @@ describe('Aim.RotationComposer', () => {
       .sub(new Vector3(...mounted.state.position))
       .normalize();
     expect(forward.dot(toTarget)).toBeCloseTo(1, 9);
+  });
+
+  it('keeps fields set through its ref when it renders again', async () => {
+    const render = (props: object, ref: RefObject<RotationComposerAimThree | null>) => (
+      <Aim.RotationComposer ref={ref} {...props} />
+    );
+    const props = () => ({ target: new Object3D(), deadZone: [0.1, 0.1] });
+    await expectRefChangesKept(render, props, 'deadZone', { ref: [0.3, 0.3], prop: [0.1, 0.2], default: [0, 0] });
   });
 
   it('passes every prop to the same aim, on mount and when props change', async () => {

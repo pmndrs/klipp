@@ -1,5 +1,5 @@
 import { create } from '@react-three/test-renderer';
-import { act, createRef } from 'react';
+import { act, createRef, type RefObject } from 'react';
 import { Vector3 } from 'three';
 import { afterEach, describe, expect, it } from 'vitest';
 
@@ -10,7 +10,7 @@ import type { GroupFramingProps } from '../../../src/react/extension/GroupFramin
 import { Klipp } from '../../../src/react/Klipp';
 import { VirtualCamera } from '../../../src/react/VirtualCamera';
 
-import { mountInCamera } from '../wiring';
+import { expectRefChangesKept, mountInCamera } from '../wiring';
 
 afterEach(() => {
   document.body.replaceChildren();
@@ -25,6 +25,15 @@ describe('Extension.GroupFraming', () => {
     const fovRadians = (mounted.state.fov * Math.PI) / 180;
     // rigid fit of a unit sphere along the view axis, for the default vertical fov
     expect(vec3Distance(mounted.state.position, [0, 0, -10])).toBeCloseTo(1 / Math.sin(fovRadians / 2), 3);
+  });
+
+  it('keeps fields set through its ref when it renders again', async () => {
+    const render = (props: object, ref: RefObject<GroupFramingExtensionThree | null>) => (
+      <Extension.GroupFraming ref={ref} {...(props as GroupFramingProps)} />
+    );
+    const props = () => ({ members: [{ target: new Vector3(), radius: 1 }], padding: 1, screenPosition: [0.1, 0] });
+    await expectRefChangesKept(render, props, 'padding', { ref: 3, prop: 2, default: 0 });
+    await expectRefChangesKept(render, props, 'screenPosition', { ref: [0.3, 0.3], prop: [0.2, 0], default: [0, 0] });
   });
 
   it('passes every prop to the same extension and its group, on mount and when props change', async () => {

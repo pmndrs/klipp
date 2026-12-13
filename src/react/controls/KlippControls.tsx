@@ -10,12 +10,14 @@ import type { InputControllerConfig } from '../../core/input/inputMapping';
 import { KlippControlsThree, type KlippControlsThreeOptions } from '../../three/controls/KlippControlsThree';
 import { resolveVec3 } from '../../three/resolve/resolveVector3';
 
+import { assignChanged } from '../assignChanged';
 import { useCameraEvent, type CameraTransitionEventProps } from '../useCameraEvent';
 import { useCameraRegistration } from '../useCameraRegistration';
 import { useInvalidateOnRender } from '../useInvalidateOnRender';
 import { VirtualCamera, VirtualCameraProvider, type VirtualCameraProps } from '../VirtualCamera';
 
 import { OrbitDebug } from '../body/OrbitFollow';
+import { assignAxisSettings } from '../input/assignAxisSettings';
 import { InputController, type InputControllerProps } from '../input/InputController';
 
 import { KlippControlsContext, useKlippControls } from './KlippControlsContext';
@@ -42,17 +44,25 @@ const axisNames: ControlsAxes<AxisName> = {
 function applySettings(camera: KlippControlsThree, props: KlippControlsProps): void {
   const { target, panBounds, distance, minDistance, maxDistance, panSlowingDistance, infinityDolly, panLock } = props;
   const { orbit, horizontal, vertical, zoom, pan } = props;
-  camera.target = target;
-  camera.panBounds = panBounds ?? null;
-  Object.assign(
-    camera,
-    controls.createParams({ distance, minDistance, maxDistance, panSlowingDistance, infinityDolly, panLock }),
-  );
+  const params = controls.createParams({
+    distance,
+    minDistance,
+    maxDistance,
+    panSlowingDistance,
+    infinityDolly,
+    panLock,
+  });
+  assignChanged(camera, params, { target, panBounds: panBounds ?? null });
   const { targetOffset, ...orbitSettings } = orbit ?? {};
   const { targetOffset: defaultTargetOffset, ...orbitParams } = orbitFollow.createParams(orbitSettings);
-  Object.assign(camera.orbit, orbitParams);
-  resolveVec3(camera.orbit.targetOffset, targetOffset ?? defaultTargetOffset);
-  controls.applyAxisSettings(camera, { horizontal, vertical, zoom, pan });
+  const orbitOffset = resolveVec3([0, 0, 0], targetOffset ?? defaultTargetOffset);
+  assignChanged(camera.orbit, { ...orbitParams, targetOffset: orbitOffset });
+  const defaults = controls.createAxisSettings();
+  assignAxisSettings(camera.horizontal, defaults.horizontal, horizontal);
+  assignAxisSettings(camera.vertical, defaults.vertical, vertical);
+  assignAxisSettings(camera.zoom, defaults.zoom, zoom);
+  assignAxisSettings(camera.panX, defaults.pan, pan);
+  assignAxisSettings(camera.panY, defaults.pan, pan);
 }
 
 /**
@@ -116,7 +126,7 @@ export function KlippControls(props: KlippControlsProps) {
         pan,
       }),
   );
-  camera.standbyUpdate = standbyUpdate;
+  assignChanged(camera, { standbyUpdate });
   applySettings(camera, props);
 
   useImperativeHandle(ref, () => camera, [camera]);

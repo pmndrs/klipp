@@ -43,6 +43,7 @@ This release keeps the camera clear of the scene: `Deoccluder`, `Decollider`, `S
 - A blend follows the camera it leaves until it ends, instead of starting from where that camera stood, so a blend between two cameras chasing a car keeps the car in view. So does a blend cut short, and one away from a camera turned off with `active`. ([#213](https://github.com/pmndrs/klipp/pull/213))
 - Blends turn smoothly when cut short, between cameras looking at different subjects, and to or from a camera looking straight down. ([#203](https://github.com/pmndrs/klipp/pull/203), [#213](https://github.com/pmndrs/klipp/pull/213))
 - `RotationComposer` keeps the horizon level with the target off center and while it damps a turn, and so do `CameraOffset`, `Decollider` and `Deoccluder`. ([#213](https://github.com/pmndrs/klipp/pull/213))
+- A component keeps the fields set through its `ref` when it renders again, until their props change. ([#215](https://github.com/pmndrs/klipp/pull/215))
 - `maxSpeed` caps the camera's speed instead of each axis on its own, which let it move up to 1.7× faster on a diagonal. ([#212](https://github.com/pmndrs/klipp/pull/212))
 - `PanTilt` aims exactly at a tilted target instead of a few degrees off. ([#212](https://github.com/pmndrs/klipp/pull/212))
 - `PositionComposer` keeps `cameraDistance` while the target is in its dead zone, and places the target at `screenPosition` while it dollies. ([#211](https://github.com/pmndrs/klipp/pull/211))

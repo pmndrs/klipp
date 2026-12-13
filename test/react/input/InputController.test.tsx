@@ -1,6 +1,6 @@
 import { useThree } from '@react-three/fiber';
 import { create } from '@react-three/test-renderer';
-import { useLayoutEffect } from 'react';
+import { createRef, useLayoutEffect } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { InputAxis } from '../../../src/core/input/InputAxis';
@@ -321,6 +321,29 @@ describe('InputController (React wrapper)', () => {
     expect(await connectsAt(0)).toEqual([1, 1]);
     expect(await connectsAt(0.1)).toEqual([1, 1]);
     expect(await connectsAt(0.5)).toEqual([0, 1]);
+  });
+
+  it('keeps options set through its ref when it renders again, until their props change', async () => {
+    const ref = createRef<InputControllerDom>();
+    const scene = (lockTouchAxis: boolean) => (
+      <Klipp>
+        <VirtualCamera name="a">
+          <InputController ref={ref} enabled lockTouchAxis={lockTouchAxis} />
+        </VirtualCamera>
+      </Klipp>
+    );
+
+    const renderer = await create(scene(false));
+    const controller = ref.current!;
+    controller.enabled = false;
+    controller.inputSystem.lockTouchAxis = true;
+    await renderer.update(scene(false));
+    expect(controller.enabled).toBe(false);
+    expect(controller.inputSystem.lockTouchAxis).toBe(true);
+
+    controller.inputSystem.lockTouchAxis = false;
+    await renderer.update(scene(true));
+    expect(controller.inputSystem.lockTouchAxis).toBe(true);
   });
 
   it('passes its options to the controller and its InputSystem, enabled by default', async () => {

@@ -4,6 +4,7 @@ import { BlendHints } from '../../core/blend/BlendHints';
 import type { CameraManager } from '../../core/groups/CameraManager';
 import type { StandbyUpdate } from '../../core/VirtualCameraBase';
 
+import { assignChanged } from '../assignChanged';
 import { CameraMixerContext, type CameraMixerScope } from '../CameraMixerContext';
 import { useCameraRegistration } from '../useCameraRegistration';
 import { useInvalidateOnRender } from '../useInvalidateOnRender';
@@ -32,7 +33,7 @@ export function CameraGroup({
   standbyUpdate = 'roundRobin',
   children,
 }: CameraGroupProps & { group: CameraManager }) {
-  group.standbyUpdate = standbyUpdate;
+  assignChanged(group, { standbyUpdate });
   useInvalidateOnRender();
   const { isActive, isLive } = useCameraRegistration(group, { name, priority, hints, active });
   const scope = useMemo<CameraMixerScope>(

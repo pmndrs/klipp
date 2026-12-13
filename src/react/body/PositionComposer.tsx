@@ -10,6 +10,7 @@ import {
 import { resolveVec3 } from '../../three/resolve/resolveVector3';
 import type { Target } from '../../three/resolve/Target';
 
+import { assignChanged } from '../assignChanged';
 import { DebugZoneOverlay } from '../DebugZoneOverlay';
 import { useInvalidateOnRender } from '../useInvalidateOnRender';
 import { useVirtualCamera } from '../VirtualCameraContext';
@@ -37,12 +38,17 @@ export function PositionComposer({
   const camera = useVirtualCamera();
   const { targetOffset: defaultTargetOffset, ...params } = withoutCameraFields(positionComposer.createParams(settings));
   const [body] = useState(() => new PositionComposerBodyThree(target, params));
-  body.target = target;
-  Object.assign(body, params);
-  body.enabled = enabled;
-  resolveVec3(body.targetOffset, targetOffset ?? defaultTargetOffset);
-  body.radius = settings.radius;
-  body.size = settings.size;
+  assignChanged(
+    body,
+    {
+      ...params,
+      enabled,
+      targetOffset: resolveVec3([0, 0, 0], targetOffset ?? defaultTargetOffset),
+      radius: settings.radius,
+      size: settings.size,
+    },
+    { target },
+  );
 
   useImperativeHandle(ref, () => body, [body]);
   useInvalidateOnRender();

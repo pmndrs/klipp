@@ -1,4 +1,5 @@
 import { vec3 } from 'math';
+import type { RefObject } from 'react';
 import { describe, expect, it } from 'vitest';
 
 import type { BasicMultiChannelPerlinNoiseThree } from '../../../src/three/noise/BasicMultiChannelPerlinNoiseThree';
@@ -6,7 +7,7 @@ import type { BasicMultiChannelPerlinNoiseThree } from '../../../src/three/noise
 import type { BasicMultiChannelPerlinProps } from '../../../src/react/noise/BasicMultiChannelPerlin';
 import { Noise } from '../../../src/react/noise/Noise';
 
-import { expectPropsReachInstance, mountInCamera } from '../wiring';
+import { expectPropsReachInstance, expectRefChangesKept, mountInCamera } from '../wiring';
 
 describe('Noise.BasicMultiChannelPerlin', () => {
   it('registers a noise that runs every frame, stacking with other noise', async () => {
@@ -19,6 +20,17 @@ describe('Noise.BasicMultiChannelPerlin', () => {
     await mounted.frame();
     expect(mounted.state.position[0]).not.toBe(0);
     expect(mounted.state.position[1]).not.toBe(0);
+  });
+
+  it('keeps fields set through its ref when it renders again', async () => {
+    const render = (props: object, ref: RefObject<BasicMultiChannelPerlinNoiseThree | null>) => (
+      <Noise.BasicMultiChannelPerlin ref={ref} {...props} />
+    );
+    const props = () => ({ positionAmplitude: [1, 1, 1], amplitudeGain: 0.5, enabled: true });
+    const amplitude = { ref: [9, 9, 9], prop: [2, 2, 2], default: [0, 0, 0] };
+    await expectRefChangesKept(render, props, 'positionAmplitude', amplitude);
+    await expectRefChangesKept(render, props, 'amplitudeGain', { ref: 3, prop: 2, default: 1 });
+    await expectRefChangesKept(render, props, 'enabled', { ref: false, prop: false, default: true });
   });
 
   it('passes every prop to the same noise, on mount and when props change', async () => {

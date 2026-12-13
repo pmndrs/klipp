@@ -1,3 +1,4 @@
+import type { RefObject } from 'react';
 import { Object3D } from 'three';
 import { describe, expect, it } from 'vitest';
 
@@ -8,7 +9,7 @@ import type { SplineDollyLookAtTargetsAimThree } from '../../../src/three/aim/Sp
 import { Aim } from '../../../src/react/aim/Aim';
 import { Body } from '../../../src/react/body/Body';
 
-import { expectPropsReachInstance, expectStopsWhenUnmounted, mountInCamera } from '../wiring';
+import { expectPropsReachInstance, expectRefChangesKept, expectStopsWhenUnmounted, mountInCamera } from '../wiring';
 
 const points: [number, number, number][] = [
   [0, 0, 0],
@@ -38,6 +39,14 @@ describe('Aim.SplineDollyLookAtTargets', () => {
     );
     await mounted.frame();
     expect(forwardDot(mounted.state.quaternion, mounted.state.position, [5, 0, 5])).toBeCloseTo(1, 6);
+  });
+
+  it('keeps fields set through its ref when it renders again', async () => {
+    const render = (props: object, ref: RefObject<SplineDollyLookAtTargetsAimThree | null>) => (
+      <Aim.SplineDollyLookAtTargets ref={ref} {...props} />
+    );
+    const props = () => ({ targets: [{ position: 0, lookAt: [1, 2, 3] }], easing: 0.5 });
+    await expectRefChangesKept(render, props, 'easing', { ref: 2, prop: 1, default: 0 });
   });
 
   it('passes its props to the same aim, on mount and when they change', async () => {

@@ -6,6 +6,7 @@ import type { HardLookAtOptions } from '../../core/aim/HardLookAtAim';
 import { HardLookAtAimThree } from '../../three/aim/HardLookAtAimThree';
 import type { Target } from '../../three/resolve/Target';
 
+import { assignChanged } from '../assignChanged';
 import { useInvalidateOnRender } from '../useInvalidateOnRender';
 import { useVirtualCamera } from '../VirtualCameraContext';
 
@@ -22,9 +23,7 @@ export function HardLookAt({ target, enabled = true, ref, ...settings }: HardLoo
   const camera = useVirtualCamera();
   const params = hardLookAt.createParams(settings);
   const [aim] = useState(() => new HardLookAtAimThree(target, params));
-  aim.target = target;
-  Object.assign(aim, params);
-  aim.enabled = enabled;
+  assignChanged(aim, { ...params, enabled }, { target });
 
   useImperativeHandle(ref, () => aim, [aim]);
   useInvalidateOnRender();

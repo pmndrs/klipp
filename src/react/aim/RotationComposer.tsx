@@ -7,6 +7,7 @@ import { RotationComposerAimThree, type RotationComposerThreeOptions } from '../
 import { resolveVec3 } from '../../three/resolve/resolveVector3';
 import type { Target } from '../../three/resolve/Target';
 
+import { assignChanged } from '../assignChanged';
 import { DebugZoneOverlay } from '../DebugZoneOverlay';
 import { useInvalidateOnRender } from '../useInvalidateOnRender';
 import { useVirtualCamera } from '../VirtualCameraContext';
@@ -34,12 +35,17 @@ export function RotationComposer({
   const camera = useVirtualCamera();
   const { targetOffset: defaultTargetOffset, ...params } = withoutCameraFields(rotationComposer.createParams(settings));
   const [aim] = useState(() => new RotationComposerAimThree(target, params));
-  aim.target = target;
-  Object.assign(aim, params);
-  aim.enabled = enabled;
-  resolveVec3(aim.targetOffset, targetOffset ?? defaultTargetOffset);
-  aim.radius = settings.radius;
-  aim.size = settings.size;
+  assignChanged(
+    aim,
+    {
+      ...params,
+      enabled,
+      targetOffset: resolveVec3([0, 0, 0], targetOffset ?? defaultTargetOffset),
+      radius: settings.radius,
+      size: settings.size,
+    },
+    { target },
+  );
 
   useImperativeHandle(ref, () => aim, [aim]);
   useInvalidateOnRender();

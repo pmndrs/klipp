@@ -13,6 +13,7 @@ import {
 } from '../../three/extension/GroupFramingExtensionThree';
 import { TargetGroup, type TargetGroupMember } from '../../three/extension/TargetGroup';
 
+import { assignChanged } from '../assignChanged';
 import { DebugZoneOverlay } from '../DebugZoneOverlay';
 import { useInvalidateOnRender } from '../useInvalidateOnRender';
 import { useVirtualCamera } from '../VirtualCameraContext';
@@ -50,10 +51,8 @@ export function GroupFraming({
   const [group] = useState(() => new TargetGroup(members, positionMode));
   const [extension] = useState(() => new GroupFramingExtensionThree(group, params));
 
-  group.members = members;
-  group.positionMode = positionMode;
-  Object.assign(extension, params);
-  extension.enabled = enabled;
+  assignChanged(group, { positionMode }, { members });
+  assignChanged(extension, { ...params, enabled });
 
   useImperativeHandle(ref, () => extension, [extension]);
   useInvalidateOnRender();

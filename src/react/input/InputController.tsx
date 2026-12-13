@@ -14,6 +14,7 @@ import type {
 import { InputControllerDom } from '../../dom/InputControllerDom';
 import type { InteractiveArea } from '../../dom/InputSystem';
 
+import { assignChanged } from '../assignChanged';
 import { useKlipp } from '../KlippContext';
 import { useWhileOnScreen } from '../useWhileOnScreen';
 import { useVirtualCamera } from '../VirtualCameraContext';
@@ -131,10 +132,8 @@ export function InputController(props: InputControllerProps) {
   const [binding] = useState<Binding>(() => ({ props, contextOwner, owner: null, axes: null, stale: true }));
   useImperativeHandle(ref, () => controller, [controller]);
 
-  controller.enabled = enabled;
-  controller.inputSystem.suppressContextMenu = suppressContextMenu;
-  controller.inputSystem.interactiveArea = interactiveArea;
-  controller.inputSystem.lockTouchAxis = lockTouchAxis;
+  assignChanged(controller, { enabled });
+  assignChanged(controller.inputSystem, { suppressContextMenu, interactiveArea, lockTouchAxis });
 
   // An effect, since it locks the pointer once connected.
   useEffect(() => {

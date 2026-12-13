@@ -8,6 +8,7 @@ import {
 } from '../../three/extension/CameraOffsetExtensionThree';
 import { resolveVec3 } from '../../three/resolve/resolveVector3';
 
+import { assignChanged } from '../assignChanged';
 import { useInvalidateOnRender } from '../useInvalidateOnRender';
 import { useVirtualCamera } from '../VirtualCameraContext';
 import { withoutCameraFields } from '../withoutCameraFields';
@@ -23,9 +24,7 @@ export function CameraOffset({ offset, enabled = true, ref, ...settings }: Camer
   const camera = useVirtualCamera();
   const { offset: defaultOffset, ...params } = withoutCameraFields(cameraOffset.createParams(settings));
   const [extension] = useState(() => new CameraOffsetExtensionThree(params));
-  Object.assign(extension, params);
-  extension.enabled = enabled;
-  resolveVec3(extension.offset, offset ?? defaultOffset);
+  assignChanged(extension, { ...params, enabled, offset: resolveVec3([0, 0, 0], offset ?? defaultOffset) });
 
   useImperativeHandle(ref, () => extension, [extension]);
   useInvalidateOnRender();

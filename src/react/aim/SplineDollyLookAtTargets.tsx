@@ -6,6 +6,7 @@ import type { SplineDollyLookAtTargetsOptions } from '../../core/aim/SplineDolly
 import { SplineDollyLookAtTargetsAimThree } from '../../three/aim/SplineDollyLookAtTargetsAimThree';
 import type { Target } from '../../three/resolve/Target';
 
+import { assignChanged } from '../assignChanged';
 import { useInvalidateOnRender } from '../useInvalidateOnRender';
 import { useVirtualCamera } from '../VirtualCameraContext';
 
@@ -18,10 +19,9 @@ export type SplineDollyLookAtTargetsProps = SplineDollyLookAtTargetsOptions<Targ
 /** Looks along the path of the camera's `<Body.SplineDolly>`, or at the targets placed along it. */
 export function SplineDollyLookAtTargets({ enabled = true, ref, ...settings }: SplineDollyLookAtTargetsProps) {
   const camera = useVirtualCamera();
-  const params = splineDollyLookAtTargets.createParams<Target>(settings);
-  const [aim] = useState(() => new SplineDollyLookAtTargetsAimThree(params));
-  Object.assign(aim, params);
-  aim.enabled = enabled;
+  const { targets, ...params } = splineDollyLookAtTargets.createParams<Target>(settings);
+  const [aim] = useState(() => new SplineDollyLookAtTargetsAimThree({ ...params, targets }));
+  assignChanged(aim, { ...params, enabled }, { targets });
 
   useImperativeHandle(ref, () => aim, [aim]);
   useInvalidateOnRender();

@@ -1,4 +1,4 @@
-import { createRef } from 'react';
+import { createRef, type RefObject } from 'react';
 import { describe, expect, it } from 'vitest';
 
 import type { RecomposerExtension } from '../../../src/core/extension/RecomposerExtension';
@@ -6,13 +6,21 @@ import type { RecomposerExtension } from '../../../src/core/extension/Recomposer
 import { Extension } from '../../../src/react/extension/Extension';
 import type { RecomposerProps } from '../../../src/react/extension/Recomposer';
 
-import { expectPropsReachInstance, mountInCamera } from '../wiring';
+import { expectPropsReachInstance, expectRefChangesKept, mountInCamera } from '../wiring';
 
 describe('Extension.Recomposer', () => {
   it('registers an extension that recomposes the shot every frame', async () => {
     const mounted = await mountInCamera(<Extension.Recomposer zoomScale={0.5} />, { fov: 60 });
     await mounted.frame();
     expect(mounted.state.fov).toBe(30);
+  });
+
+  it('keeps fields set through its ref when it renders again', async () => {
+    const render = (props: object, ref: RefObject<RecomposerExtension | null>) => (
+      <Extension.Recomposer ref={ref} {...props} />
+    );
+    const props = () => ({ tilt: 5 });
+    await expectRefChangesKept(render, props, 'tilt', { ref: 20, prop: 10, default: 0 });
   });
 
   it('passes every prop to the same extension, on mount and when props change', async () => {

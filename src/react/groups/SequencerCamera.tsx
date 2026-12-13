@@ -4,6 +4,8 @@ import * as sequencer from '../../core/groups/sequencer';
 import type { SequencerParams } from '../../core/groups/sequencer';
 import { SequencerCamera as SequencerCameraCore } from '../../core/groups/SequencerCamera';
 
+import { assignChanged } from '../assignChanged';
+
 import { CameraGroup, type CameraGroupProps } from './CameraGroup';
 
 export type SequencerCameraProps = CameraGroupProps &
@@ -15,7 +17,7 @@ export type SequencerCameraProps = CameraGroupProps &
 export function SequencerCamera({ instructions, loop, paused, defaultBlend, ref, ...group }: SequencerCameraProps) {
   const params = sequencer.createParams({ instructions, loop, paused, defaultBlend });
   const [camera] = useState(() => new SequencerCameraCore(group.name, params));
-  Object.assign(camera, params);
+  assignChanged(camera, params);
   useImperativeHandle(ref, () => camera, [camera]);
 
   return <CameraGroup group={camera} {...group} />;

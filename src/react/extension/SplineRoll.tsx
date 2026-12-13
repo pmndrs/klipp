@@ -6,6 +6,7 @@ import { SplineRollExtension, type SplineRollOptions } from '../../core/extensio
 
 import { SplineRollHelperThree } from '../../three/extension/SplineRollHelperThree';
 
+import { assignChanged } from '../assignChanged';
 import { useKlipp } from '../KlippContext';
 import { useInvalidateOnRender } from '../useInvalidateOnRender';
 import { useVirtualCamera } from '../VirtualCameraContext';
@@ -23,8 +24,7 @@ export function SplineRoll({ debug = false, enabled = true, ref, ...settings }: 
   const camera = useVirtualCamera();
   const params = splineRoll.createParams(settings);
   const [extension] = useState(() => new SplineRollExtension(params));
-  Object.assign(extension, params);
-  extension.enabled = enabled;
+  assignChanged(extension, { ...params, enabled });
 
   useImperativeHandle(ref, () => extension, [extension]);
   useInvalidateOnRender();

@@ -9,6 +9,7 @@ import { SplineHelperThree } from '../../three/body/SplineHelperThree';
 import { toSpline, type SplineSource } from '../../three/createSpline';
 import { resolveVec3 } from '../../three/resolve/resolveVector3';
 
+import { assignChanged } from '../assignChanged';
 import { useInvalidateOnRender } from '../useInvalidateOnRender';
 import { useVirtualCamera } from '../VirtualCameraContext';
 
@@ -39,12 +40,17 @@ export function SplineDolly({
 }: SplineDollyProps) {
   const camera = useVirtualCamera();
   const path = useMemo(() => toSpline(source, { closed, tension }) ?? null, [source, closed, tension]);
-  const { splineOffset: defaultSplineOffset, ...params } = splineDolly.createParams({ ...settings, spline: path });
-  const [body] = useState(() => new SplineDollyBodyThree({ ...params, target }));
-  body.target = target;
-  Object.assign(body, params);
-  body.enabled = enabled;
-  resolveVec3(body.splineOffset, splineOffset ?? defaultSplineOffset);
+  const {
+    splineOffset: defaultSplineOffset,
+    spline,
+    ...params
+  } = splineDolly.createParams({ ...settings, spline: path });
+  const [body] = useState(() => new SplineDollyBodyThree({ ...params, spline, target }));
+  assignChanged(
+    body,
+    { ...params, enabled, splineOffset: resolveVec3([0, 0, 0], splineOffset ?? defaultSplineOffset) },
+    { target, spline },
+  );
 
   useImperativeHandle(ref, () => body, [body]);
   useInvalidateOnRender();

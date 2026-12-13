@@ -6,6 +6,8 @@ import { ClearShot as ClearShotCore } from '../../core/groups/ClearShot';
 import type { ClearShotParams } from '../../core/groups/shotChoice';
 import type { KlippParams } from '../../core/klippState';
 
+import { assignChanged } from '../assignChanged';
+
 import { CameraGroup, type CameraGroupProps } from './CameraGroup';
 
 export type ClearShotProps = CameraGroupProps &
@@ -23,7 +25,7 @@ export function ClearShot({ activateAfter, minDuration, defaultBlend, customBlen
     ...klippState.createParams({ defaultBlend, customBlends }),
   };
   const [camera] = useState(() => new ClearShotCore(group.name, params));
-  Object.assign(camera, params);
+  assignChanged(camera, params);
   useImperativeHandle(ref, () => camera, [camera]);
 
   return <CameraGroup group={camera} {...group} />;

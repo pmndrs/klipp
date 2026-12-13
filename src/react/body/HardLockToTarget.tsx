@@ -6,6 +6,7 @@ import type { HardLockToTargetOptions } from '../../core/body/HardLockToTargetBo
 import { HardLockToTargetBodyThree } from '../../three/body/HardLockToTargetBodyThree';
 import type { Target } from '../../three/resolve/Target';
 
+import { assignChanged } from '../assignChanged';
 import { useInvalidateOnRender } from '../useInvalidateOnRender';
 import { useVirtualCamera } from '../VirtualCameraContext';
 
@@ -22,9 +23,7 @@ export function HardLockToTarget({ target, enabled = true, ref, ...settings }: H
   const camera = useVirtualCamera();
   const params = hardLockToTarget.createParams(settings);
   const [body] = useState(() => new HardLockToTargetBodyThree(target, params));
-  body.target = target;
-  Object.assign(body, params);
-  body.enabled = enabled;
+  assignChanged(body, { ...params, enabled }, { target });
 
   useImperativeHandle(ref, () => body, [body]);
   useInvalidateOnRender();
