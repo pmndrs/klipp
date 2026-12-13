@@ -71,14 +71,14 @@ export async function expectRefChangesKept<Instance>(
   const mounted = await mountInCamera(render(props(), ref));
   const instance = ref.current as Record<string, unknown>;
 
-  instance[field] = changes.ref;
+  instance[field] = structuredClone(changes.ref);
   await mounted.update(render(props(), ref));
   expect(instance[field]).toEqual(changes.ref);
 
   await mounted.update(render({ ...props(), [field]: changes.prop }, ref));
   expect(instance[field]).toEqual(changes.prop);
 
-  instance[field] = changes.ref;
+  instance[field] = structuredClone(changes.ref);
   const { [field]: _taken, ...rest } = props();
   await mounted.update(render(rest, ref));
   expect(instance[field]).toEqual(changes.default);

@@ -23,7 +23,7 @@ export function RotateWithFollowTarget({ target, enabled = true, ref, ...setting
   const camera = useVirtualCamera();
   const params = rotateWithFollowTarget.createParams(settings);
   const [aim] = useState(() => new RotateWithFollowTargetAimThree(target, params));
-  assignChanged(aim, { ...params, target, enabled });
+  assignChanged(aim, { ...params, enabled }, { target });
 
   useImperativeHandle(ref, () => aim, [aim]);
   useInvalidateOnRender();

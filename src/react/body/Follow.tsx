@@ -23,7 +23,7 @@ export function Follow({ target, offset, enabled = true, ref, ...settings }: Fol
   const camera = useVirtualCamera();
   const { offset: defaultOffset, ...params } = follow.createParams(settings);
   const [body] = useState(() => new FollowBodyThree(target, params));
-  assignChanged(body, { ...params, target, enabled, offset: resolveVec3([0, 0, 0], offset ?? defaultOffset) });
+  assignChanged(body, { ...params, enabled, offset: resolveVec3([0, 0, 0], offset ?? defaultOffset) }, { target });
 
   useImperativeHandle(ref, () => body, [body]);
   useInvalidateOnRender();

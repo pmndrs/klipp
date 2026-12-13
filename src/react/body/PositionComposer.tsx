@@ -38,14 +38,17 @@ export function PositionComposer({
   const camera = useVirtualCamera();
   const { targetOffset: defaultTargetOffset, ...params } = withoutCameraFields(positionComposer.createParams(settings));
   const [body] = useState(() => new PositionComposerBodyThree(target, params));
-  assignChanged(body, {
-    ...params,
-    target,
-    enabled,
-    targetOffset: resolveVec3([0, 0, 0], targetOffset ?? defaultTargetOffset),
-    radius: settings.radius,
-    size: settings.size,
-  });
+  assignChanged(
+    body,
+    {
+      ...params,
+      enabled,
+      targetOffset: resolveVec3([0, 0, 0], targetOffset ?? defaultTargetOffset),
+      radius: settings.radius,
+      size: settings.size,
+    },
+    { target },
+  );
 
   useImperativeHandle(ref, () => body, [body]);
   useInvalidateOnRender();

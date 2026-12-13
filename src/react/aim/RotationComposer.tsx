@@ -35,14 +35,17 @@ export function RotationComposer({
   const camera = useVirtualCamera();
   const { targetOffset: defaultTargetOffset, ...params } = withoutCameraFields(rotationComposer.createParams(settings));
   const [aim] = useState(() => new RotationComposerAimThree(target, params));
-  assignChanged(aim, {
-    ...params,
-    target,
-    enabled,
-    targetOffset: resolveVec3([0, 0, 0], targetOffset ?? defaultTargetOffset),
-    radius: settings.radius,
-    size: settings.size,
-  });
+  assignChanged(
+    aim,
+    {
+      ...params,
+      enabled,
+      targetOffset: resolveVec3([0, 0, 0], targetOffset ?? defaultTargetOffset),
+      radius: settings.radius,
+      size: settings.size,
+    },
+    { target },
+  );
 
   useImperativeHandle(ref, () => aim, [aim]);
   useInvalidateOnRender();

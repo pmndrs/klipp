@@ -23,7 +23,7 @@ export function HardLockToTarget({ target, enabled = true, ref, ...settings }: H
   const camera = useVirtualCamera();
   const params = hardLockToTarget.createParams(settings);
   const [body] = useState(() => new HardLockToTargetBodyThree(target, params));
-  assignChanged(body, { ...params, target, enabled });
+  assignChanged(body, { ...params, enabled }, { target });
 
   useImperativeHandle(ref, () => body, [body]);
   useInvalidateOnRender();

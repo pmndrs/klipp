@@ -1,6 +1,6 @@
 import { isVector3 } from '../three/resolve/resolveVector3';
 
-/** What each target was last given: each value as given, and a copy of its plain data to compare. */
+/** What each object was last given: each value as given, and a copy of its plain data to compare. */
 const lastWritten = new WeakMap<object, Record<string, { value: unknown; copy: unknown }>>();
 
 const isPlainObject = (value: unknown): value is Record<string, unknown> => {
@@ -24,7 +24,7 @@ function snapshot(value: unknown): unknown {
   return value;
 }
 
-/** Whether `value` holds what `written`, a snapshot, held: plain data and vectors by value, other objects by reference. */
+/** Whether `value` equals the snapshot `written`: plain data and vectors by value, other objects by reference. */
 function sameValue(written: unknown, value: unknown): boolean {
   if (Object.is(written, value)) return true;
   if (Array.isArray(value)) {
@@ -48,17 +48,17 @@ function sameValue(written: unknown, value: unknown): boolean {
   return false;
 }
 
-/** Arrays of numbers this module gave a target, safe to write into. */
+/** Arrays of numbers this module gave an object, safe to write into. */
 const ownArrays = new WeakSet<number[]>();
 
 /**
- * Sets the fields of `params` that changed since the last call for `target`, so a field set through a ref stays until
- * its prop changes. An array of numbers is set as a copy, then written into in place.
+ * Sets the fields that changed since the last call for `object`, so one set through a ref stays until its prop changes.
+ * `params` compare by value, arrays of numbers set as copies; `live` ones, read every frame like targets, by reference.
  */
-export function assignChanged<T extends object>(target: T, params: Partial<T>): void {
-  let written = lastWritten.get(target);
-  if (!written) lastWritten.set(target, (written = {}));
-  const fields = target as Record<string, unknown>;
+export function assignChanged<T extends object>(object: T, params: Partial<T>, live?: Partial<T>): void {
+  let written = lastWritten.get(object);
+  if (!written) lastWritten.set(object, (written = {}));
+  const fields = object as Record<string, unknown>;
   for (const key in params) {
     const value: unknown = params[key];
     const numbers = isNumberArray(value);
@@ -75,5 +75,11 @@ export function assignChanged<T extends object>(target: T, params: Partial<T>): 
       ownArrays.add(copy);
       fields[key] = copy;
     }
+  }
+  for (const key in live) {
+    const value: unknown = live[key];
+    if (written[key]?.value === value) continue;
+    written[key] = { value, copy: value };
+    fields[key] = value;
   }
 }

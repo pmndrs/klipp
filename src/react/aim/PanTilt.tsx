@@ -45,7 +45,7 @@ export function PanTilt({ target, pan, tilt, autoNormalize = false, enabled = tr
     for (const axis of [created.pan, created.tilt]) axis.setValue(axis.center);
     return created;
   });
-  assignChanged(aim, { target, enabled });
+  assignChanged(aim, { enabled }, { target });
   applyAxes(aim, { pan, tilt, autoNormalize });
 
   useImperativeHandle(ref, () => aim, [aim]);

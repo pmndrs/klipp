@@ -40,14 +40,17 @@ export function SplineDolly({
 }: SplineDollyProps) {
   const camera = useVirtualCamera();
   const path = useMemo(() => toSpline(source, { closed, tension }) ?? null, [source, closed, tension]);
-  const { splineOffset: defaultSplineOffset, ...params } = splineDolly.createParams({ ...settings, spline: path });
-  const [body] = useState(() => new SplineDollyBodyThree({ ...params, target }));
-  assignChanged(body, {
-    ...params,
-    target,
-    enabled,
-    splineOffset: resolveVec3([0, 0, 0], splineOffset ?? defaultSplineOffset),
-  });
+  const {
+    splineOffset: defaultSplineOffset,
+    spline,
+    ...params
+  } = splineDolly.createParams({ ...settings, spline: path });
+  const [body] = useState(() => new SplineDollyBodyThree({ ...params, spline, target }));
+  assignChanged(
+    body,
+    { ...params, enabled, splineOffset: resolveVec3([0, 0, 0], splineOffset ?? defaultSplineOffset) },
+    { target, spline },
+  );
 
   useImperativeHandle(ref, () => body, [body]);
   useInvalidateOnRender();

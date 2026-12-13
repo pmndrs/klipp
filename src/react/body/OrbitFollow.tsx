@@ -67,12 +67,11 @@ export function OrbitFollow({
     for (const axis of [created.horizontal, created.vertical, created.radial]) axis.setValue(axis.center);
     return created;
   });
-  assignChanged(body, {
-    ...params,
-    target,
-    enabled,
-    targetOffset: resolveVec3([0, 0, 0], targetOffset ?? defaultTargetOffset),
-  });
+  assignChanged(
+    body,
+    { ...params, enabled, targetOffset: resolveVec3([0, 0, 0], targetOffset ?? defaultTargetOffset) },
+    { target },
+  );
   applyAxes(body, { horizontal, vertical, radial, autoNormalize });
 
   useImperativeHandle(ref, () => body, [body]);

@@ -19,9 +19,9 @@ export type SplineDollyLookAtTargetsProps = SplineDollyLookAtTargetsOptions<Targ
 /** Looks along the path of the camera's `<Body.SplineDolly>`, or at the targets placed along it. */
 export function SplineDollyLookAtTargets({ enabled = true, ref, ...settings }: SplineDollyLookAtTargetsProps) {
   const camera = useVirtualCamera();
-  const params = splineDollyLookAtTargets.createParams<Target>(settings);
-  const [aim] = useState(() => new SplineDollyLookAtTargetsAimThree(params));
-  assignChanged(aim, { ...params, enabled });
+  const { targets, ...params } = splineDollyLookAtTargets.createParams<Target>(settings);
+  const [aim] = useState(() => new SplineDollyLookAtTargetsAimThree({ ...params, targets }));
+  assignChanged(aim, { ...params, enabled }, { targets });
 
   useImperativeHandle(ref, () => aim, [aim]);
   useInvalidateOnRender();

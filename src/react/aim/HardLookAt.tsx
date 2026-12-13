@@ -23,7 +23,7 @@ export function HardLookAt({ target, enabled = true, ref, ...settings }: HardLoo
   const camera = useVirtualCamera();
   const params = hardLookAt.createParams(settings);
   const [aim] = useState(() => new HardLookAtAimThree(target, params));
-  assignChanged(aim, { ...params, target, enabled });
+  assignChanged(aim, { ...params, enabled }, { target });
 
   useImperativeHandle(ref, () => aim, [aim]);
   useInvalidateOnRender();

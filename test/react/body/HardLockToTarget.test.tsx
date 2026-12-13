@@ -1,3 +1,4 @@
+import type { Vec3 } from 'math';
 import type { RefObject } from 'react';
 import { Object3D } from 'three';
 import { describe, expect, it } from 'vitest';
@@ -15,6 +16,15 @@ describe('Body.HardLockToTarget', () => {
     const mounted = await mountInCamera(<Body.HardLockToTarget target={target} />);
     await mounted.frame();
     expect(mounted.state.position).toEqual([3, 0, 0]);
+  });
+
+  it('follows an array target edited in place', async () => {
+    const target: Vec3 = [0, 0, -20];
+    const mounted = await mountInCamera(<Body.HardLockToTarget target={target} />);
+    await mounted.frame();
+    target[0] = 30;
+    await mounted.frame();
+    expect(mounted.state.position).toEqual([30, 0, -20]);
   });
 
   it('keeps fields set through its ref when it renders again', async () => {
