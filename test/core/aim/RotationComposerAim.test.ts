@@ -43,6 +43,20 @@ describe('RotationComposerAim', () => {
     expect(out.quaternion).toEqual(before);
   });
 
+  it('keeps the rotation finite when an orthographic target is closer than its place on screen is to the middle', () => {
+    const pose = targetPose.create();
+    vec3.set(pose.position, 0, 0, -3);
+    const aim = new RotationComposerAim(pose, { screenPosition: [0.5, 0] });
+    aim.orthographic = true;
+    aim.aspect = 16 / 9;
+    const out = cameraState.create();
+    out.orthographicSize = 10;
+
+    aim.update(out, 1 / 60, true);
+
+    expect(out.quaternion.every(Number.isFinite)).toBe(true);
+  });
+
   it('matches rotationComposer.update step for step on a TargetPose the caller updates', () => {
     const composed = { damping: 0.3, deadZone: [0.1, 0.1] as [number, number] };
     expectSameAs(

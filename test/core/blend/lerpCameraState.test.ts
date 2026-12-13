@@ -91,6 +91,24 @@ describe('cameraState.lerp', () => {
     expect(out.referenceUp[1]).toBeGreaterThan(0);
   });
 
+  it('turns opposite referenceUps evenly round the view, rolling the shot at an even pace', () => {
+    const a = makeState({ position: [0, 0, 5], hasLookAtTarget: true, referenceUp: [0, 1, 0] });
+    const b = makeState({ position: [0.5, 0, 5], hasLookAtTarget: true, referenceUp: [0, -1, 0] });
+    lookRotation(a.quaternion, a.position, a.lookAtTarget, a.referenceUp, a.quaternion);
+    lookRotation(b.quaternion, b.position, b.lookAtTarget, b.referenceUp, b.quaternion);
+    const out = cameraState.create();
+    const previous = quat.create();
+
+    const steps: number[] = [];
+    for (let i = 0; i <= 20; i++) {
+      cameraState.lerp(out, a, b, i / 20);
+      expect(vec3.length(out.referenceUp)).toBeCloseTo(1, 10);
+      if (i > 0) steps.push(angleBetween(previous, out.quaternion));
+      quat.copy(previous, out.quaternion);
+    }
+    for (const step of steps) expect(step).toBeLessThan((10 * Math.PI) / 180);
+  });
+
   it('does not mutate "a" or "b"', () => {
     const aBefore = { position: vec3.clone(a.position), quaternion: quat.clone(a.quaternion) };
     const bBefore = { position: vec3.clone(b.position), quaternion: quat.clone(b.quaternion) };

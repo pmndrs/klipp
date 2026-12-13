@@ -253,7 +253,7 @@ describe('InputControllerDom', () => {
     el.remove();
   });
 
-  it('leaves scrolling to the page unless wheel or wheelX is mapped, and pinch zoom unless pinch is', () => {
+  it('leaves each way of scrolling to the page until wheel or wheelX maps it, and pinch zoom until pinch does', () => {
     const el = document.createElement('div');
     document.body.appendChild(el);
     controller = new InputControllerDom(emptyConfig());
@@ -264,20 +264,21 @@ describe('InputControllerDom', () => {
       return event.defaultPrevented;
     };
 
-    expect([blocked({}), blocked({ ctrlKey: true })]).toEqual([false, false]);
+    const sideways = { deltaX: 100, deltaY: 0 };
+    expect([blocked({}), blocked(sideways), blocked({ ctrlKey: true })]).toEqual([false, false, false]);
 
     controller.config.wheelX = { axis: new InputAxis() };
     controller.update();
-    expect([blocked({}), blocked({ ctrlKey: true })]).toEqual([true, false]);
+    expect([blocked({}), blocked(sideways), blocked({ ctrlKey: true })]).toEqual([false, true, false]);
 
     controller.config.wheelX = null;
     controller.config.wheel = { axis: new InputAxis() };
     controller.update();
-    expect([blocked({}), blocked({ ctrlKey: true })]).toEqual([true, false]);
+    expect([blocked({}), blocked(sideways), blocked({ ctrlKey: true })]).toEqual([true, false, false]);
 
     controller.config.pinch = { axis: new InputAxis() };
     controller.update();
-    expect([blocked({}), blocked({ ctrlKey: true })]).toEqual([true, true]);
+    expect([blocked({}), blocked(sideways), blocked({ ctrlKey: true })]).toEqual([true, false, true]);
     el.remove();
   });
 });

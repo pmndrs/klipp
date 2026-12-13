@@ -43,11 +43,14 @@ export function rotateToDirection(out: Quat, lookAt: Quat, direction: Vec3, up: 
   vec3.transformQuat(scratchUp, up, quat.conjugate(scratchInverse, lookAt));
   const rise = clamp(-scratchUp[2] / vec3.length(scratchUp), -1, 1);
   // The pitch that puts the point at height `y`: the angle of `(y, -z)` less the offset that keeps `rise`, upright.
+  // A point straight to the side takes the pitch of one just ahead of it.
   const reach = Math.sqrt(y * y + z * z);
-  const offsetCos = clamp(rise / reach, -1, 1);
+  const planeY = reach > 0 ? y / reach : 0;
+  const planeAhead = reach > 0 ? -z / reach : 1;
+  const offsetCos = reach > 0 ? clamp(rise / reach, -1, 1) : Math.sign(rise);
   const offsetSin = Math.sqrt(1 - offsetCos * offsetCos);
-  let pitchCos = (y * offsetCos - z * offsetSin) / reach;
-  let pitchSin = (-z * offsetCos - y * offsetSin) / reach;
+  let pitchCos = planeY * offsetCos + planeAhead * offsetSin;
+  let pitchSin = planeAhead * offsetCos - planeY * offsetSin;
   if (pitchCos < 0) {
     pitchCos = 0;
     pitchSin = Math.sign(pitchSin);

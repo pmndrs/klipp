@@ -41,6 +41,10 @@ const scratchPitch: Quat = [0, 0, 0, 1];
 /** The frame of the scene up the last arc turns around, and its inverse. */
 const scratchArcUp: Quat = [0, 0, 0, 1];
 const scratchArcUpInverse: Quat = [0, 0, 0, 1];
+const scratchUpA: Vec3 = [0, 0, 0];
+const scratchUpB: Vec3 = [0, 0, 0];
+const scratchUpAxis: Vec3 = [0, 0, 0];
+const scratchUpTurn: Quat = [0, 0, 0, 1];
 
 /** Looking closer than this to `up`, a blend starts turning the top of the screen away from level. */
 const poleZoneCos = Math.cos((20 * Math.PI) / 180);
@@ -324,6 +328,25 @@ function slerpWithContinuity(out: Quat, from: Quat, to: Quat, t: number): void {
   }
 }
 
+/** `a`'s up turned toward `b`'s at an even pace. */
+function lerpUp(out: Vec3, a: CameraState, b: CameraState, t: number): Vec3 {
+  if (vec3.exactEquals(a.referenceUp, b.referenceUp)) return vec3.normalize(out, a.referenceUp);
+  vec3.normalize(scratchUpA, a.referenceUp);
+  vec3.normalize(scratchUpB, b.referenceUp);
+  vec3.cross(scratchUpAxis, scratchUpA, scratchUpB);
+  if (vec3.squaredLength(scratchUpAxis) < 1e-12) {
+    if (vec3.dot(scratchUpA, scratchUpB) > 0) return vec3.normalize(out, vec3.lerp(out, scratchUpA, scratchUpB, t));
+    // Opposite ups turn around the level direction of the view.
+    vec3.cross(scratchUpAxis, vec3.transformQuat(scratchUpAxis, basis.right, a.quaternion), scratchUpA);
+    if (vec3.squaredLength(scratchUpAxis) < 1e-12) {
+      vec3.cross(scratchUpAxis, vec3.transformQuat(scratchUpAxis, basis.forward, a.quaternion), scratchUpA);
+    }
+  }
+  const angle = Math.acos(clamp(vec3.dot(scratchUpA, scratchUpB), -1, 1));
+  quat.setAxisAngle(scratchUpTurn, vec3.normalize(scratchUpAxis, scratchUpAxis), angle * t);
+  return vec3.transformQuat(out, scratchUpA, scratchUpTurn);
+}
+
 /**
  * Interpolates a camera state while preserving blend hints and rotation continuity, with hint arcs around `up`. Called
  * every frame of one blend, `continuity` keeps the way it turns from flipping as `b` turns.
@@ -345,7 +368,7 @@ export function lerpCameraState(
   out.hasTarget = a.hasTarget || b.hasTarget;
   vec3.lerp(out.lookAtTarget, a.lookAtTarget, b.lookAtTarget, clamped);
   out.hasLookAtTarget = a.hasLookAtTarget && b.hasLookAtTarget;
-  vec3.normalize(out.referenceUp, vec3.lerp(out.referenceUp, a.referenceUp, b.referenceUp, clamped));
+  lerpUp(out.referenceUp, a, b, clamped);
   quat.identity(out.rotationDampingBypass);
 
   const ignoreTarget = (hints & BlendHints.ignoreTarget) !== 0;
