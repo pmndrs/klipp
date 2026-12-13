@@ -554,7 +554,7 @@ describe('VirtualCamera - pieces and registration', () => {
     camera.active = true;
     klipp.update(0.1);
 
-    expect(activations).toEqual([true, false, true]);
+    expect(activations).toEqual([true, false, false, true]);
   });
 
   it('keeps Noise out of the next frame of a damped Body and Aim (real bug: it built up frame after frame)', () => {

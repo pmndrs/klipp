@@ -34,6 +34,12 @@ export const currentInsets = Symbol('currentInsets');
 export const run = Symbol('run');
 /** Skip a camera this frame, keeping the time for its next run. */
 export const skip = Symbol('skip');
+/** Keep a camera turned off in a mixer's shot until the blend away from it ends. Returns `false` when it can go now. */
+export const leave = Symbol('leave');
+/** Make a camera that was leaving a mixer's shot take part again. */
+export const rejoin = Symbol('rejoin');
+/** Tell a camera that was leaving that it is out of the shot, so it stops running. */
+export const left = Symbol('left');
 /** Start a camera, or every camera in a mixer, fresh on the next run, like a first activation. */
 export const startFresh = Symbol('startFresh');
 /** Whether a camera has run since it last started fresh, so its state holds a shot of its own. */

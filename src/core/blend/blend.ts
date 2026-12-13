@@ -1,4 +1,4 @@
-import { clamp, type Vec3 } from 'math';
+import { clamp, vec4, type Vec3 } from 'math';
 
 import * as cameraState from '../cameraState';
 import type { CameraState } from '../cameraState';
@@ -8,22 +8,39 @@ import type { DamperState } from '../damping/damping';
 
 import type { BlendDefinition, CustomBlend } from './BlendDefinition';
 import { BlendHints } from './BlendHints';
-import type { AngleContinuity } from './lerpCameraState';
+import { createAngleContinuity, resetAngleContinuity, type AngleContinuity } from './lerpCameraState';
 
-/** A transition in flight from a frozen `from` state toward the live `toName` camera. */
+/** A camera a transition blends from, with its share of what it blends from. */
+export type BlendSource<Name> = {
+  /** The camera, or `null` once it went away and `lastState` stands in for it. */
+  name: Name | null;
+  weight: number;
+  /** How fast `weight` changes, per second, carried from the transitions cut short and easing off. */
+  velocity: number;
+  lastState: CameraState;
+  /** This source mixed into the ones before it. */
+  mixed: CameraState;
+  /** The hints and way round the target of the transition that brought it into the mix. */
+  hints: BlendHints;
+  angle: AngleContinuity;
+};
+
+/** A transition in flight from the mix of `sources` toward the live `toName` camera. */
 export type BlendTransition<Name> = {
   active: boolean;
+  /** The output when the transition started, blended from when none of `sources` is left. */
   from: CameraState;
+  /** The cameras blended from, in the first `sourceCount` slots, in the order they joined the mix. */
+  sources: BlendSource<Name>[];
+  sourceCount: number;
   toName: Name | null;
   definition: BlendDefinition | null;
   elapsed: number;
   progress: number;
   /** Share of `toName` in the output after the last `tick`. */
   weight: number;
-  /** The cameras in `from` and their shares of it, in the first `fromCount` slots. */
-  fromNames: Name[];
-  fromWeights: number[];
-  fromCount: number;
+  /** How fast `weight` changed over the last `tick`, per second. */
+  speed: number;
   damper: DamperState;
   hints: BlendHints;
   /** The way round the target this transition turns, kept from frame to frame. */
@@ -46,17 +63,17 @@ export const create = <Name>(): BlendState<Name> => ({
   transition: {
     active: false,
     from: cameraState.create(),
+    sources: [],
+    sourceCount: 0,
     toName: null,
     definition: null,
     elapsed: 0,
     progress: 0,
     weight: 0,
-    fromNames: [],
-    fromWeights: [],
-    fromCount: 0,
+    speed: 0,
     damper: damping.createState(),
     hints: BlendHints.none,
-    angle: { delta: NaN },
+    angle: createAngleContinuity(),
   },
   output: cameraState.create(),
 });
@@ -64,6 +81,17 @@ export const create = <Name>(): BlendState<Name> => ({
 /** Destination of the active transition, or `liveName` when settled. */
 export const targetName = <Name>(state: BlendState<Name>): Name | null =>
   state.transition.active ? state.transition.toName : state.liveName;
+
+/** Whether the output follows `name`: the camera it heads to or settled on, or one it blends from with a share. */
+export function holds<Name>(state: BlendState<Name>, name: Name): boolean {
+  const transition = state.transition;
+  if (!transition.active) return name === state.liveName;
+  if (name === transition.toName) return true;
+  for (let i = 0; i < transition.sourceCount; i++) {
+    if (transition.sources[i].name === name && transition.sources[i].weight > 0) return true;
+  }
+  return false;
+}
 
 /**
  * Start a transition to `toName`, from the current output. The very first target is taken over at once
@@ -87,51 +115,86 @@ export function setTarget<Name>(
 
   const transition = state.transition;
   cameraState.copy(transition.from, state.output);
-  freezeWeights(state);
+  mixSources(state);
   transition.active = true;
   transition.toName = toName;
   transition.definition = definition;
   transition.elapsed = 0;
   transition.progress = 0;
   transition.weight = 0;
+  transition.speed = 0;
   transition.hints = hints;
-  transition.angle.delta = NaN;
+  resetAngleContinuity(transition.angle);
   if (definition.damping !== undefined) damping.start(transition.damper);
 }
 
-const negligibleWeight = 1e-4;
-
-function addFromWeight<Name>(transition: BlendTransition<Name>, name: Name, weight: number): void {
-  for (let i = 0; i < transition.fromCount; i++) {
-    if (transition.fromNames[i] === name) {
-      transition.fromWeights[i] += weight;
-      return;
-    }
-  }
-  transition.fromNames[transition.fromCount] = name;
-  transition.fromWeights[transition.fromCount++] = weight;
-}
-
-function removeFromWeight<Name>(transition: BlendTransition<Name>, index: number): void {
-  const last = --transition.fromCount;
-  transition.fromNames[index] = transition.fromNames[last];
-  transition.fromWeights[index] = transition.fromWeights[last];
-}
-
-/** Records the current output's mix of cameras as the makeup of the next `from`. */
-function freezeWeights<Name>(state: BlendState<Name>): void {
+/** Makes the current output's mix of cameras the sources of the next transition. */
+function mixSources<Name>(state: BlendState<Name>): void {
   const transition = state.transition;
   if (!transition.active) {
-    transition.fromCount = 0;
-    if (state.liveName !== null) addFromWeight(transition, state.liveName, 1);
+    transition.sourceCount = 0;
+    if (state.liveName !== null) addSource(transition, state.liveName, 1, 0, BlendHints.none, null);
     return;
   }
   const t = transition.weight;
-  for (let i = 0; i < transition.fromCount; i++) transition.fromWeights[i] *= 1 - t;
-  if (transition.toName !== null) addFromWeight(transition, transition.toName, t);
-  for (let i = transition.fromCount - 1; i >= 0; i--) {
-    if (transition.fromWeights[i] < negligibleWeight) removeFromWeight(transition, i);
+  const speed = transition.speed;
+  let total = 0;
+  for (let i = 0; i < transition.sourceCount; i++) total += transition.sources[i].weight;
+  const scale = total > 0 ? 1 / total : 0;
+  // Each share goes on changing as fast as it did in the output, so the shot keeps moving where it was going.
+  for (let i = 0; i < transition.sourceCount; i++) {
+    const source = transition.sources[i];
+    const share = source.weight * scale;
+    source.velocity = source.velocity * scale * (1 - t) - speed * share;
+    source.weight = share * (1 - t);
   }
+  if (transition.toName !== null) {
+    addSource(transition, transition.toName, t, speed, transition.hints, transition.angle);
+  }
+}
+
+/** Adds a last source of `name` with the transition it comes from, so the mix goes on blending it the way it was. */
+function addSource<Name>(
+  transition: BlendTransition<Name>,
+  name: Name,
+  weight: number,
+  velocity: number,
+  hints: BlendHints,
+  angle: AngleContinuity | null,
+): void {
+  const sources = transition.sources;
+  // Grows only past the most sources ever mixed at once; later transitions reuse the slots.
+  if (transition.sourceCount === sources.length) sources.push(createSource());
+  const source = sources[transition.sourceCount++];
+  source.name = name;
+  source.weight = weight;
+  source.velocity = velocity;
+  source.hints = hints;
+  if (angle) {
+    source.angle.delta = angle.delta;
+    vec4.copy(source.angle.turn, angle.turn);
+  } else {
+    resetAngleContinuity(source.angle);
+  }
+}
+
+const createSource = <Name>(): BlendSource<Name> => ({
+  name: null,
+  weight: 0,
+  velocity: 0,
+  lastState: cameraState.create(),
+  mixed: cameraState.create(),
+  hints: BlendHints.none,
+  angle: createAngleContinuity(),
+});
+
+/** Removes the source at `index`, keeping the order of the others and the slot for later. */
+function removeSource<Name>(transition: BlendTransition<Name>, index: number): void {
+  const sources = transition.sources;
+  const removed = sources[index];
+  const last = --transition.sourceCount;
+  for (let i = index; i < last; i++) sources[i] = sources[i + 1];
+  sources[last] = removed;
 }
 
 /** Share of `name` in the output, from `0` to `1`. */
@@ -140,17 +203,24 @@ export function weightOf<Name>(state: BlendState<Name>, name: Name): number {
   if (!transition.active) return state.liveName === name ? 1 : 0;
   const t = transition.weight;
   let weight = transition.toName === name ? t : 0;
-  for (let i = 0; i < transition.fromCount; i++) {
-    if (transition.fromNames[i] === name) weight += transition.fromWeights[i] * (1 - t);
+  for (let i = 0; i < transition.sourceCount; i++) {
+    if (transition.sources[i].name === name) weight += transition.sources[i].weight * (1 - t);
   }
   return weight;
 }
 
-/** Drop a camera that went away, keeping the current output. */
-export function forget<Name>(state: BlendState<Name>, name: Name): void {
+/** Drop a camera that went away, keeping the current output. A blend from it finishes from `lastState`, its state. */
+export function forget<Name>(state: BlendState<Name>, name: Name, lastState?: CameraState): void {
   const transition = state.transition;
-  for (let i = transition.fromCount - 1; i >= 0; i--) {
-    if (transition.fromNames[i] === name) removeFromWeight(transition, i);
+  for (let i = transition.sourceCount - 1; i >= 0; i--) {
+    const source = transition.sources[i];
+    if (source.name !== name) continue;
+    if (lastState) {
+      source.name = null;
+      cameraState.copy(source.lastState, lastState);
+    } else {
+      removeSource(transition, i);
+    }
   }
   if (transition.active && transition.toName === name) {
     transition.active = false;
@@ -161,18 +231,20 @@ export function forget<Name>(state: BlendState<Name>, name: Name): void {
   }
 }
 
-/**
- * Advance the transition and composite the output. `targetState` is the state of `targetName(state)`,
- * or `null` when there is none. Blend hints arc around `up`.
- */
+/** Advance the transition and composite the output from each camera's state, by name. Blend hints arc around `up`. */
 export function tick<Name>(
   state: BlendState<Name>,
   dt: number,
-  targetState: CameraState | null,
+  stateOf: (name: Name) => CameraState | undefined,
   up?: Vec3,
 ): CameraState {
   const transition = state.transition;
+  const target = targetName(state);
+  const targetState = target !== null ? stateOf(target) : undefined;
   if (transition.active && targetState) {
+    easeSources(transition, dt);
+    freezeOldest(transition, stateOf, up);
+    const from = mixedSources(transition, stateOf, up);
     const definition = transition.definition!;
     let t: number;
     let done: boolean;
@@ -188,19 +260,115 @@ export function tick<Name>(
       t = done ? 1 : definition.curve(rawT);
     }
 
+    if (dt > 0) transition.speed = (t - transition.weight) / dt;
     transition.weight = t;
-    cameraState.lerp(state.output, transition.from, targetState, t, transition.hints, transition.angle, up);
+    cameraState.lerp(state.output, from, targetState, t, transition.hints, transition.angle, up);
 
     if (done) {
       state.liveName = transition.toName;
       transition.active = false;
       transition.toName = null;
+      transition.sourceCount = 0;
     }
   } else if (state.liveName !== null && targetState) {
     cameraState.copy(state.output, targetState);
   }
 
   return state.output;
+}
+
+/**
+ * The state `transition` blends from: each source mixed into the ones before it by its share, the way the
+ * transition that brought it in blended, so a transition cut short goes on as it was.
+ */
+function mixedSources<Name>(
+  transition: BlendTransition<Name>,
+  stateOf: (name: Name) => CameraState | undefined,
+  up: Vec3 | undefined,
+): CameraState {
+  let mixed: CameraState | undefined;
+  let total = 0;
+  for (let i = 0; i < transition.sourceCount; i++) {
+    const source = transition.sources[i];
+    const sourceState = stateOfSource(source, stateOf);
+    if (!sourceState) continue;
+    total += source.weight;
+    if (!mixed) {
+      mixed = sourceState;
+      continue;
+    }
+    const share = total > 0 ? source.weight / total : 0;
+    mixed = cameraState.lerp(source.mixed, mixed, sourceState, share, source.hints, source.angle, up);
+  }
+  return mixed ?? transition.from;
+}
+
+const stateOfSource = <Name>(source: BlendSource<Name>, stateOf: (name: Name) => CameraState | undefined) =>
+  source.name !== null ? stateOf(source.name) : source.lastState;
+
+/**
+ * Moves the shares of the sources on as fast as they changed, easing off. A source keeps its place at no share, so the
+ * mix goes on blending the others the way it was.
+ */
+function easeSources<Name>(transition: BlendTransition<Name>, dt: number): void {
+  const definition = transition.definition!;
+  // As the spring of a damped blend slows down; a timed blend settles like one damped by half its time.
+  const easeTime = definition.damping !== undefined ? definition.damping / 2 : definition.time / 4;
+  const decay = easeTime > 0 ? Math.exp(-dt / easeTime) : 0;
+  let total = 0;
+  for (let i = 0; i < transition.sourceCount; i++) {
+    const source = transition.sources[i];
+    if (source.velocity !== 0) {
+      source.weight += source.velocity * easeTime * (1 - decay);
+      source.velocity *= decay;
+      if (source.weight < 0) source.weight = source.velocity = 0;
+    }
+    total += source.weight;
+  }
+  if (total > 0) for (let i = 0; i < transition.sourceCount; i++) transition.sources[i].weight /= total;
+}
+
+/** The most sources mixed live each frame, which bounds the cost of a long chain of blends cut short. */
+const liveSourceLimit = 6;
+
+/** Below this share together, the oldest sources add next to nothing to the shot. */
+const negligibleShare = 1e-3;
+
+/** Whether the two oldest sources add next to nothing to the shot, and only less from now on. */
+function easedOut<Name>(transition: BlendTransition<Name>): boolean {
+  const first = transition.sources[0];
+  const second = transition.sources[1];
+  return first.weight + second.weight < negligibleShare && first.velocity <= 0 && second.velocity <= 0;
+}
+
+/**
+ * Freezes the oldest sources together, as they look now, while there are more than `liveSourceLimit` or they ease
+ * out. The frozen sources mix into the shot as they did, so it stays in place.
+ */
+function freezeOldest<Name>(
+  transition: BlendTransition<Name>,
+  stateOf: (name: Name) => CameraState | undefined,
+  up: Vec3 | undefined,
+): void {
+  const sources = transition.sources;
+  while (transition.sourceCount > liveSourceLimit || (transition.sourceCount > 2 && easedOut(transition))) {
+    const first = sources[0];
+    const second = sources[1];
+    const firstState = stateOfSource(first, stateOf);
+    const secondState = stateOfSource(second, stateOf);
+    if (!firstState || !secondState) {
+      removeSource(transition, firstState ? 1 : 0);
+      continue;
+    }
+    const total = first.weight + second.weight;
+    const weight = total > 0 ? second.weight / total : 1;
+    cameraState.lerp(second.mixed, firstState, secondState, weight, second.hints, second.angle, up);
+    cameraState.copy(second.lastState, second.mixed);
+    second.name = null;
+    second.weight += first.weight;
+    second.velocity += first.velocity;
+    removeSource(transition, 0);
+  }
 }
 
 /** Resolves the most specific custom blend for a transition. */

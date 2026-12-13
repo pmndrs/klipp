@@ -7,10 +7,20 @@ import { ImpulseListenerNoise } from '../../../src/core/impulse/ImpulseListenerN
 import { BasicMultiChannelPerlinNoise } from '../../../src/core/noise/BasicMultiChannelPerlinNoise';
 
 const always = () => 1;
+let time = 0;
+
+/** A field on the test clock `time`, which stands at `at` for `generate`. */
+function fieldAt(at = 0) {
+  const field = new ImpulseField();
+  field.clock = () => time;
+  time = at;
+  return field;
+}
 
 function kickX(amount: number, options: { duration?: number; channel?: number; dissipationDistance?: number } = {}) {
-  const field = new ImpulseField();
-  field.generate({ position: [0, 0, 0], direction: [amount, 0, 0], shape: always, duration: 10, ...options }, 0);
+  const field = fieldAt();
+  field.generate({ position: [0, 0, 0], direction: [amount, 0, 0], shape: always, duration: 10, ...options });
+  time = 0.5;
   return field;
 }
 
@@ -21,7 +31,7 @@ describe('ImpulseListenerNoise', () => {
     quat.normalize(out.quaternion, [0.1, 0.2, 0.3, 0.9]);
     const rotation = quat.clone(out.quaternion);
 
-    new ImpulseListenerNoise({ field: kickX(3), channelMask: 1, gain: 2 }).update(out, 0.1, false, 0.5);
+    new ImpulseListenerNoise({ field: kickX(3), channelMask: 1, gain: 2 }).update(out, 0.1, false);
 
     expect(out.position[0]).toBeCloseTo(11, 4);
     expect(out.quaternion).toEqual(rotation);
@@ -29,20 +39,15 @@ describe('ImpulseListenerNoise', () => {
 
   it('feels only its channels, at its own position', () => {
     const offCamera = cameraState.create();
-    new ImpulseListenerNoise({ field: kickX(3, { channel: 0b10 }), channelMask: 0b01 }).update(
-      offCamera,
-      0.1,
-      false,
-      0.5,
-    );
+    new ImpulseListenerNoise({ field: kickX(3, { channel: 0b10 }), channelMask: 0b01 }).update(offCamera, 0.1, false);
     expect(offCamera.position[0]).toBe(0);
 
     const listener = new ImpulseListenerNoise({ field: kickX(10, { dissipationDistance: 100 }) });
     const near = cameraState.create();
     const far = cameraState.create();
     vec3.set(far.position, 90, 0, 0);
-    listener.update(near, 0.1, false, 0.5);
-    listener.update(far, 0.1, false, 0.5);
+    listener.update(near, 0.1, false);
+    listener.update(far, 0.1, false);
     expect(near.position[0]).toBeGreaterThan(far.position[0] - 90);
   });
 
@@ -59,16 +64,28 @@ describe('ImpulseListenerNoise', () => {
   it('reports in flight while the field has an event, even when the offset holds steady', () => {
     const listener = new ImpulseListenerNoise({ field: kickX(3, { duration: 1.2 }) });
     const out = cameraState.create();
-    expect(listener.update(out, 0.1, false, 0.4)).toBe(true);
-    expect(listener.update(out, 0.1, false, 0.5)).toBe(true);
-    expect(listener.update(out, 0.1, false, 5)).toBe(false);
+    time = 0.4;
+    expect(listener.update(out, 0.1, false)).toBe(true);
+    time = 0.5;
+    expect(listener.update(out, 0.1, false)).toBe(true);
+    time = 5;
+    expect(listener.update(out, 0.1, false)).toBe(false);
+  });
+
+  it("holds the impulse while the field's clock stands, as in a paused game", () => {
+    const listener = new ImpulseListenerNoise({ field: kickX(3, { duration: 1 }) });
+    for (let i = 0; i < 100; i++) {
+      const out = cameraState.create();
+      listener.update(out, 0.1, false);
+      expect(out.position[0]).toBeCloseTo(3, 4);
+    }
   });
 
   it('turns the offset with the camera only in cameraSpace', () => {
     const run = (cameraSpace: boolean) => {
       const out = cameraState.create();
       quat.setAxisAngle(out.quaternion, [0, 1, 0], Math.PI / 2);
-      new ImpulseListenerNoise({ field: kickX(1), channelMask: 1, gain: 1, cameraSpace }).update(out, 0.1, false, 0.5);
+      new ImpulseListenerNoise({ field: kickX(1), channelMask: 1, gain: 1, cameraSpace }).update(out, 0.1, false);
       return out.position;
     };
 
@@ -82,22 +99,24 @@ describe('ImpulseListenerNoise', () => {
 
   describe('shake', () => {
     it("follows the field's strength, and rests when the field is empty", () => {
-      const field = new ImpulseField();
-      field.generate({ position: [0, 0, 0], shape: () => 0.6, duration: 0.3 }, 0);
+      const field = fieldAt();
+      field.generate({ position: [0, 0, 0], shape: () => 0.6, duration: 0.3 });
       const shake = new BasicMultiChannelPerlinNoise({ positionAmplitude: [1, 0, 0] });
       const listener = new ImpulseListenerNoise({ field, channelMask: 1, gain: 1, shake });
       const out = cameraState.create();
 
-      listener.update(out, 0.1, false, 0.1);
+      time = 0.1;
+      listener.update(out, 0.1, false);
       expect(shake.amplitudeGain).toBeCloseTo(0.6, 5);
 
-      listener.update(out, 0.1, false, 5);
+      time = 5;
+      listener.update(out, 0.1, false);
       expect(shake.amplitudeGain).toBe(0);
     });
 
     it('adds rotation, which the kick alone never does', () => {
-      const field = new ImpulseField();
-      field.generate({ position: [0, 0, 0], shape: always, duration: 10 }, 0);
+      const field = fieldAt();
+      field.generate({ position: [0, 0, 0], shape: always, duration: 10 });
       const shake = new BasicMultiChannelPerlinNoise({
         rotationAmplitude: [20, 0, 0],
         amplitudeGain: 1,
@@ -107,9 +126,31 @@ describe('ImpulseListenerNoise', () => {
       const listener = new ImpulseListenerNoise({ field, channelMask: 1, gain: 1, shake });
       const out = cameraState.create();
 
-      for (let i = 0; i < 10; i++) listener.update(out, 0.1, false, 0.5 + i * 0.1);
+      for (let i = 0; i < 10; i++) {
+        time = 0.5 + i * 0.1;
+        listener.update(out, 0.1, false);
+      }
 
       expect(out.quaternion).not.toEqual([0, 0, 0, 1]);
+    });
+
+    it("stands while the field's clock stands, and moves with it", () => {
+      const field = fieldAt();
+      field.generate({ position: [0, 0, 0], shape: always, duration: 10 });
+      const shake = new BasicMultiChannelPerlinNoise({ rotationAmplitude: [20, 0, 0], seed: 1 });
+      const listener = new ImpulseListenerNoise({ field, shake });
+      const shaken = () => {
+        const out = cameraState.create();
+        listener.update(out, 0.1, false);
+        return out.quaternion;
+      };
+
+      time = 0.5;
+      shaken();
+      const held = shaken();
+      expect(shaken()).toEqual(held);
+      time = 0.6;
+      expect(shaken()).not.toEqual(held);
     });
   });
 });

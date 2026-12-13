@@ -1,7 +1,7 @@
 import { BlendHints } from '@pmndrs/klipp';
 import { Aim, Body, Extension, Noise, VirtualCamera } from '@pmndrs/klipp/react';
 import type { SplineDollyBodyThree } from '@pmndrs/klipp/three';
-import { useRef } from 'react';
+import type { RefObject } from 'react';
 
 import type { Vec3 } from '../model';
 
@@ -36,17 +36,18 @@ const bank = [
  * While `finishing`, `onArrive` tells when the camera has caught up with `progress`.
  */
 export function AlleyCamera({
+  dolly,
   live,
   progress,
   finishing,
   onArrive,
 }: {
+  dolly: RefObject<SplineDollyBodyThree | null>;
   live: boolean;
   progress: number;
   finishing: boolean;
   onArrive: () => void;
 }) {
-  const dolly = useRef<SplineDollyBodyThree>(null);
   useArrival(dolly, finishing, onArrive);
   return (
     <VirtualCamera

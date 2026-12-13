@@ -7,11 +7,14 @@ import {
   attachTo,
   checkName,
   currentInsets,
+  leave,
+  left,
   members,
   owner,
   parent,
   prepare,
   register,
+  rejoin,
   root,
   rootChanged,
   run,
@@ -46,10 +49,14 @@ export class CameraMixer extends EventDispatcher<CameraTransitionEventMap> imple
   readonly state: KlippState;
 
   protected readonly cameras = new Set<VirtualCameraBase>();
+  /** Cameras turned off that stay in the shot until the blend away from them ends. */
+  private readonly leaving = new Set<VirtualCameraBase>();
   private readonly activeCameraListeners = new Set<() => void>();
   private readonly liveCameraListeners = new Set<() => void>();
   private draining = false;
   private roundRobinTurn = 0;
+  /** Whether this frame's output follows cameras other than the active one: blending, or about to. */
+  private followsOthers = false;
 
   constructor(selection: CameraSelection, settings?: Partial<KlippParams>) {
     super();
@@ -133,6 +140,22 @@ export class CameraMixer extends EventDispatcher<CameraTransitionEventMap> imple
     klippState.setHints(this.state, name, hints);
   }
 
+  [leave](camera: VirtualCameraBase): boolean {
+    // When it can go now, unregistering it drains the events and asks for the frame.
+    if (!this[root]() || !klippState.leave(this.state, camera.name)) return false;
+    this.leaving.add(camera);
+    this.drainEvents();
+    this[root]()?.requestFrame();
+    return true;
+  }
+
+  [rejoin](camera: VirtualCameraBase): void {
+    this.leaving.delete(camera);
+    klippState.rejoin(this.state, camera.name);
+    this.drainEvents();
+    this[root]()?.requestFrame();
+  }
+
   [setActive](name: string | null): void {
     klippState.setActive(this.state, name);
     this.drainEvents();
@@ -152,6 +175,7 @@ export class CameraMixer extends EventDispatcher<CameraTransitionEventMap> imple
   /** Remove a virtual camera. It leaves the arbitration, and the shot blends to the next winner. */
   remove(camera: VirtualCameraBase): void {
     if (!this.cameras.delete(camera)) return;
+    this.leaving.delete(camera);
     camera[attachTo](null);
   }
 
@@ -187,16 +211,19 @@ export class CameraMixer extends EventDispatcher<CameraTransitionEventMap> imple
     const orthographic = klipp?.orthographic ?? false;
     const up = klipp?.up ?? basis.up;
 
+    this.followsOthers = this.state.blend.transition.active || this.state.blend.liveName !== this.state.activeName;
     let roundRobinCount = 0;
     for (const camera of this.cameras) {
-      if (camera.active && !this.runsEveryFrame(camera) && camera.standbyUpdate === 'roundRobin') roundRobinCount++;
+      if (this.takesPart(camera) && !this.runsEveryFrame(camera) && camera.standbyUpdate === 'roundRobin') {
+        roundRobinCount++;
+      }
     }
     const turn = roundRobinCount > 0 ? this.roundRobinTurn++ % roundRobinCount : -1;
 
     let stillInFlight = false;
     let roundRobinIndex = 0;
     for (const camera of this.cameras) {
-      if (!camera.active) continue;
+      if (!this.takesPart(camera)) continue;
       const skips =
         !this.runsEveryFrame(camera) &&
         (camera.standbyUpdate === 'never' || (camera.standbyUpdate === 'roundRobin' && roundRobinIndex++ !== turn));
@@ -210,15 +237,30 @@ export class CameraMixer extends EventDispatcher<CameraTransitionEventMap> imple
     return stillInFlight;
   }
 
-  /** Whether `camera` runs every frame, whatever its `standbyUpdate`: the camera the shot heads to. */
+  /** Lets the cameras that were leaving go once the shot no longer holds them. */
+  private letGo(): void {
+    for (const camera of this.leaving) {
+      if (klippState.holdsShot(this.state, camera.name)) continue;
+      this.leaving.delete(camera);
+      camera[left]();
+    }
+  }
+
+  private takesPart(camera: VirtualCameraBase): boolean {
+    return camera.active || (this.leaving.size > 0 && this.leaving.has(camera));
+  }
+
+  /** Whether `camera` runs every frame, whatever its `standbyUpdate`: the output heads to it or follows it. */
   protected runsEveryFrame(camera: VirtualCameraBase): boolean {
-    return camera.name === this.state.activeName;
+    const name = camera.name;
+    return name === this.state.activeName || (this.followsOthers && blend.holds(this.state.blend, name));
   }
 
   /** Advance the blend and return the reusable output state. */
   [advance](dt: number): CameraState {
     const result = klippState.tick(this.state, this, dt, this[root]()?.up ?? basis.up);
     this.drainEvents();
+    if (this.leaving.size > 0) this.letGo();
     return result;
   }
 

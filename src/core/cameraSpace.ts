@@ -1,12 +1,11 @@
-import { degreesToRadians, quat, vec3, type Quat, type Vec3 } from 'math';
+import { clamp, degreesToRadians, quat, vec3, type Quat, type Vec3 } from 'math';
 
-import * as basis from './basis';
 import type { CameraState } from './cameraState';
 
 const scratchInverse: Quat = [0, 0, 0, 1];
 const scratchDirection: Vec3 = [0, 0, 0];
-const scratchAxis: Vec3 = [0, 0, 0];
-const scratchDelta: Quat = [0, 0, 0, 1];
+const scratchUp: Vec3 = [0, 0, 0];
+const scratchTurn: Quat = [0, 0, 0, 1];
 
 /** `point` in the space of a camera at `position` turned by `rotation`: x right, y up, looking down -z. */
 export function fromWorld(out: Vec3, position: Vec3, rotation: Quat, point: Vec3): Vec3 {
@@ -31,12 +30,42 @@ export function placeAtDistance(out: Vec3, distance: number): Vec3 {
   return out;
 }
 
-/** Turns `lookAt`, which looks straight at a point, so the point lies along camera-space `direction` instead. */
-export function rotateToDirection(out: Quat, lookAt: Quat, direction: Vec3): Quat {
+/**
+ * Turns `lookAt`, which looks straight at a point with its horizon level with `up`, so the point lies along
+ * camera-space `direction` instead, with the horizon still level. `direction` must not point backward.
+ */
+export function rotateToDirection(out: Quat, lookAt: Quat, direction: Vec3, up: Vec3): Quat {
   vec3.normalize(scratchDirection, direction);
-  // Not quat.rotationTo: it snaps angles under ~0.08° to identity. `direction` must not point backward.
-  vec3.cross(scratchAxis, scratchDirection, basis.forward);
-  const w = vec3.dot(scratchDirection, basis.forward) + 1;
-  quat.normalize(scratchDelta, quat.set(scratchDelta, scratchAxis[0], scratchAxis[1], scratchAxis[2], w));
-  return quat.multiply(out, lookAt, scratchDelta);
+  const x = scratchDirection[0];
+  const y = scratchDirection[1];
+  const z = scratchDirection[2];
+  // Sine of the point's elevation, read off `up` in the space of the camera looking at it.
+  vec3.transformQuat(scratchUp, up, quat.conjugate(scratchInverse, lookAt));
+  const rise = clamp(-scratchUp[2] / vec3.length(scratchUp), -1, 1);
+  // The pitch that puts the point at height `y`: the angle of `(y, -z)` less the offset that keeps `rise`, upright.
+  const reach = Math.sqrt(y * y + z * z);
+  const offsetCos = clamp(rise / reach, -1, 1);
+  const offsetSin = Math.sqrt(1 - offsetCos * offsetCos);
+  let pitchCos = (y * offsetCos - z * offsetSin) / reach;
+  let pitchSin = (-z * offsetCos - y * offsetSin) / reach;
+  if (pitchCos < 0) {
+    pitchCos = 0;
+    pitchSin = Math.sign(pitchSin);
+  }
+  // The turn around `up` that puts it at `x`.
+  const ahead = y * pitchSin + z * pitchCos;
+  const side = Math.sqrt(x * x + ahead * ahead);
+  quat.copy(out, lookAt);
+  turn(out, 0, Math.sqrt(1 - rise * rise), -rise);
+  if (side > 0) turn(out, 1, -ahead / side, x / side);
+  return turn(out, 0, pitchCos, pitchSin);
+}
+
+/** Turns `out` around its own x (`axis` 0) or y (`axis` 1) axis by the angle with this cosine and sine. */
+function turn(out: Quat, axis: 0 | 1, cos: number, sin: number): Quat {
+  const halfCos = Math.sqrt(Math.max(0, (1 + cos) / 2));
+  const halfSin = halfCos > 1e-6 ? sin / (2 * halfCos) : sin < 0 ? -1 : 1;
+  quat.set(scratchTurn, 0, 0, 0, halfCos);
+  scratchTurn[axis] = halfSin;
+  return quat.multiply(out, out, scratchTurn);
 }

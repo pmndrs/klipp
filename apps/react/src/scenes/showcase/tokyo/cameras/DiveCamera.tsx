@@ -1,6 +1,6 @@
 import { Aim, Body, Extension, Noise, VirtualCamera } from '@pmndrs/klipp/react';
 import type { SplineDollyBodyThree } from '@pmndrs/klipp/three';
-import { useRef } from 'react';
+import type { RefObject } from 'react';
 
 import type { Vec3 } from '../model';
 import { center } from '../model';
@@ -38,17 +38,18 @@ const shakeFrequency: Vec3 = [4, 4, 4];
  * While `finishing`, `onArrive` tells when the camera has caught up with `progress`.
  */
 export function DiveCamera({
+  dolly,
   live,
   progress,
   finishing,
   onArrive,
 }: {
+  dolly: RefObject<SplineDollyBodyThree | null>;
   live: boolean;
   progress: number;
   finishing: boolean;
   onArrive: () => void;
 }) {
-  const dolly = useRef<SplineDollyBodyThree>(null);
   useArrival(dolly, finishing, onArrive);
   const drop = dropAt(progress);
   const lensFov = overviewOrbit.fov + (fov - overviewOrbit.fov) * arrivalAt(progress) + (dropFov - fov) * drop;

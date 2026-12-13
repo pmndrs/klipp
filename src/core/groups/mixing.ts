@@ -5,7 +5,7 @@ import type { CameraState } from '../cameraState';
 import { withDefaults } from '../params';
 
 import type { BlendHints } from '../blend/BlendHints';
-import type { AngleContinuity } from '../blend/lerpCameraState';
+import { createAngleContinuity, resetAngleContinuity, type AngleContinuity } from '../blend/lerpCameraState';
 
 export type MixingParams = {
   /** Weight of each child camera, by name. Its share of the shot is its weight over the sum; zero or less leaves it out. */
@@ -75,8 +75,8 @@ export function mix(
       state.order[count] = name;
       unchanged = false;
     }
-    const angle = (state.angles[count] ??= { delta: NaN });
-    if (!unchanged) angle.delta = NaN;
+    const angle = (state.angles[count] ??= createAngleContinuity());
+    if (!unchanged) resetAngleContinuity(angle);
     if (count === 0) cameraState.copy(out, camera.state);
     else cameraState.lerp(out, cameraState.copy(scratch, out), camera.state, weight / total, camera.hints, angle, up);
     count++;

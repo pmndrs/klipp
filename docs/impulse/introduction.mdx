@@ -33,6 +33,8 @@ function onExplosion(position: [number, number, number]) {
 | `propagationSpeed` | How fast it travels, in units per second, so faraway cameras feel it later. | `Infinity` |
 | `channel` | Bitmask to reach only some listeners, see `channelMask`. | `1` |
 
+Impulses and their `shake` play by the field's `clock`, the seconds of `performance.now()`. Point it at your game clock, so they pause and slow down with the game: `impulseField.clock = () => gameTime`.
+
 ## Listener settings
 
 | Setting | Description | Default |

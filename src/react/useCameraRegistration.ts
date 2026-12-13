@@ -40,6 +40,7 @@ export function useCameraRegistration(
     mixer.subscribeActiveCamera,
     () => mixerActive && active && mixer.isActive(name),
   );
-  const isLive = useSyncExternalStore(mixer.subscribeLiveCamera, () => mixerLive && active && mixer.isLive(name));
+  // A camera turned off stays live until the blend away from it ends.
+  const isLive = useSyncExternalStore(mixer.subscribeLiveCamera, () => mixerLive && mixer.isLive(name));
   return { isActive, isLive };
 }

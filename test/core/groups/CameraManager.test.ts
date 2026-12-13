@@ -151,7 +151,27 @@ describe('CameraManager', () => {
     group.active = true;
     klipp.update(0.1);
 
-    expect(justActivated).toEqual([true, false, true]);
+    expect(justActivated).toEqual([true, false, false, true]);
+  });
+
+  it('blends away from a child turned off on screen, which keeps running until the blend ends', () => {
+    const klipp = new Klipp();
+    const group = new PickedCamera('group', { defaultBlend: { curve: BlendCurves.linear, time: 0.3 } });
+    let runs = 0;
+    const leaving = new VirtualCamera('a');
+    leaving.setBody({ update: () => void runs++ });
+    group.children.add(leaving);
+    group.children.add(fixedAt('b', 100));
+    klipp.add(group);
+    group.pick = 'a';
+    klipp.update(0.1);
+
+    leaving.active = false;
+    group.pick = 'b';
+    for (let i = 0; i < 5; i++) klipp.update(0.1);
+    expect(runs).toBe(4);
+    expect(group.children.state.cameras.has('a')).toBe(false);
+    expect(klipp.shot.position[0]).toBe(100);
   });
 
   it('puts a child on screen for whileOnScreen only while the group is on screen too', () => {

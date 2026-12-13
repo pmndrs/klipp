@@ -20,6 +20,7 @@ export class ImpulseListenerNoise implements ImpulseListenerParams {
   declare gain: number;
   declare cameraSpace: boolean;
   shake?: BasicMultiChannelPerlinNoise;
+  private lastTime = NaN;
 
   constructor(options?: ImpulseListenerOptions) {
     Object.assign(this, impulseListener.createParams(options));
@@ -27,11 +28,15 @@ export class ImpulseListenerNoise implements ImpulseListenerParams {
   }
 
   /** Apply the current impulse effect and report whether events remain active. */
-  update = (out: CameraState, dt: number, justActivated: boolean, now?: number): boolean => {
-    const strength = impulseListener.update(out, this, now);
+  update = (out: CameraState, dt: number, justActivated: boolean): boolean => {
+    const strength = impulseListener.update(out, this);
     if (this.shake) {
+      // The shake runs on the field's clock, so it pauses and slows down with the impulses.
+      const time = this.field.clock();
+      const shakeDt = justActivated || !(time >= this.lastTime) ? dt : time - this.lastTime;
+      this.lastTime = time;
       this.shake.amplitudeGain = strength;
-      this.shake.update(out, dt, justActivated);
+      this.shake.update(out, shakeDt, justActivated);
     }
 
     return this.field.hasEvents;

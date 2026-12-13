@@ -40,7 +40,7 @@ class ChildCameras extends CameraMixer {
   }
 
   protected override runsEveryFrame(camera: VirtualCameraBase): boolean {
-    return this.contributes(camera);
+    return super.runsEveryFrame(camera) || this.contributes(camera);
   }
 }
 

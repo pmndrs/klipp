@@ -1,5 +1,5 @@
 export * as blend from './blend';
-export type { BlendState, BlendTransition } from './blend';
+export type { BlendSource, BlendState, BlendTransition } from './blend';
 export { BlendDriver } from './BlendDriver';
 
 export { BlendCurves, type Ease } from './BlendCurves';

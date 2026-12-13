@@ -20,7 +20,7 @@ import { lookRotation } from '../aim/lookRotation';
 
 import { BlendHints } from './BlendHints';
 
-const scratchNegatedB: Quat = [0, 0, 0, 1];
+const scratchB: Quat = [0, 0, 0, 1];
 
 const scratchOffsetA: Vec3 = [0, 0, 0];
 const scratchOffsetB: Vec3 = [0, 0, 0];
@@ -29,11 +29,14 @@ const scratchSpherical: Spherical = [0, 0, 0];
 const scratchLookAtCurrent: Quat = [0, 0, 0, 1];
 const scratchLookA: Quat = [0, 0, 0, 1];
 const scratchLookB: Quat = [0, 0, 0, 1];
+const scratchLook: Quat = [0, 0, 0, 1];
+const scratchAhead: Vec3 = [0, 0, 0];
 const scratchRolled: Quat = [0, 0, 0, 1];
 const scratchDirection: Vec3 = [0, 0, 0];
 const scratchUp: Vec3 = [0, 0, 0];
 const scratchDeltaA: Quat = [0, 0, 0, 1];
 const scratchDeltaB: Quat = [0, 0, 0, 1];
+const scratchTurn: Quat = [0, 0, 0, 1];
 const scratchPitch: Quat = [0, 0, 0, 1];
 /** The frame of the scene up the last arc turns around, and its inverse. */
 const scratchArcUp: Quat = [0, 0, 0, 1];
@@ -41,30 +44,74 @@ const scratchArcUpInverse: Quat = [0, 0, 0, 1];
 
 /** Looking closer than this to `up`, a blend starts turning the top of the screen away from level. */
 const poleZoneCos = Math.cos((20 * Math.PI) / 180);
+/** The same for sides looking at points apart, where the blended look can sweep past `up` fast. */
+const apartPoleZoneCos = Math.cos((45 * Math.PI) / 180);
+
+/**
+ * The points both sides look at count as apart from this share of the nearer distance they look from, fully at
+ * `apartTo`. The blended look-at target is then a point between two subjects, not one to keep looking at.
+ */
+const apartFrom = 1;
+const apartTo = 2;
+
+/**
+ * Closer to the camera than this share of the distance both sides look from, a look-at target between points apart
+ * starts moving ahead, all the way at `aheadTo`.
+ */
+const aheadFrom = 0.8;
+const aheadTo = 0.3;
 
 /**
  * The rotation looking from `state` at its look-at target. Close to `up`, where a level top swings fast as the camera
- * moves, the top turns toward `blended`'s.
+ * moves, the top turns toward `blended`'s, from further out the more `apart` the sides look.
  */
-function lookAtNearPole(out: Quat, state: CameraState, blended: Quat): Quat {
+function lookAtNearPole(out: Quat, state: CameraState, blended: Quat, apart: number): Quat {
   const { position, lookAtTarget, referenceUp } = state;
   lookRotation(out, position, lookAtTarget, referenceUp, blended);
   vec3.subtract(scratchDirection, lookAtTarget, position);
   const alongUp = Math.abs(vec3.dot(scratchDirection, referenceUp)) / vec3.length(scratchDirection);
-  const weight = smoothstep(poleZoneCos, 1, alongUp);
+  const weight = smoothstep(lerpNumber(poleZoneCos, apartPoleZoneCos, apart), 1, alongUp);
   if (!(weight > 0)) return out;
   vec3.transformQuat(scratchUp, basis.up, blended);
   lookRotation(scratchRolled, position, lookAtTarget, scratchUp, blended);
   return quat.slerp(out, out, scratchRolled, weight);
 }
 
-/** Interpolates look-at rotation while preserving each state's additional aim offset. */
-function lerpLookAtRotation(out: Quat, a: CameraState, b: CameraState, t: number, current: CameraState): void {
+/**
+ * Moves `out`'s look-at target ahead along `look` as it closes in on the camera, the more `apart` the sides look: a
+ * point between two subjects passing by would swing the camera round.
+ */
+function keepLookAtAhead(out: CameraState, distance: number, apart: number, look: Quat): void {
+  if (!(apart > 0)) return;
+  const weight = apart * smoothstep(aheadFrom, aheadTo, vec3.distance(out.lookAtTarget, out.position) / distance);
+  if (!(weight > 0)) return;
+  vec3.scaleAndAdd(scratchAhead, out.position, vec3.transformQuat(scratchAhead, basis.forward, look), distance);
+  vec3.lerp(out.lookAtTarget, out.lookAtTarget, scratchAhead, weight);
+}
+
+/**
+ * Interpolates look-at rotation while preserving each state's additional aim offset. Moves `current`'s look-at target
+ * ahead where it closes in on the camera between points apart.
+ */
+function lerpLookAtRotation(
+  out: Quat,
+  a: CameraState,
+  b: CameraState,
+  t: number,
+  current: CameraState,
+  continuity: AngleContinuity | undefined,
+): void {
   lookRotation(scratchLookA, a.position, a.lookAtTarget, a.referenceUp, a.quaternion);
   lookRotation(scratchLookB, b.position, b.lookAtTarget, b.referenceUp, b.quaternion);
-  lookAtNearPole(scratchLookAtCurrent, current, quat.slerp(out, scratchLookA, scratchLookB, t));
   quat.multiply(scratchDeltaA, quat.conjugate(scratchDeltaA, scratchLookA), a.quaternion);
   quat.multiply(scratchDeltaB, quat.conjugate(scratchDeltaB, scratchLookB), b.quaternion);
+  slerpWithContinuity(scratchLook, scratchLookA, continueTurn(scratchLookB, scratchLookA, continuity), t);
+  const distanceA = vec3.distance(a.lookAtTarget, a.position);
+  const distanceB = vec3.distance(b.lookAtTarget, b.position);
+  const separation = vec3.distance(a.lookAtTarget, b.lookAtTarget);
+  const apart = separation > 0 ? smoothstep(apartFrom, apartTo, separation / Math.min(distanceA, distanceB)) : 0;
+  keepLookAtAhead(current, lerpNumber(distanceA, distanceB, t), apart, scratchLook);
+  lookAtNearPole(scratchLookAtCurrent, current, scratchLook, apart);
   quat.multiply(out, scratchLookAtCurrent, quat.slerp(out, scratchDeltaA, scratchDeltaB, t));
 }
 
@@ -81,21 +128,52 @@ function arcFrame(out: Quat, theta: number, phi: number): Quat {
   return quat.multiply(out, out, quat.setAxisAngle(scratchPitch, basis.right, phi - Math.PI / 2));
 }
 
+/** Flips `b` to turn from `a` the way closest to the last turn of `continuity`, or the shortest way without one. */
+function continueTurn(b: Quat, a: Quat, continuity: AngleContinuity | undefined): Quat {
+  const turn = quat.multiply(scratchTurn, quat.conjugate(scratchTurn, a), b);
+  if ((continuity ? vec4.dot(continuity.turn, turn) : turn[3]) < 0) {
+    vec4.negate(turn, turn);
+    vec4.negate(b, b);
+  }
+  if (continuity) vec4.copy(continuity.turn, turn);
+  return b;
+}
+
 /** Interpolates rotation along the last arc while preserving each state's rotation beyond looking at its center. */
-function lerpArcRotation(out: Quat, a: CameraState, b: CameraState, t: number): void {
+function lerpArcRotation(
+  out: Quat,
+  a: CameraState,
+  b: CameraState,
+  t: number,
+  continuity: AngleContinuity | undefined,
+): void {
   arcFrame(scratchDeltaA, arcTheta.start, arcPhi.start);
   quat.multiply(scratchDeltaA, quat.conjugate(scratchDeltaA, scratchDeltaA), a.quaternion);
   arcFrame(scratchDeltaB, arcTheta.end, arcPhi.end);
   quat.multiply(scratchDeltaB, quat.conjugate(scratchDeltaB, scratchDeltaB), b.quaternion);
+  slerpWithContinuity(out, scratchDeltaA, continueTurn(scratchDeltaB, scratchDeltaA, continuity), t);
   arcFrame(scratchLookAtCurrent, arcTheta.now, arcPhi.now);
-  quat.multiply(out, scratchLookAtCurrent, quat.slerp(out, scratchDeltaA, scratchDeltaB, t));
+  quat.multiply(out, scratchLookAtCurrent, out);
 }
 
 /** Below this radius, angular values are not meaningful. */
 const RADIUS_EPSILON = 1e-4;
 
-/** How far round the target the last frame of a blend turned, carried to the next frame; `NaN` before the first. */
-export type AngleContinuity = { delta: number };
+/** The way the last frame of a blend turned, carried to the next frame. */
+export type AngleContinuity = {
+  /** How far round the target it turned; `NaN` before the first frame. */
+  delta: number;
+  /** The turn from one side's rotation to the other's; the identity before the first frame, for the shortest way. */
+  turn: Quat;
+};
+
+export const createAngleContinuity = (): AngleContinuity => ({ delta: NaN, turn: quat.create() });
+
+/** Starts `continuity` over, as before the first frame. */
+export function resetAngleContinuity(continuity: AngleContinuity): void {
+  continuity.delta = NaN;
+  quat.identity(continuity.turn);
+}
 
 /**
  * Keeps the valid side's angle when the other radius is too small. With `continuity`, keeps turning the way the last
@@ -248,7 +326,7 @@ function slerpWithContinuity(out: Quat, from: Quat, to: Quat, t: number): void {
 
 /**
  * Interpolates a camera state while preserving blend hints and rotation continuity, with hint arcs around `up`. Called
- * every frame of one blend, `continuity` keeps the way round the target from flipping as `b` turns.
+ * every frame of one blend, `continuity` keeps the way it turns from flipping as `b` turns.
  */
 export function lerpCameraState(
   out: CameraState,
@@ -265,21 +343,18 @@ export function lerpCameraState(
   // A target from one side carries over, so a blend that starts from this mix still knows what it moves around.
   lerpTarget(out.target, a.target, a.hasTarget, b.target, b.hasTarget, clamped);
   out.hasTarget = a.hasTarget || b.hasTarget;
-  lerpTarget(out.lookAtTarget, a.lookAtTarget, a.hasLookAtTarget, b.lookAtTarget, b.hasLookAtTarget, clamped);
-  out.hasLookAtTarget = a.hasLookAtTarget || b.hasLookAtTarget;
+  vec3.lerp(out.lookAtTarget, a.lookAtTarget, b.lookAtTarget, clamped);
+  out.hasLookAtTarget = a.hasLookAtTarget && b.hasLookAtTarget;
   vec3.normalize(out.referenceUp, vec3.lerp(out.referenceUp, a.referenceUp, b.referenceUp, clamped));
   quat.identity(out.rotationDampingBypass);
 
   const ignoreTarget = (hints & BlendHints.ignoreTarget) !== 0;
   if (a.hasLookAtTarget && b.hasLookAtTarget && !ignoreTarget) {
-    lerpLookAtRotation(out.quaternion, a, b, clamped, out);
+    lerpLookAtRotation(out.quaternion, a, b, clamped, out, continuity);
   } else if (arc && !ignoreTarget) {
-    lerpArcRotation(out.quaternion, a, b, clamped);
+    lerpArcRotation(out.quaternion, a, b, clamped, continuity);
   } else {
-    const bQuaternion =
-      vec4.dot(out.quaternion, b.quaternion) < 0
-        ? vec4.set(scratchNegatedB, -b.quaternion[0], -b.quaternion[1], -b.quaternion[2], -b.quaternion[3])
-        : b.quaternion;
+    const bQuaternion = continueTurn(vec4.copy(scratchB, b.quaternion), a.quaternion, continuity);
     slerpWithContinuity(out.quaternion, a.quaternion, bQuaternion, clamped);
   }
 

@@ -225,7 +225,7 @@ export function update(
 
   if (framed && moved && scratchLocal[2] < 0) {
     lookRotation(scratchLook, out.position, framed, out.referenceUp, out.quaternion);
-    cameraSpace.rotateToDirection(out.quaternion, scratchLook, scratchLocal);
+    cameraSpace.rotateToDirection(out.quaternion, scratchLook, scratchLocal, out.referenceUp);
   }
   return moving;
 }

@@ -24,7 +24,7 @@ A virtual camera is one shot. Its pieces decide where the camera is and where it
 | ------- | ----------- | ------- |
 | `name` | Unique name, for [custom blends](/blending/introduction#custom-blends) and [events](/api/events). | required |
 | `priority` | The active camera with the highest priority is on screen. | `0` |
-| `active` | Whether the camera takes part. Turned off, its pieces stop. Turned back on, they start fresh. | `true` |
+| `active` | Whether the camera takes part. Turned off on screen, it keeps moving until the blend away from it ends. Turned back on after that, its pieces start fresh. | `true` |
 | `hints` | Changes the shape of blends in and out of this camera. See [Blend hints](/blending/introduction#blend-hints). | `BlendHints.none` |
 | `initialState` | Where the camera starts. See [below](#initialstate). | the real camera's pose |
 | `standbyUpdate` | How the camera updates while another one is on screen. See [below](#standbyupdate). | `'roundRobin'` |

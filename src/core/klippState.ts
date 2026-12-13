@@ -18,7 +18,8 @@ export type VirtualCameraConfig = {
   hints?: BlendHints;
 };
 
-export type KlippCamera = VirtualCameraConfig & { activatedAt: number };
+/** `leaving`: turned off, but still in the shot until the blend away from it ends. */
+export type KlippCamera = VirtualCameraConfig & { activatedAt: number; leaving: boolean };
 
 /** Transition events emitted by the core and virtual camera controllers. */
 export type CameraTransitionEventMap = {
@@ -56,6 +57,8 @@ export type CameraSelection = 'priority' | 'manual';
 export type KlippState = {
   selection: CameraSelection;
   cameras: Map<string, KlippCamera>;
+  /** The state of a registered camera, by name. */
+  stateOf: (name: string) => CameraState | undefined;
   /** The camera the output is heading to. */
   activeName: string | null;
   activationCounter: number;
@@ -66,16 +69,20 @@ export type KlippState = {
   events: KlippEvent[];
 };
 
-export const create = (selection: CameraSelection = 'priority'): KlippState => ({
-  selection,
-  cameras: new Map(),
-  activeName: null,
-  activationCounter: 0,
-  blend: blend.create<string>(),
-  customBlendFromName: null,
-  customBlendFromHints: BlendHints.none,
-  events: [],
-});
+export function create(selection: CameraSelection = 'priority'): KlippState {
+  const cameras = new Map<string, KlippCamera>();
+  return {
+    selection,
+    cameras,
+    stateOf: (name) => cameras.get(name)?.state,
+    activeName: null,
+    activationCounter: 0,
+    blend: blend.create<string>(),
+    customBlendFromName: null,
+    customBlendFromHints: BlendHints.none,
+    events: [],
+  };
+}
 
 function activate(state: KlippState, name: string | null): void {
   if (name === state.activeName) return;
@@ -85,13 +92,20 @@ function activate(state: KlippState, name: string | null): void {
   if (name !== null) state.events.push({ type: 'activated', incoming: name, outgoing });
 }
 
+/** Whether `name` is registered and not leaving, so it can be the active camera. */
+function inTheRunning(state: KlippState, name: string): boolean {
+  const camera = state.cameras.get(name);
+  return camera !== undefined && !camera.leaving;
+}
+
 function recompute(state: KlippState): void {
   if (state.selection === 'manual') {
-    if (state.activeName !== null && !state.cameras.has(state.activeName)) activate(state, null);
+    if (state.activeName !== null && !inTheRunning(state, state.activeName)) activate(state, null);
     return;
   }
   let winner: KlippCamera | null = null;
   for (const camera of state.cameras.values()) {
+    if (camera.leaving) continue;
     if (
       !winner ||
       camera.priority > winner.priority ||
@@ -105,7 +119,7 @@ function recompute(state: KlippState): void {
 
 /** Make `name` the active camera, for `'manual'` selection. A name that is not registered is ignored. */
 export function setActive(state: KlippState, name: string | null): void {
-  if (name === null || state.cameras.has(name)) activate(state, name);
+  if (name === null || inTheRunning(state, name)) activate(state, name);
 }
 
 function reportLiveChange(state: KlippState, previousLiveName: string | null): void {
@@ -116,7 +130,7 @@ function reportLiveChange(state: KlippState, previousLiveName: string | null): v
 
 /** Register a camera and return its record, needed to unregister it. */
 export function register(state: KlippState, config: VirtualCameraConfig): KlippCamera {
-  const camera: KlippCamera = { ...config, activatedAt: ++state.activationCounter };
+  const camera: KlippCamera = { ...config, activatedAt: ++state.activationCounter, leaving: false };
   state.cameras.set(config.name, camera);
   recompute(state);
   return camera;
@@ -128,8 +142,33 @@ export function unregister(state: KlippState, camera: KlippCamera): void {
   state.cameras.delete(camera.name);
   // Continue from the current output if the camera disappears.
   const previousLiveName = state.blend.liveName;
-  blend.forget(state.blend, camera.name);
+  blend.forget(state.blend, camera.name, camera.state);
   reportLiveChange(state, previousLiveName);
+  recompute(state);
+}
+
+/** Whether the output follows `name`, with an active camera to go to. */
+export function holdsShot(state: KlippState, name: string): boolean {
+  return state.activeName !== null && blend.holds(state.blend, name);
+}
+
+/**
+ * Take a camera out of the running while the output still follows it. Returns `false` when it doesn't, so it can
+ * go. Whether a camera takes over is known after the next `tick`, so one turned on right after it is blended to.
+ */
+export function leave(state: KlippState, name: string): boolean {
+  const camera = state.cameras.get(name);
+  if (!camera) return false;
+  camera.leaving = true;
+  recompute(state);
+  return blend.holds(state.blend, name);
+}
+
+/** Put a camera that was leaving back in the running. */
+export function rejoin(state: KlippState, name: string): void {
+  const camera = state.cameras.get(name);
+  if (!camera?.leaving) return;
+  camera.leaving = false;
   recompute(state);
 }
 
@@ -187,8 +226,7 @@ export function tick(state: KlippState, params: KlippParams, dt: number, up?: Ve
     retarget(state, params, state.activeName);
 
   const wasBlending = blendState.transition.active;
-  const targetName = blend.targetName(blendState);
-  const result = blend.tick(blendState, dt, targetName !== null ? state.cameras.get(targetName)!.state : null, up);
+  const result = blend.tick(blendState, dt, state.stateOf, up);
   if (wasBlending && !blendState.transition.active && !justCreatedCut) {
     state.events.push({ type: 'blendFinished', incoming: blendState.liveName! });
   }
