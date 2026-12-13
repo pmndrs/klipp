@@ -6,6 +6,7 @@ import type { ConfinerOptions } from '../../core/extension/ConfinerExtension';
 import { ConfinerExtensionThree } from '../../three/extension/ConfinerExtensionThree';
 import type { ConfinerBoundsThree } from '../../three/resolve/resolveConfinerBounds';
 
+import { assignChanged } from '../assignChanged';
 import { useInvalidateOnRender } from '../useInvalidateOnRender';
 import { useVirtualCamera } from '../VirtualCameraContext';
 
@@ -22,9 +23,7 @@ export function Confiner({ bounds = null, enabled = true, ref, ...settings }: Co
   const camera = useVirtualCamera();
   const params = confiner.createParams(settings);
   const [extension] = useState(() => new ConfinerExtensionThree(bounds, params));
-  extension.bounds = bounds;
-  Object.assign(extension, params);
-  extension.enabled = enabled;
+  assignChanged(extension, { ...params, enabled }, { bounds });
 
   useImperativeHandle(ref, () => extension, [extension]);
   useInvalidateOnRender();

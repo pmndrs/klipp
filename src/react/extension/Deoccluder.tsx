@@ -6,6 +6,7 @@ import type { Obstacles } from '../../core/Obstacles';
 
 import type { RefLike } from '../../three/resolve/Target';
 
+import { assignChanged } from '../assignChanged';
 import { useInvalidateOnRender } from '../useInvalidateOnRender';
 import { useObstacles } from '../useObstacles';
 import { useVirtualCamera } from '../VirtualCameraContext';
@@ -24,9 +25,7 @@ export function Deoccluder({ obstacles = null, enabled = true, ref, ...settings 
   const own = useObstacles(obstacles);
   const params = deoccluder.createParams(settings);
   const [extension] = useState(() => new DeoccluderExtension({ ...params, obstacles: own }));
-  extension.obstacles = own;
-  Object.assign(extension, params);
-  extension.enabled = enabled;
+  assignChanged(extension, { ...params, enabled }, { obstacles: own });
 
   useImperativeHandle(ref, () => extension, [extension]);
   useInvalidateOnRender();

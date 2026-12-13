@@ -1,4 +1,4 @@
-import { createRef } from 'react';
+import { createRef, type RefObject } from 'react';
 import { describe, expect, it } from 'vitest';
 
 import type { CameraOffsetExtensionThree } from '../../../src/three/extension/CameraOffsetExtensionThree';
@@ -6,13 +6,21 @@ import type { CameraOffsetExtensionThree } from '../../../src/three/extension/Ca
 import type { CameraOffsetProps } from '../../../src/react/extension/CameraOffset';
 import { Extension } from '../../../src/react/extension/Extension';
 
-import { expectPropsReachInstance, mountInCamera } from '../wiring';
+import { expectPropsReachInstance, expectRefChangesKept, mountInCamera } from '../wiring';
 
 describe('Extension.CameraOffset', () => {
   it('registers an extension that moves the camera in its own space every frame', async () => {
     const mounted = await mountInCamera(<Extension.CameraOffset offset={[1, 2, 3]} />, { position: [0, 0, 0] });
     await mounted.frame();
     expect(mounted.state.position).toEqual([1, 2, 3]);
+  });
+
+  it('keeps fields set through its ref when it renders again', async () => {
+    const render = (props: object, ref: RefObject<CameraOffsetExtensionThree | null>) => (
+      <Extension.CameraOffset ref={ref} {...props} />
+    );
+    const props = () => ({ offset: [0, 1, 0] });
+    await expectRefChangesKept(render, props, 'offset', { ref: [9, 9, 9], prop: [1, 2, 3], default: [0, 0, 0] });
   });
 
   it('passes every prop to the same extension, on mount and when props change', async () => {

@@ -1,4 +1,4 @@
-import { createRef } from 'react';
+import { createRef, type RefObject } from 'react';
 import { Box3, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 
@@ -7,7 +7,7 @@ import type { ConfinerExtensionThree } from '../../../src/three/extension/Confin
 import type { ConfinerProps } from '../../../src/react/extension/Confiner';
 import { Extension } from '../../../src/react/extension/Extension';
 
-import { expectPropsReachInstance, mountInCamera } from '../wiring';
+import { expectPropsReachInstance, expectRefChangesKept, mountInCamera } from '../wiring';
 
 describe('Extension.Confiner', () => {
   it('registers an extension that keeps the camera inside its bounds every frame', async () => {
@@ -15,6 +15,14 @@ describe('Extension.Confiner', () => {
     const mounted = await mountInCamera(<Extension.Confiner bounds={bounds} />, { position: [0, 0, 5] });
     await mounted.frame();
     expect(mounted.state.position).toEqual([0, 0, 1]);
+  });
+
+  it('keeps fields set through its ref when it renders again', async () => {
+    const render = (props: object, ref: RefObject<ConfinerExtensionThree | null>) => (
+      <Extension.Confiner ref={ref} {...props} />
+    );
+    const props = () => ({ bounds: new Box3(new Vector3(-1, -1, -1), new Vector3(1, 1, 1)), slowingDistance: 1 });
+    await expectRefChangesKept(render, props, 'slowingDistance', { ref: 3, prop: 2, default: 0 });
   });
 
   it('passes every prop to the same extension, on mount and when props change', async () => {

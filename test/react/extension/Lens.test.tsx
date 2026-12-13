@@ -1,7 +1,7 @@
 import { useThree } from '@react-three/fiber';
 import { create } from '@react-three/test-renderer';
 import { degreesToRadians } from 'math';
-import { createRef } from 'react';
+import { createRef, type RefObject } from 'react';
 import { describe, expect, it } from 'vitest';
 
 import type { LensExtension } from '../../../src/core/extension/LensExtension';
@@ -15,7 +15,7 @@ import { Klipp } from '../../../src/react/Klipp';
 import { useKlipp } from '../../../src/react/KlippContext';
 import { VirtualCamera } from '../../../src/react/VirtualCamera';
 
-import { expectPropsReachInstance, mountInCamera } from '../wiring';
+import { expectPropsReachInstance, expectRefChangesKept, mountInCamera } from '../wiring';
 
 function SceneReader({ onRead }: { onRead: (core: KlippThree, element: HTMLElement) => void }) {
   const element = useThree((state) => state.gl.domElement);
@@ -28,6 +28,13 @@ describe('Extension.Lens', () => {
     const mounted = await mountInCamera(<Extension.Lens fov={75} />, { near: 0.5, far: 200 });
     await mounted.frame();
     expect([mounted.state.fov, mounted.state.near, mounted.state.far]).toEqual([75, 0.5, 200]);
+  });
+
+  it('keeps fields set through its ref when it renders again', async () => {
+    const render = (props: object, ref: RefObject<LensExtension | null>) => <Extension.Lens ref={ref} {...props} />;
+    const props = () => ({ fov: 40, fovDamping: 0.5 });
+    await expectRefChangesKept(render, props, 'fov', { ref: 30, prop: 50, default: undefined });
+    await expectRefChangesKept(render, props, 'fovDamping', { ref: 2, prop: 1, default: 0 });
   });
 
   it('passes every prop to the same extension, on mount and when props change', async () => {

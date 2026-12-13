@@ -5,6 +5,7 @@ import type {
   BasicMultiChannelPerlinThreeOptions,
 } from '../../three/noise/BasicMultiChannelPerlinNoiseThree';
 
+import { assignChanged } from '../assignChanged';
 import { useInvalidateOnRender } from '../useInvalidateOnRender';
 import { useVirtualCamera } from '../VirtualCameraContext';
 
@@ -20,7 +21,7 @@ export type BasicMultiChannelPerlinProps = BasicMultiChannelPerlinThreeOptions &
 export function BasicMultiChannelPerlin({ enabled = true, ref, ...props }: BasicMultiChannelPerlinProps) {
   const camera = useVirtualCamera();
   const noise = useBasicMultiChannelPerlinNoise(props);
-  noise.enabled = enabled;
+  assignChanged(noise, { enabled });
 
   useImperativeHandle(ref, () => noise, [noise]);
   useInvalidateOnRender();

@@ -2,11 +2,12 @@ import { useEffect, useImperativeHandle, useState, type ReactNode, type Ref } fr
 
 import * as lens from '../../core/extension/lens';
 import { LensExtension, type LensOptions } from '../../core/extension/LensExtension';
-import { applyAxisSettings } from '../../core/input/applyAxisSettings';
 
+import { assignChanged } from '../assignChanged';
 import { useInvalidateOnRender } from '../useInvalidateOnRender';
 import { useVirtualCamera } from '../VirtualCameraContext';
 
+import { assignAxisSettings } from '../input/assignAxisSettings';
 import { InputAxisOwnerContext } from '../input/InputAxisOwnerContext';
 
 export type LensProps = LensOptions & {
@@ -22,9 +23,8 @@ export function Lens({ enabled = true, ref, zoom, children, ...settings }: LensP
   const camera = useVirtualCamera();
   const params = lens.createParams(settings);
   const [extension] = useState(() => new LensExtension({ ...params, zoom }));
-  Object.assign(extension, params);
-  extension.enabled = enabled;
-  applyAxisSettings(extension.zoom, lens.createAxisSettings().zoom, zoom);
+  assignChanged(extension, { ...params, enabled });
+  assignAxisSettings(extension.zoom, lens.createAxisSettings().zoom, zoom);
 
   useImperativeHandle(ref, () => extension, [extension]);
   useInvalidateOnRender();

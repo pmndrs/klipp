@@ -6,6 +6,7 @@ import type { Obstacles } from '../../core/Obstacles';
 
 import type { RefLike } from '../../three/resolve/Target';
 
+import { assignChanged } from '../assignChanged';
 import { useInvalidateOnRender } from '../useInvalidateOnRender';
 import { useObstacles } from '../useObstacles';
 import { useVirtualCamera } from '../VirtualCameraContext';
@@ -27,10 +28,7 @@ export function Decollider({ obstacles = null, terrain = null, enabled = true, r
   const ground = useObstacles(terrain, false);
   const params = decollider.createParams(settings);
   const [extension] = useState(() => new DecolliderExtension({ ...params, obstacles: own, terrain: ground }));
-  extension.obstacles = own;
-  extension.terrain = ground;
-  Object.assign(extension, params);
-  extension.enabled = enabled;
+  assignChanged(extension, { ...params, enabled }, { obstacles: own, terrain: ground });
 
   useImperativeHandle(ref, () => extension, [extension]);
   useInvalidateOnRender();

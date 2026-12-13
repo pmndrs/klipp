@@ -9,6 +9,7 @@ import type { Obstacles } from '../../core/Obstacles';
 
 import type { RefLike } from '../../three/resolve/Target';
 
+import { assignChanged } from '../assignChanged';
 import { useInvalidateOnRender } from '../useInvalidateOnRender';
 import { useObstacles } from '../useObstacles';
 import { useVirtualCamera } from '../VirtualCameraContext';
@@ -36,9 +37,7 @@ export function ShotQualityEvaluator({
   const own = useObstacles(obstacles);
   const params = withoutCameraFields(shotQualityEvaluator.createParams(settings));
   const [extension] = useState(() => new ShotQualityEvaluatorExtension({ ...params, obstacles: own }));
-  extension.obstacles = own;
-  Object.assign(extension, params);
-  extension.enabled = enabled;
+  assignChanged(extension, { ...params, enabled }, { obstacles: own });
 
   useImperativeHandle(ref, () => extension, [extension]);
   useInvalidateOnRender();

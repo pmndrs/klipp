@@ -3,6 +3,7 @@ import { useEffect, useImperativeHandle, useState, type Ref } from 'react';
 import * as recomposer from '../../core/extension/recomposer';
 import { RecomposerExtension, type RecomposerOptions } from '../../core/extension/RecomposerExtension';
 
+import { assignChanged } from '../assignChanged';
 import { useInvalidateOnRender } from '../useInvalidateOnRender';
 import { useVirtualCamera } from '../VirtualCameraContext';
 
@@ -17,8 +18,7 @@ export function Recomposer({ enabled = true, ref, ...settings }: RecomposerProps
   const camera = useVirtualCamera();
   const params = recomposer.createParams(settings);
   const [extension] = useState(() => new RecomposerExtension(params));
-  Object.assign(extension, params);
-  extension.enabled = enabled;
+  assignChanged(extension, { ...params, enabled });
 
   useImperativeHandle(ref, () => extension, [extension]);
   useInvalidateOnRender();

@@ -1,4 +1,4 @@
-import { createRef } from 'react';
+import { createRef, type RefObject } from 'react';
 import { describe, expect, it } from 'vitest';
 
 import type { FollowZoomExtensionThree } from '../../../src/three/extension/FollowZoomExtensionThree';
@@ -6,7 +6,7 @@ import type { FollowZoomExtensionThree } from '../../../src/three/extension/Foll
 import { Extension } from '../../../src/react/extension/Extension';
 import type { FollowZoomProps } from '../../../src/react/extension/FollowZoom';
 
-import { expectPropsReachInstance, mountInCamera } from '../wiring';
+import { expectPropsReachInstance, expectRefChangesKept, mountInCamera } from '../wiring';
 
 describe('Extension.FollowZoom', () => {
   it('registers an extension that keeps the shot width at the target every frame', async () => {
@@ -17,6 +17,15 @@ describe('Extension.FollowZoom', () => {
     await mounted.frame();
     const expected = (2 * Math.atan(4 / ref.current!.aspect / 20) * 180) / Math.PI;
     expect(mounted.state.fov).toBeCloseTo(expected, 10);
+  });
+
+  it('keeps fields set through its ref when it renders again', async () => {
+    const render = (props: object, ref: RefObject<FollowZoomExtensionThree | null>) => (
+      <Extension.FollowZoom ref={ref} {...props} />
+    );
+    const props = () => ({ target: [0, 0, -10], width: 4, fovRange: [5, 50] });
+    await expectRefChangesKept(render, props, 'width', { ref: 9, prop: 3, default: 2 });
+    await expectRefChangesKept(render, props, 'fovRange', { ref: [1, 2], prop: [10, 70], default: [3, 60] });
   });
 
   it('passes every prop to the same extension, on mount and when props change', async () => {

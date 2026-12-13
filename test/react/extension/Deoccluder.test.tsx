@@ -1,3 +1,4 @@
+import type { RefObject } from 'react';
 import { describe, expect, it } from 'vitest';
 
 import type { DeoccluderExtension } from '../../../src/core/extension/DeoccluderExtension';
@@ -8,7 +9,7 @@ import type { DeoccluderProps } from '../../../src/react/extension/Deoccluder';
 import { Extension } from '../../../src/react/extension/Extension';
 import { MeshObstacles } from '../../../src/react/obstacles/MeshObstacles';
 
-import { expectPropsReachInstance, mountInCamera } from '../wiring';
+import { expectPropsReachInstance, expectRefChangesKept, mountInCamera } from '../wiring';
 
 /** A wall across `z` that blocks everything past it. */
 const wall = (z: number): Obstacles => ({
@@ -72,6 +73,14 @@ describe('Extension.Deoccluder', () => {
     );
     await mounted.frame();
     expect(mounted.state.position[2]).toBeCloseTo(4.55, 2);
+  });
+
+  it('keeps fields set through its ref when it renders again', async () => {
+    const render = (props: object, ref: RefObject<DeoccluderExtension | null>) => (
+      <Extension.Deoccluder ref={ref} {...props} />
+    );
+    const props = () => ({ obstacles: wall(5), damping: 0.6 });
+    await expectRefChangesKept(render, props, 'damping', { ref: 2, prop: 1, default: 0.4 });
   });
 
   it('passes every prop to the same extension, on mount and when props change', async () => {

@@ -1,3 +1,4 @@
+import type { RefObject } from 'react';
 import { describe, expect, it } from 'vitest';
 
 import type { ShotQualityEvaluatorExtension } from '../../../src/core/extension/ShotQualityEvaluatorExtension';
@@ -7,7 +8,7 @@ import { Aim } from '../../../src/react/aim/Aim';
 import { Extension } from '../../../src/react/extension/Extension';
 import type { ShotQualityEvaluatorProps } from '../../../src/react/extension/ShotQualityEvaluator';
 
-import { expectPropsReachInstance, mountInCamera } from '../wiring';
+import { expectPropsReachInstance, expectRefChangesKept, mountInCamera } from '../wiring';
 
 /** A wall across `z` that blocks everything past it. */
 const wall = (z: number): Obstacles => ({
@@ -54,6 +55,14 @@ describe('Extension.ShotQualityEvaluator', () => {
     await mounted.frame();
     expect(mounted.state.shotQuality).toBeCloseTo(0.2, 12);
     expect(updates).toBe(1);
+  });
+
+  it('keeps fields set through its ref when it renders again', async () => {
+    const render = (props: object, ref: RefObject<ShotQualityEvaluatorExtension | null>) => (
+      <Extension.ShotQualityEvaluator ref={ref} {...props} />
+    );
+    const props = () => ({ obstacles: wall(5), nearLimit: 3 });
+    await expectRefChangesKept(render, props, 'nearLimit', { ref: 9, prop: 4, default: 5 });
   });
 
   it('passes every prop to the same extension, on mount and when props change', async () => {
