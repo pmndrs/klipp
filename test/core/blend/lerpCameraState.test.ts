@@ -544,7 +544,7 @@ describe('cameraState.lerp', () => {
 
     it("keeps looking exactly at the smoothly-interpolating target even when a's and b's lookAtTargets are far apart and unrelated (real use case: two cameras looking at entirely different subjects, position blending as a plain straight line)", () => {
       const a = stateWithLookAt([5, 5, 5], [0, 0, 0]);
-      const b = stateWithLookAt([-8, 2, 10], [50, 20, -30]);
+      const b = stateWithLookAt([-8, 2, 10], [-20, -10, -40]);
 
       for (let t = 0; t <= 1; t += 0.1) {
         const out = cameraState.create();
@@ -618,6 +618,55 @@ describe('cameraState.lerp', () => {
           quat.copy(previous, out.quaternion);
         }
         expect(angleBetween(previous, b.quaternion)).toBeLessThan(1e-6);
+      }
+    });
+
+    /** The largest turn between even steps of the blend, as a multiple of an even step from `a` to `b`. */
+    function unevenness(a: CameraState, b: CameraState, steps = 200): number {
+      const previous = quat.clone(a.quaternion);
+      let largest = 0;
+      for (let i = 1; i <= steps; i++) {
+        const out = cameraState.lerp(cameraState.create(), a, b, i / steps);
+        expect(forwardDot(out.quaternion, out.position, out.lookAtTarget)).toBeCloseTo(1, 6);
+        largest = Math.max(largest, angleBetween(previous, out.quaternion));
+        quat.copy(previous, out.quaternion);
+      }
+      expect(angleBetween(previous, b.quaternion)).toBeLessThan(1e-5);
+      return largest / (angleBetween(a.quaternion, b.quaternion) / steps);
+    }
+
+    it('turns steadily when the blended look-at target passes close by the camera (real bug: two cameras looking opposite ways at different subjects whipped round as the blended target passed under the camera)', () => {
+      const a = stateWithLookAt([0, 1, 0], [0, -0.5, 3]);
+      const b = stateWithLookAt([1.5, 0.2, -1], [1.6, 0, -4]);
+      expect(unevenness(a, b)).toBeLessThan(3);
+    });
+
+    it('turns steadily when the blended look passes close to straight down between points far apart (real bug: a level top swung round fast as the look passed the pole)', () => {
+      const pairs: [CameraState, CameraState][] = [
+        [stateWithLookAt([0, 2, 0], [0, 0, 2.5]), stateWithLookAt([0, 2, 0], [1, 0, -2.5])],
+        [stateWithLookAt([0, 2, -0.5], [0, 0, 2.5]), stateWithLookAt([0.5, 2, 0.5], [1.2, 0, -2.5])],
+      ];
+      for (const [a, b] of pairs) expect(unevenness(a, b)).toBeLessThan(3);
+    });
+
+    it('keeps looking exactly at a shared target while the blend passes right by it', () => {
+      for (const [from, to] of [
+        [
+          [7, 1, 5],
+          [5, 0.8, -5],
+        ],
+        [
+          [4, 1.5, 1],
+          [-4, 1.6, -0.8],
+        ],
+      ] as [Vec3, Vec3][]) {
+        const a = stateWithLookAt(from, [0, 1.5, 0]);
+        const b = stateWithLookAt(to, [0, 1.5, 0]);
+        for (let i = 0; i <= 100; i++) {
+          const out = cameraState.lerp(cameraState.create(), a, b, i / 100);
+          expect(vec3.distance(out.lookAtTarget, [0, 1.5, 0])).toBeLessThan(1e-12);
+          expect(forwardDot(out.quaternion, out.position, out.lookAtTarget)).toBeCloseTo(1, 6);
+        }
       }
     });
 
