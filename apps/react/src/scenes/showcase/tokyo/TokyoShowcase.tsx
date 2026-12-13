@@ -1,5 +1,6 @@
 import { BlendCurves, type CustomBlend } from '@pmndrs/klipp';
 import { Klipp } from '@pmndrs/klipp/react';
+import type { SplineDollyBodyThree } from '@pmndrs/klipp/three';
 import { Suspense, useRef, useState } from 'react';
 
 import './tokyo.css';
@@ -45,7 +46,9 @@ export function TokyoShowcase({ ready, onReady, quality }: ShowcaseProps) {
   const [touring, setTouring] = useState(autoplay);
   const [scroll, setScroll] = useState(0);
   const story = useRef<HTMLDivElement>(null);
-  const tour = useTour(scroll);
+  const diveDolly = useRef<SplineDollyBodyThree>(null);
+  const alleyDolly = useRef<SplineDollyBodyThree>(null);
+  const tour = useTour(scroll, { dive: diveDolly, alley: alleyDolly });
   const { at, shot, finishing, arrive, progress, tramSide, mascotSlide } = tour;
   const hd = quality === 'hd';
 
@@ -84,9 +87,10 @@ export function TokyoShowcase({ ready, onReady, quality }: ShowcaseProps) {
         <OverviewCamera name="outro" orbit={outroOrbit} live={shot === 'outro'} moving={ready} />
         <Suspense fallback={null}>
           <Town playing={ready} tramProgress={progress.tram} />
-          <Effects hd={hd} focus={focusAt(at)} speed={freeLook ? 0 : fallAt(progress.dive)} />
+          <Effects hd={hd} focus={focusAt(at)} speed={freeLook || shot !== 'dive' ? 0 : fallAt(progress.dive)} />
           <Preload onReady={onReady} />
           <DiveCamera
+            dolly={diveDolly}
             live={shot === 'dive'}
             progress={progress.dive}
             finishing={finishing === 'dive'}
@@ -95,6 +99,7 @@ export function TokyoShowcase({ ready, onReady, quality }: ShowcaseProps) {
           <TurningCamera live={shot === 'mascot' && !mascotSlide} />
           <SlidingCamera live={shot === 'mascot' && mascotSlide} />
           <AlleyCamera
+            dolly={alleyDolly}
             live={shot === 'alley'}
             progress={progress.alley}
             finishing={finishing === 'alley'}
