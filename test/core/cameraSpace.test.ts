@@ -28,4 +28,18 @@ describe('cameraSpace', () => {
     expect(vec3.dot(vec3.transformQuat(vec3.create(), [1, 0, 0], rotation), up)).toBeCloseTo(0, 10);
     expect(vec3.dot(vec3.transformQuat(vec3.create(), [0, 1, 0], rotation), up)).toBeGreaterThan(0);
   });
+
+  it('turns a point straight to the side as it turns one just ahead of it', () => {
+    for (const point of [
+      [0, 0, -3],
+      [0, 2, -3],
+      [0, -2, -3],
+    ] as Vec3[]) {
+      const lookAt = lookRotation(quat.create(), [0, 0, 0], point, [0, 1, 0], quat.create());
+      const side = cameraSpace.rotateToDirection(quat.create(), lookAt, [2, 0, 0], [0, 1, 0]);
+      const nearSide = cameraSpace.rotateToDirection(quat.create(), lookAt, [2, 0, -1e-9], [0, 1, 0]);
+      expect(side.every(Number.isFinite)).toBe(true);
+      expect(Math.abs(quat.dot(side, nearSide))).toBeCloseTo(1, 10);
+    }
+  });
 });
