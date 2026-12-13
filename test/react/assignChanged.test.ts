@@ -124,19 +124,23 @@ describe('assignChanged', () => {
     expect(target.screenPosition).toEqual([0.7, 0.2]);
   });
 
-  it('sets live fields as given, and again only when given another', () => {
+  it('sets live fields as given, an equal one anew only while no ref has set the field', () => {
     const object: { target: number[] | null } = { target: null };
     const first = [0, 0, -20];
     assignChanged(object, {}, { target: first });
     expect(object.target).toBe(first);
 
-    const fromRef = [1, 1, 1];
-    object.target = fromRef;
-    assignChanged(object, {}, { target: first });
-    expect(object.target).toBe(fromRef);
-
     const equal = [0, 0, -20];
     assignChanged(object, {}, { target: equal });
     expect(object.target).toBe(equal);
+
+    const fromRef = [1, 1, 1];
+    object.target = fromRef;
+    assignChanged(object, {}, { target: [0, 0, -20] });
+    expect(object.target).toBe(fromRef);
+
+    const moved = [0, 0, -10];
+    assignChanged(object, {}, { target: moved });
+    expect(object.target).toBe(moved);
   });
 });

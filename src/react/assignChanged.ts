@@ -53,7 +53,7 @@ const ownArrays = new WeakSet<number[]>();
 
 /**
  * Sets the fields that changed since the last call for `object`, so one set through a ref stays until its prop changes.
- * `params` compare by value, arrays of numbers set as copies; `live` ones, read every frame like targets, by reference.
+ * Both compare by value; arrays of numbers in `params` are set as copies, `live` ones, read every frame, as given.
  */
 export function assignChanged<T extends object>(object: T, params: Partial<T>, live?: Partial<T>): void {
   let written = lastWritten.get(object);
@@ -78,7 +78,9 @@ export function assignChanged<T extends object>(object: T, params: Partial<T>, l
   }
   for (const key in live) {
     const value: unknown = live[key];
-    if (written[key]?.value === value) continue;
+    const last = written[key];
+    // An equal value given anew replaces the field only while no ref has set it.
+    if (last && (value === last.value || (fields[key] !== last.value && sameValue(last.value, value)))) continue;
     written[key] = { value, copy: value };
     fields[key] = value;
   }

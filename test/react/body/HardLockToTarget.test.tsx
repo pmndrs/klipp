@@ -33,6 +33,8 @@ describe('Body.HardLockToTarget', () => {
     );
     const props = () => ({ target: new Object3D(), damping: 0.5 });
     await expectRefChangesKept(render, props, 'damping', { ref: 2, prop: 0.8, default: 0 });
+    const point = () => ({ target: [0, 0, -20] });
+    await expectRefChangesKept(render, point, 'target', { ref: [5, 5, 5], prop: [1, 2, 3], default: undefined });
   });
 
   it('passes every prop to the same body, on mount and when props change', async () => {
