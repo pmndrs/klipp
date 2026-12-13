@@ -6,6 +6,7 @@ import type { RotateWithFollowTargetOptions } from '../../core/aim/RotateWithFol
 import { RotateWithFollowTargetAimThree } from '../../three/aim/RotateWithFollowTargetAimThree';
 import type { Target } from '../../three/resolve/Target';
 
+import { assignChanged } from '../assignChanged';
 import { useInvalidateOnRender } from '../useInvalidateOnRender';
 import { useVirtualCamera } from '../VirtualCameraContext';
 
@@ -22,9 +23,7 @@ export function RotateWithFollowTarget({ target, enabled = true, ref, ...setting
   const camera = useVirtualCamera();
   const params = rotateWithFollowTarget.createParams(settings);
   const [aim] = useState(() => new RotateWithFollowTargetAimThree(target, params));
-  aim.target = target;
-  Object.assign(aim, params);
-  aim.enabled = enabled;
+  assignChanged(aim, { ...params, target, enabled });
 
   useImperativeHandle(ref, () => aim, [aim]);
   useInvalidateOnRender();

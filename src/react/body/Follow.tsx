@@ -6,6 +6,7 @@ import { FollowBodyThree, type FollowThreeOptions } from '../../three/body/Follo
 import { resolveVec3 } from '../../three/resolve/resolveVector3';
 import type { Target } from '../../three/resolve/Target';
 
+import { assignChanged } from '../assignChanged';
 import { useInvalidateOnRender } from '../useInvalidateOnRender';
 import { useVirtualCamera } from '../VirtualCameraContext';
 
@@ -22,10 +23,7 @@ export function Follow({ target, offset, enabled = true, ref, ...settings }: Fol
   const camera = useVirtualCamera();
   const { offset: defaultOffset, ...params } = follow.createParams(settings);
   const [body] = useState(() => new FollowBodyThree(target, params));
-  body.target = target;
-  Object.assign(body, params);
-  body.enabled = enabled;
-  resolveVec3(body.offset, offset ?? defaultOffset);
+  assignChanged(body, { ...params, target, enabled, offset: resolveVec3([0, 0, 0], offset ?? defaultOffset) });
 
   useImperativeHandle(ref, () => body, [body]);
   useInvalidateOnRender();

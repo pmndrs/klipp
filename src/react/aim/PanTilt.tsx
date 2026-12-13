@@ -1,15 +1,16 @@
 import { useEffect, useImperativeHandle, useState, type ReactNode, type Ref } from 'react';
 
 import * as panTilt from '../../core/aim/panTilt';
-import { applyAxisSettings } from '../../core/input/applyAxisSettings';
 import type { InputAxisSettings } from '../../core/input/axis';
 
 import { PanTiltAimThree } from '../../three/aim/PanTiltAimThree';
 import type { Target } from '../../three/resolve/Target';
 
+import { assignChanged } from '../assignChanged';
 import { useInvalidateOnRender } from '../useInvalidateOnRender';
 import { useVirtualCamera } from '../VirtualCameraContext';
 
+import { assignAxisSettings } from '../input/assignAxisSettings';
 import { InputAxisOwnerContext } from '../input/InputAxisOwnerContext';
 
 export type PanTiltProps = {
@@ -31,8 +32,8 @@ export type PanTiltProps = {
 function applyAxes(aim: PanTiltAimThree, { pan, tilt, autoNormalize }: PanTiltProps) {
   const defaults = panTilt.createAxisSettings();
   defaults.pan.autoNormalize = autoNormalize;
-  applyAxisSettings(aim.pan, defaults.pan, pan);
-  applyAxisSettings(aim.tilt, defaults.tilt, tilt);
+  assignAxisSettings(aim.pan, defaults.pan, pan);
+  assignAxisSettings(aim.tilt, defaults.tilt, tilt);
 }
 
 /** Turns the camera with two input axes, `pan` and `tilt`. */
@@ -44,8 +45,7 @@ export function PanTilt({ target, pan, tilt, autoNormalize = false, enabled = tr
     for (const axis of [created.pan, created.tilt]) axis.setValue(axis.center);
     return created;
   });
-  aim.target = target;
-  aim.enabled = enabled;
+  assignChanged(aim, { target, enabled });
   applyAxes(aim, { pan, tilt, autoNormalize });
 
   useImperativeHandle(ref, () => aim, [aim]);

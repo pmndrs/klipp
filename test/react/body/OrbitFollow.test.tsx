@@ -1,6 +1,6 @@
 import { useThree } from '@react-three/fiber';
 import { create } from '@react-three/test-renderer';
-import { createRef } from 'react';
+import { createRef, type RefObject } from 'react';
 import { Object3D } from 'three';
 import { describe, expect, it } from 'vitest';
 
@@ -15,7 +15,7 @@ import { Klipp } from '../../../src/react/Klipp';
 import { useKlipp } from '../../../src/react/KlippContext';
 import { VirtualCamera } from '../../../src/react/VirtualCamera';
 
-import { expectPropsReachInstance, expectStopsWhenUnmounted, mountInCamera } from '../wiring';
+import { expectPropsReachInstance, expectRefChangesKept, expectStopsWhenUnmounted, mountInCamera } from '../wiring';
 
 function SceneReader({ onRead }: { onRead: (core: KlippThree, element: HTMLElement) => void }) {
   const element = useThree((state) => state.gl.domElement);
@@ -31,6 +31,15 @@ describe('Body.OrbitFollow', () => {
     await mounted.frame();
     expect(mounted.state.position[0]).toBeCloseTo(3, 9);
     expect(mounted.state.position[2]).toBeCloseTo(5, 9);
+  });
+
+  it('keeps fields set through its ref when it renders again', async () => {
+    const render = (props: object, ref: RefObject<OrbitFollowBodyThree | null>) => (
+      <Body.OrbitFollow ref={ref} {...props} />
+    );
+    const props = () => ({ target: new Object3D(), radius: 5, targetOffset: [0, 1, 0] });
+    await expectRefChangesKept(render, props, 'radius', { ref: 3, prop: 7, default: 10 });
+    await expectRefChangesKept(render, props, 'targetOffset', { ref: [9, 9, 9], prop: [1, 2, 3], default: [0, 0, 0] });
   });
 
   it('passes every body prop to the same body, on mount and when props change', async () => {

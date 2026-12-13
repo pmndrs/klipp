@@ -6,6 +6,7 @@ import type { SplineDollyLookAtTargetsOptions } from '../../core/aim/SplineDolly
 import { SplineDollyLookAtTargetsAimThree } from '../../three/aim/SplineDollyLookAtTargetsAimThree';
 import type { Target } from '../../three/resolve/Target';
 
+import { assignChanged } from '../assignChanged';
 import { useInvalidateOnRender } from '../useInvalidateOnRender';
 import { useVirtualCamera } from '../VirtualCameraContext';
 
@@ -20,8 +21,7 @@ export function SplineDollyLookAtTargets({ enabled = true, ref, ...settings }: S
   const camera = useVirtualCamera();
   const params = splineDollyLookAtTargets.createParams<Target>(settings);
   const [aim] = useState(() => new SplineDollyLookAtTargetsAimThree(params));
-  Object.assign(aim, params);
-  aim.enabled = enabled;
+  assignChanged(aim, { ...params, enabled });
 
   useImperativeHandle(ref, () => aim, [aim]);
   useInvalidateOnRender();

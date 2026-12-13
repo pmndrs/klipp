@@ -84,6 +84,25 @@ describe('Aim.PanTilt', () => {
     expect(aim.pan).toMatchObject({ center: 0, range: [-180, 180], value: 50 });
   });
 
+  it('keeps axis settings set through its ref, one by one, and never sets the value', async () => {
+    const ref = createRef<PanTiltAimThree>();
+    const render = (pan: PanTiltProps['pan']) => <Aim.PanTilt ref={ref} pan={pan} />;
+    const mounted = await mountInCamera(render({ range: [-90, 90], damping: 0.2, recentering: { enabled: true } }));
+    const pan = ref.current!.pan;
+    pan.damping = 1;
+    pan.recentering.wait = 5;
+    pan.setValue(30);
+
+    await mounted.update(render({ range: [-90, 90], damping: 0.2, recentering: { enabled: true } }));
+    expect(pan).toMatchObject({ value: 30, damping: 1, range: [-90, 90], recentering: { enabled: true, wait: 5 } });
+
+    await mounted.update(render({ range: [-45, 45], damping: 0.2, recentering: { enabled: true, time: 2 } }));
+    expect(pan).toMatchObject({ value: 30, damping: 1, range: [-45, 45], recentering: { wait: 5, time: 2 } });
+
+    await mounted.update(render({ range: [-45, 45], recentering: { enabled: true, time: 2 } }));
+    expect(pan).toMatchObject({ value: 30, damping: 0 });
+  });
+
   it('stops turning the camera once unmounted', async () => {
     const ref = createRef<PanTiltAimThree>();
     const mounted = await mountInCamera(<Aim.PanTilt ref={ref} />);

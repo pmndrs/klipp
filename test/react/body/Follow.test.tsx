@@ -1,3 +1,4 @@
+import type { RefObject } from 'react';
 import { Object3D } from 'three';
 import { describe, expect, it } from 'vitest';
 
@@ -5,7 +6,7 @@ import type { FollowBodyThree } from '../../../src/three/body/FollowBodyThree';
 
 import { Body } from '../../../src/react/body/Body';
 
-import { expectPropsReachInstance, expectStopsWhenUnmounted, mountInCamera } from '../wiring';
+import { expectPropsReachInstance, expectRefChangesKept, expectStopsWhenUnmounted, mountInCamera } from '../wiring';
 
 describe('Body.Follow', () => {
   it('registers a body that runs every frame', async () => {
@@ -29,6 +30,15 @@ describe('Body.Follow', () => {
         maxSpeed: 8,
       },
     );
+  });
+
+  it('keeps fields set through its ref when it renders again', async () => {
+    const target = new Object3D();
+    const render = (props: object, ref: RefObject<FollowBodyThree | null>) => <Body.Follow ref={ref} {...props} />;
+    const props = () => ({ target, offset: [0, 3, 8], damping: 0.5, enabled: true });
+    await expectRefChangesKept(render, props, 'damping', { ref: 2, prop: 0.8, default: 0 });
+    await expectRefChangesKept(render, props, 'offset', { ref: [9, 9, 9], prop: [1, 2, 3], default: [0, 0, 10] });
+    await expectRefChangesKept(render, props, 'enabled', { ref: false, prop: false, default: true });
   });
 
   it('stops moving the camera once unmounted', async () => {

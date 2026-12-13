@@ -3,7 +3,6 @@ import { useEffect, useImperativeHandle, useState, type ReactNode, type Ref } fr
 
 import * as orbitFollow from '../../core/body/orbitFollow';
 import type { OrbitFollowBody } from '../../core/body/OrbitFollowBody';
-import { applyAxisSettings } from '../../core/input/applyAxisSettings';
 import type { InputAxisSettings } from '../../core/input/axis';
 
 import { OrbitFollowBodyThree, type OrbitFollowThreeOptions } from '../../three/body/OrbitFollowBodyThree';
@@ -11,9 +10,11 @@ import { OrbitFollowHelperThree } from '../../three/body/OrbitFollowHelperThree'
 import { resolveVec3 } from '../../three/resolve/resolveVector3';
 import type { Target } from '../../three/resolve/Target';
 
+import { assignChanged } from '../assignChanged';
 import { useInvalidateOnRender } from '../useInvalidateOnRender';
 import { useVirtualCamera } from '../VirtualCameraContext';
 
+import { assignAxisSettings } from '../input/assignAxisSettings';
 import { InputAxisOwnerContext } from '../input/InputAxisOwnerContext';
 
 export type OrbitFollowProps = OrbitFollowThreeOptions & {
@@ -39,9 +40,9 @@ export type OrbitFollowProps = OrbitFollowThreeOptions & {
 function applyAxes(body: OrbitFollowBodyThree, { horizontal, vertical, radial, autoNormalize }: OrbitFollowProps) {
   const defaults = orbitFollow.createAxisSettings();
   defaults.horizontal.autoNormalize = autoNormalize;
-  applyAxisSettings(body.horizontal, defaults.horizontal, horizontal);
-  applyAxisSettings(body.vertical, defaults.vertical, vertical);
-  applyAxisSettings(body.radial, defaults.radial, radial);
+  assignAxisSettings(body.horizontal, defaults.horizontal, horizontal);
+  assignAxisSettings(body.vertical, defaults.vertical, vertical);
+  assignAxisSettings(body.radial, defaults.radial, radial);
 }
 
 /** Orbits a target, driven by the `horizontal`, `vertical` and `radial` axes. */
@@ -66,10 +67,12 @@ export function OrbitFollow({
     for (const axis of [created.horizontal, created.vertical, created.radial]) axis.setValue(axis.center);
     return created;
   });
-  body.target = target;
-  Object.assign(body, params);
-  body.enabled = enabled;
-  resolveVec3(body.targetOffset, targetOffset ?? defaultTargetOffset);
+  assignChanged(body, {
+    ...params,
+    target,
+    enabled,
+    targetOffset: resolveVec3([0, 0, 0], targetOffset ?? defaultTargetOffset),
+  });
   applyAxes(body, { horizontal, vertical, radial, autoNormalize });
 
   useImperativeHandle(ref, () => body, [body]);

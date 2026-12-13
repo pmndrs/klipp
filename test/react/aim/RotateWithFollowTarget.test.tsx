@@ -1,4 +1,4 @@
-import { createRef } from 'react';
+import { createRef, type RefObject } from 'react';
 import { Object3D, Quaternion } from 'three';
 import { describe, expect, it } from 'vitest';
 
@@ -6,7 +6,7 @@ import type { RotateWithFollowTargetAimThree } from '../../../src/three/aim/Rota
 
 import { Aim } from '../../../src/react/aim/Aim';
 
-import { expectPropsReachInstance, mountInCamera } from '../wiring';
+import { expectPropsReachInstance, expectRefChangesKept, mountInCamera } from '../wiring';
 
 function rotatedTarget(y: number) {
   const target = new Object3D();
@@ -21,6 +21,14 @@ describe('Aim.RotateWithFollowTarget', () => {
     const mounted = await mountInCamera(<Aim.RotateWithFollowTarget target={target} />);
     await mounted.frame();
     expect(new Quaternion().fromArray(mounted.state.quaternion).angleTo(target.quaternion)).toBeLessThan(1e-9);
+  });
+
+  it('keeps fields set through its ref when it renders again', async () => {
+    const render = (props: object, ref: RefObject<RotateWithFollowTargetAimThree | null>) => (
+      <Aim.RotateWithFollowTarget ref={ref} {...props} />
+    );
+    const props = () => ({ target: new Object3D(), damping: 0.5 });
+    await expectRefChangesKept(render, props, 'damping', { ref: 2, prop: 0.8, default: 0 });
   });
 
   it('passes every prop to the same aim, on mount and when props change', async () => {

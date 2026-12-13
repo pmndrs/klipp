@@ -1,4 +1,4 @@
-import { createRef } from 'react';
+import { createRef, type RefObject } from 'react';
 import { CatmullRomCurve3, Object3D, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 
@@ -10,7 +10,7 @@ import { SplineHelperThree } from '../../../src/three/body/SplineHelperThree';
 import { Body } from '../../../src/react/body/Body';
 import type { SplineDollyProps } from '../../../src/react/body/SplineDolly';
 
-import { expectPropsReachInstance, expectStopsWhenUnmounted, mountInCamera } from '../wiring';
+import { expectPropsReachInstance, expectRefChangesKept, expectStopsWhenUnmounted, mountInCamera } from '../wiring';
 
 const points: [number, number, number][] = [
   [0, 0, 0],
@@ -22,6 +22,14 @@ describe('Body.SplineDolly', () => {
     const mounted = await mountInCamera(<Body.SplineDolly spline={points} position={0.5} />);
     await mounted.frame();
     expect(mounted.state.position[0]).toBeCloseTo(5, 6);
+  });
+
+  it('keeps fields set through its ref when it renders again', async () => {
+    const render = (props: object, ref: RefObject<SplineDollyBodyThree | null>) => (
+      <Body.SplineDolly ref={ref} {...props} />
+    );
+    const props = () => ({ spline: points, position: 0.2 });
+    await expectRefChangesKept(render, props, 'position', { ref: 0.7, prop: 0.3, default: 0 });
   });
 
   it('passes every body prop to the same body, on mount and when props change', async () => {

@@ -1,3 +1,4 @@
+import type { RefObject } from 'react';
 import { Object3D } from 'three';
 import { describe, expect, it } from 'vitest';
 
@@ -5,7 +6,7 @@ import type { HardLockToTargetBodyThree } from '../../../src/three/body/HardLock
 
 import { Body } from '../../../src/react/body/Body';
 
-import { expectPropsReachInstance, expectStopsWhenUnmounted, mountInCamera } from '../wiring';
+import { expectPropsReachInstance, expectRefChangesKept, expectStopsWhenUnmounted, mountInCamera } from '../wiring';
 
 describe('Body.HardLockToTarget', () => {
   it('registers a body that runs every frame', async () => {
@@ -14,6 +15,14 @@ describe('Body.HardLockToTarget', () => {
     const mounted = await mountInCamera(<Body.HardLockToTarget target={target} />);
     await mounted.frame();
     expect(mounted.state.position).toEqual([3, 0, 0]);
+  });
+
+  it('keeps fields set through its ref when it renders again', async () => {
+    const render = (props: object, ref: RefObject<HardLockToTargetBodyThree | null>) => (
+      <Body.HardLockToTarget ref={ref} {...props} />
+    );
+    const props = () => ({ target: new Object3D(), damping: 0.5 });
+    await expectRefChangesKept(render, props, 'damping', { ref: 2, prop: 0.8, default: 0 });
   });
 
   it('passes every prop to the same body, on mount and when props change', async () => {

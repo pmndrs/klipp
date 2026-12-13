@@ -1,3 +1,4 @@
+import type { RefObject } from 'react';
 import { Object3D } from 'three';
 import { describe, expect, it } from 'vitest';
 
@@ -6,7 +7,7 @@ import type { PositionComposerBodyThree } from '../../../src/three/body/Position
 import { Body } from '../../../src/react/body/Body';
 import type { PositionComposerProps } from '../../../src/react/body/PositionComposer';
 
-import { expectPropsReachInstance, expectStopsWhenUnmounted, mountInCamera } from '../wiring';
+import { expectPropsReachInstance, expectRefChangesKept, expectStopsWhenUnmounted, mountInCamera } from '../wiring';
 
 describe('Body.PositionComposer', () => {
   it('registers a body that runs every frame', async () => {
@@ -15,6 +16,15 @@ describe('Body.PositionComposer', () => {
     const mounted = await mountInCamera(<Body.PositionComposer target={target} cameraDistance={10} />);
     await mounted.frame();
     expect(mounted.state.position[2]).toBeCloseTo(-10, 5);
+  });
+
+  it('keeps fields set through its ref when it renders again', async () => {
+    const render = (props: object, ref: RefObject<PositionComposerBodyThree | null>) => (
+      <Body.PositionComposer ref={ref} {...props} />
+    );
+    const props = () => ({ target: new Object3D(), screenPosition: [0.1, 0.2], cameraDistance: 5 });
+    await expectRefChangesKept(render, props, 'screenPosition', { ref: [0.5, 0.5], prop: [0.2, 0.1], default: [0, 0] });
+    await expectRefChangesKept(render, props, 'cameraDistance', { ref: 3, prop: 6, default: 10 });
   });
 
   it('passes every prop to the same body, on mount and when props change', async () => {
