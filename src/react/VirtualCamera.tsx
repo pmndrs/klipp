@@ -6,6 +6,7 @@ import type { StandbyUpdate, WhileOnScreenOptions } from '../core/VirtualCameraB
 
 import { VirtualCameraThree, type InitialCameraState } from '../three/VirtualCameraThree';
 
+import { assignChanged } from './assignChanged';
 import { useCameraEvent, type CameraTransitionEventProps } from './useCameraEvent';
 import { useCameraRegistration } from './useCameraRegistration';
 import { useWhileOnScreen } from './useWhileOnScreen';
@@ -53,7 +54,7 @@ export function VirtualCamera({
   ref,
 }: VirtualCameraProps) {
   const [camera] = useState(() => new VirtualCameraThree(name, { priority, active, hints, initialState }));
-  camera.standbyUpdate = standbyUpdate;
+  assignChanged(camera, { standbyUpdate });
   useImperativeHandle(ref, () => camera, [camera]);
   const { isActive, isLive } = useCameraRegistration(camera, { name, priority, hints, active });
 

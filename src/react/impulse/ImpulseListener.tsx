@@ -4,6 +4,7 @@ import { useEffect, useImperativeHandle, useState, type Ref } from 'react';
 import * as impulseListener from '../../core/impulse/impulseListener';
 import { ImpulseListenerNoise, type ImpulseListenerOptions } from '../../core/impulse/ImpulseListenerNoise';
 
+import { assignChanged } from '../assignChanged';
 import { useInvalidateOnRender } from '../useInvalidateOnRender';
 import { useVirtualCamera } from '../VirtualCameraContext';
 
@@ -27,8 +28,7 @@ export function ImpulseListener({ shake, enabled = true, ref, ...settings }: Imp
   const invalidate = useThree((state) => state.invalidate);
   const params = impulseListener.createParams(settings);
   const [listener] = useState(() => new ImpulseListenerNoise(params));
-  Object.assign(listener, params);
-  listener.enabled = enabled;
+  assignChanged(listener, { ...params, enabled });
 
   useImperativeHandle(ref, () => listener, [listener]);
   useInvalidateOnRender();

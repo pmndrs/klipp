@@ -1,6 +1,6 @@
 import { useThree } from '@react-three/fiber';
 import { create } from '@react-three/test-renderer';
-import { createRef } from 'react';
+import { createRef, type RefObject } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { ImpulseField } from '../../../src/core/impulse/ImpulseField';
@@ -12,7 +12,7 @@ import { Klipp } from '../../../src/react/Klipp';
 import { Noise } from '../../../src/react/noise/Noise';
 import { VirtualCamera } from '../../../src/react/VirtualCamera';
 
-import { expectPropsReachInstance, mountInCamera } from '../wiring';
+import { expectPropsReachInstance, expectRefChangesKept, mountInCamera } from '../wiring';
 
 const always = () => 1;
 
@@ -27,6 +27,16 @@ describe('ImpulseListener', () => {
     const mounted = await mountInCamera(<Noise.ImpulseListener field={kickX(5)} />);
     await mounted.frame();
     expect(mounted.state.position[0]).toBeCloseTo(5, 3);
+  });
+
+  it('keeps fields set through its ref when it renders again', async () => {
+    const field = new ImpulseField();
+    const render = (props: object, ref: RefObject<ImpulseListenerNoise | null>) => (
+      <ImpulseListener ref={ref} field={field} {...props} />
+    );
+    const props = () => ({ gain: 0.5, enabled: true });
+    await expectRefChangesKept(render, props, 'gain', { ref: 3, prop: 2, default: 1 });
+    await expectRefChangesKept(render, props, 'enabled', { ref: false, prop: false, default: true });
   });
 
   it('passes every prop to the same listener, on mount and when props change', async () => {

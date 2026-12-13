@@ -570,6 +570,22 @@ describe('VirtualCamera - standbyUpdate prop', () => {
     await renderer.update(scene('always'));
     expect(ref.current!.standbyUpdate).toBe('always');
   });
+
+  it('keeps a value set through its ref when it renders again, until the prop changes', async () => {
+    const ref = createRef<VirtualCameraThree>();
+    const scene = (standbyUpdate?: 'always' | 'never') => (
+      <Klipp>
+        <VirtualCamera name="a" priority={10} standbyUpdate={standbyUpdate} ref={ref} />
+      </Klipp>
+    );
+
+    const renderer = await create(scene('always'));
+    ref.current!.standbyUpdate = 'never';
+    await renderer.update(scene('always'));
+    expect(ref.current!.standbyUpdate).toBe('never');
+    await renderer.update(scene());
+    expect(ref.current!.standbyUpdate).toBe('roundRobin');
+  });
 });
 
 describe('VirtualCamera ref', () => {

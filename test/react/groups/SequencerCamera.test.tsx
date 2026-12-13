@@ -1,5 +1,5 @@
 import { create } from '@react-three/test-renderer';
-import { createRef } from 'react';
+import { createRef, type RefObject } from 'react';
 import { describe, expect, it } from 'vitest';
 
 import { BlendCurves } from '../../../src/core/blend/BlendCurves';
@@ -13,6 +13,8 @@ import { Klipp } from '../../../src/react/Klipp';
 import { useKlipp } from '../../../src/react/KlippContext';
 import { VirtualCamera } from '../../../src/react/VirtualCamera';
 import { useIsLiveVirtualCamera } from '../../../src/react/VirtualCameraContext';
+
+import { expectRefChangesKept } from '../wiring';
 
 function CoreReader({ onRead }: { onRead: (core: KlippThree) => void }) {
   onRead(useKlipp());
@@ -81,5 +83,14 @@ describe('SequencerCamera (React wrapper)', () => {
     await renderer.update(scene(10));
     await renderer.advanceFrames(2, 0.1);
     expect(childLive).toBe(false);
+  });
+
+  it('keeps fields set through its ref when it renders again', async () => {
+    const render = (props: object, ref: RefObject<SequencerCameraCore | null>) => (
+      <SequencerCamera ref={ref} name="sequence" {...props} />
+    );
+    const props = () => ({ paused: false, loop: true });
+    await expectRefChangesKept(render, props, 'paused', { ref: true, prop: true, default: false });
+    await expectRefChangesKept(render, props, 'loop', { ref: false, prop: false, default: false });
   });
 });

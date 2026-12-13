@@ -1,5 +1,5 @@
 import { create } from '@react-three/test-renderer';
-import { createRef } from 'react';
+import { createRef, type RefObject } from 'react';
 import { describe, expect, it } from 'vitest';
 
 import { BlendCurves } from '../../../src/core/blend/BlendCurves';
@@ -12,6 +12,8 @@ import { ClearShot } from '../../../src/react/groups/ClearShot';
 import { Klipp } from '../../../src/react/Klipp';
 import { useKlipp } from '../../../src/react/KlippContext';
 import { VirtualCamera } from '../../../src/react/VirtualCamera';
+
+import { expectRefChangesKept } from '../wiring';
 
 function CoreReader({ onRead }: { onRead: (core: KlippThree) => void }) {
   onRead(useKlipp());
@@ -56,5 +58,15 @@ describe('ClearShot (React wrapper)', () => {
     expect(ref.current!.activateAfter).toBe(1);
     expect(ref.current!.minDuration).toBe(2);
     expect(ref.current!.defaultBlend).toBe(linear);
+  });
+
+  it('keeps fields set through its ref when it renders again', async () => {
+    const render = (props: object, ref: RefObject<ClearShotCore | null>) => (
+      <ClearShot ref={ref} name="shot" {...props} />
+    );
+    const props = () => ({ activateAfter: 0.5, standbyUpdate: 'always' });
+    await expectRefChangesKept(render, props, 'activateAfter', { ref: 3, prop: 1, default: 0 });
+    const standby = { ref: 'never', prop: 'never', default: 'roundRobin' };
+    await expectRefChangesKept(render, props, 'standbyUpdate', standby);
   });
 });
