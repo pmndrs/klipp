@@ -11,6 +11,7 @@ import { combineObstacles } from '../core/obstacles/combineObstacles';
 import { KlippThree } from '../three/KlippThree';
 import type { RefLike } from '../three/resolve/Target';
 
+import { assignChanged } from './assignChanged';
 import { CameraMixerContext, type CameraMixerScope } from './CameraMixerContext';
 import { KlippContext, ObstaclesContext, useKlipp } from './KlippContext';
 import { useMixerEvent, type CameraTransitionEventProps } from './useCameraEvent';
@@ -71,15 +72,22 @@ export function Klipp({
       applyObstacles(klipp, sources);
     };
   });
-  klipp.camera = camera;
-  klipp.mode = mode;
-  klipp.up = up ?? (camera.up.toArray() as Vec3);
+  // `setInsets` as a field, so it runs only when the prop changes.
+  const [insetsField] = useState(() => ({
+    set insets(insets: Partial<Insets>) {
+      klipp.setInsets(insets);
+    },
+  }));
+  const blendParams = klippState.createParams({ defaultBlend, customBlends });
+  const sceneUp = up ?? (camera.up.toArray() as Vec3);
+  assignChanged(klipp, { ...blendParams, mode, up: sceneUp, insetsDamping }, { camera });
+  assignChanged(insetsField, { insets });
   klipp.setSize(size.width, size.height);
-  klipp.setInsets(insets);
-  klipp.insetsDamping = insetsDamping;
-  sources.own = useMemo(() => (obstacles && 'current' in obstacles ? refObstacles(obstacles) : obstacles), [obstacles]);
-  applyObstacles(klipp, sources);
-  Object.assign(klipp, klippState.createParams({ defaultBlend, customBlends }));
+  const own = useMemo(() => (obstacles && 'current' in obstacles ? refObstacles(obstacles) : obstacles), [obstacles]);
+  if (own !== sources.own) {
+    sources.own = own;
+    applyObstacles(klipp, sources);
+  }
 
   // Children register their cameras before this runs, so it also asks for the first frame itself.
   useEffect(() => {

@@ -116,6 +116,27 @@ describe('KlippControls', () => {
     expect(controls.zoom.damping).toBe(0);
   });
 
+  it('keeps fields set through its ref when it renders again, until their props change', async () => {
+    const target = new Object3D();
+    const props = () => ({ target, distance: 8, orbit: { damping: 0.5 }, horizontal: { damping: 0.2 } });
+    const mounted = await mount(props());
+    const { controls } = mounted;
+    controls.distance = 20;
+    controls.orbit.damping = 2;
+    controls.horizontal.damping = 3;
+    controls.standbyUpdate = 'never';
+    await mounted.update(props());
+    expect(controls.distance).toBe(20);
+    expect(controls.orbit.damping).toBe(2);
+    expect(controls.horizontal.damping).toBe(3);
+    expect(controls.standbyUpdate).toBe('never');
+
+    await mounted.update({ ...props(), distance: 5, orbit: { damping: 0.1 } });
+    expect(controls.distance).toBe(5);
+    expect(controls.orbit.damping).toBe(0.1);
+    expect(controls.horizontal.damping).toBe(3);
+  });
+
   it('is the camera its children add pieces to', async () => {
     let camera: VirtualCamera | undefined;
     const mounted = await mount({}, <CameraReader onRead={(c) => (camera = c)} />);

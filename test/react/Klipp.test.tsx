@@ -186,6 +186,31 @@ describe('Klipp / useKlipp', () => {
     expect(klipp!.obstacles).toBeNull();
   });
 
+  it('keeps fields set on the core when it renders again, until their props change', async () => {
+    let klipp: KlippThree | undefined;
+    const obstacles = new MeshObstaclesThree();
+    const scene = (insetsDamping: number) => (
+      <Klipp insets={{ left: 320 }} insetsDamping={insetsDamping} mode="enabled">
+        <Reader onRead={(c) => (klipp = c)} />
+      </Klipp>
+    );
+
+    const renderer = await create(scene(0.5));
+    klipp!.mode = 'standby';
+    klipp!.insetsDamping = 2;
+    klipp!.setInsets({ left: 10 });
+    klipp!.obstacles = obstacles;
+    await renderer.update(scene(0.5));
+    expect(klipp!.mode).toBe('standby');
+    expect(klipp!.insetsDamping).toBe(2);
+    expect(klipp!.insets.left).toBe(10);
+    expect(klipp!.obstacles).toBe(obstacles);
+
+    await renderer.update(scene(1));
+    expect(klipp!.insetsDamping).toBe(1);
+    expect(klipp!.mode).toBe('standby');
+  });
+
   it('casts against and updates what an obstacles ref points to, once it is set', async () => {
     let klipp: KlippThree | undefined;
     let updates = 0;
