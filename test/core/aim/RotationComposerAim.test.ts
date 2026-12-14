@@ -91,6 +91,22 @@ describe('RotationComposerAim', () => {
     expect(maxDrift).toBeLessThan(1e-6);
   });
 
+  it('turns with the orbit when the target was behind the camera', () => {
+    const pose = targetPose.create();
+    vec3.set(pose.position, 0, 0, -5);
+    const aim = new RotationComposerAim(pose, { damping: 1000 });
+    const out = cameraState.create();
+    aim.update(out, 1 / 60, true);
+    const before = quat.copy(quat.create(), out.quaternion);
+
+    vec3.set(pose.position, 0, 0, 5);
+    quat.setAxisAngle(out.rotationDampingBypass, [0, 1, 0], 0.2);
+    aim.update(out, 1 / 60, false);
+
+    const expected = quat.multiply(quat.create(), out.rotationDampingBypass, before);
+    expect(quat.getAngle(out.quaternion, expected)).toBeLessThan(1e-3);
+  });
+
   it('matches rotationComposer.update step for step on a TargetPose the caller updates', () => {
     const composed = { damping: 0.3, deadZone: [0.1, 0.1] as [number, number] };
     expectSameAs(

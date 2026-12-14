@@ -207,7 +207,11 @@ function turnWithOrbit(rotation: Quat, bypass: Quat, position: Vec3, target: Vec
   vec3.subtract(scratchToTarget, target, position);
   vec3.transformQuat(scratchToTarget, scratchToTarget, quat.conjugate(scratchInverse, bypass));
   vec3.transformQuat(scratchToTarget, scratchToTarget, quat.conjugate(scratchInverse, scratchLevel));
-  if (scratchToTarget[2] >= 0) return;
+  if (scratchToTarget[2] >= 0) {
+    // A target behind the camera has no place on screen to keep.
+    quat.normalize(rotation, quat.multiply(rotation, bypass, rotation));
+    return;
+  }
   lookRotation(scratchOrbitLook, position, target, up, rotation);
   cameraSpace.rotateToDirection(rotation, scratchOrbitLook, scratchToTarget, up);
   quat.multiply(rotation, rotation, quat.setAxisAngle(scratchLocalRotation, basis.back, roll));
