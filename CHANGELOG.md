@@ -2,6 +2,8 @@
 
 All notable changes to `@pmndrs/klipp` are listed here. Versions follow [semver](https://semver.org); while the version is `0.x`, minor releases can include breaking changes, and those are called out first.
 
+## 0.21.0 - Unreleased
+
 ## [0.20.0](https://github.com/pmndrs/klipp/releases/tag/v0.20.0) - 2026-12-14 - Line of Sight
 
 This release keeps the camera clear of the scene: `Deoccluder`, `Decollider`, `ShotQualityEvaluator` and `ClearShot`, casting against your physics engine or the meshes of the scene. Blends also follow cameras that move and stay smooth when cut short.
