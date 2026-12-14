@@ -91,7 +91,7 @@ export function resolveTargetSize(
   if (radius !== undefined) return false;
 
   const object = resolveTargetObject3D(target);
-  if (!object) return false;
+  if (!object || (!isGeometryObject(object) && object.children.length === 0)) return false;
   const bounds = isGeometryObject(object) ? geometryBounds(object, dynamicSize) : subtreeBoundsOf(object, dynamicSize);
   if (!bounds || bounds.isEmpty()) return false;
   bounds.getSize(outSize);

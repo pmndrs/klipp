@@ -14,7 +14,7 @@ import {
   Uint16BufferAttribute,
   Vector3,
 } from 'three';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { resolveTargetPosition, resolveTargetRotation, resolveTargetSize } from '../../../src/three/resolve/Target';
 
@@ -141,6 +141,19 @@ describe('resolveTargetSize', () => {
     side.position.set(5, 0, 0);
     expect(measure(false)).toEqual([12, 6, 4, 2, 1, 0]);
     expect(measure(true)).toEqual([16, 6, 4, 4, 1, 0]);
+  });
+
+  it('skips an object with nothing below it, and measures a Mesh added to it later', () => {
+    const group = new Group();
+    const updateWorldMatrix = vi.spyOn(group, 'updateWorldMatrix');
+    const size = new Vector3();
+
+    expect(resolveTargetSize(size, group)).toBe(false);
+    expect(updateWorldMatrix).not.toHaveBeenCalled();
+
+    group.add(new Mesh(new BoxGeometry(2, 2, 2)));
+    expect(resolveTargetSize(size, group)).toBe(true);
+    expect(size.toArray()).toEqual([2, 2, 2]);
   });
 
   it('measures a skinned mesh in its current pose', () => {
