@@ -156,6 +156,21 @@ describe('decollider.update', () => {
     expect(out.position[0]).toBeLessThan(1);
   });
 
+  it('keeps looking the same way when it pushes the camera past the point the Aim looks at', () => {
+    const { out, state, params } = setup();
+    out.hasTarget = true;
+    const frame = (position: Vec3, lookAt: Vec3) => {
+      shot(out, position);
+      vec3.copy(out.lookAtTarget, lookAt);
+      lookRotation(out.quaternion, out.position, out.lookAtTarget, out.referenceUp, quat.identity(out.quaternion));
+      decollider.update(out, state, params, walls(2), null, 0.1, false);
+    };
+    frame([0, 0, 1.5], [0, 0, 0]);
+    frame([0, 0, 10], [0, 0, 6]);
+    expect(out.position[2]).toBeCloseTo(1.799, 6);
+    expect(vec3.transformQuat(vec3.create(), [0, 0, -1], out.quaternion)[2]).toBeCloseTo(-1, 6);
+  });
+
   it('pushes a camera that touches an obstacle toward its target, cameraRadius off it', () => {
     const { out, state, frame } = setup();
     frame(walls(10.1), null);

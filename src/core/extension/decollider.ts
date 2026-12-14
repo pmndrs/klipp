@@ -89,6 +89,9 @@ const scratchAhead: Vec3 = [0, 0, 0];
 const scratchWay: Vec3 = [0, 0, 0];
 const scratchLocal: Vec3 = [0, 0, 0];
 const scratchLook: Quat = [0, 0, 0, 1];
+const scratchStart: Vec3 = [0, 0, 0];
+const scratchMoved: Vec3 = [0, 0, 0];
+const scratchFramed: Vec3 = [0, 0, 0];
 
 function forget(state: DecolliderState): void {
   obstacleDistance.reset(state);
@@ -179,6 +182,7 @@ export function update(
   const point = anchorOf(out);
   const framed = lineOfSight.target(out);
   if (framed) cameraSpace.fromWorld(scratchLocal, out.position, out.quaternion, framed);
+  vec3.copy(scratchStart, out.position);
   vec3.normalize(scratchUp, out.referenceUp);
 
   const heightBeforeLift = vec3.dot(out.position, scratchUp);
@@ -224,7 +228,12 @@ export function update(
   }
 
   if (framed && moved && scratchLocal[2] < 0) {
-    lookRotation(scratchLook, out.position, framed, out.referenceUp, out.quaternion);
+    // A point the camera moved up to or past is framed from further along its line, ahead of the camera.
+    const toFramed = vec3.subtract(scratchFramed, framed, scratchStart);
+    const depth = vec3.length(toFramed);
+    const ahead = vec3.dot(vec3.subtract(scratchMoved, out.position, scratchStart), toFramed) / depth + nearest;
+    vec3.scaleAndAdd(scratchFramed, scratchStart, toFramed, Math.max(1, ahead / depth));
+    lookRotation(scratchLook, out.position, scratchFramed, out.referenceUp, out.quaternion);
     cameraSpace.rotateToDirection(out.quaternion, scratchLook, scratchLocal, out.referenceUp);
   }
   return moving;
