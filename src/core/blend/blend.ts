@@ -329,7 +329,7 @@ function easeSources<Name>(transition: BlendTransition<Name>, dt: number): void 
 }
 
 /** The most sources mixed live each frame, which bounds the cost of a long chain of blends cut short. */
-const liveSourceLimit = 6;
+const liveSourceLimit = 4;
 
 /** Below this share together, the oldest sources add next to nothing to the shot. */
 const negligibleShare = 1e-3;
