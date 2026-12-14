@@ -9,9 +9,10 @@ import { BlendHints } from './BlendHints';
 /** Stateful wrapper over the blend functions, resolving camera states by name. */
 export class BlendDriver<Name> {
   readonly state = blend.create<Name>();
-  private readonly getState: (name: Name) => CameraState;
+  private readonly getState: (name: Name) => CameraState | undefined;
 
-  constructor(getState: (name: Name) => CameraState) {
+  /** `getState` gives each camera's state by name, `undefined` for one that is gone. */
+  constructor(getState: (name: Name) => CameraState | undefined) {
     this.getState = getState;
   }
 
@@ -34,13 +35,14 @@ export class BlendDriver<Name> {
     return blend.targetName(this.state);
   }
 
-  /** Set the transition destination. Retargeting during a blend starts from the current output. */
+  /** Set the transition destination, if it has a state. Retargeting mid-blend starts from the current output. */
   setTarget(toName: Name, definition: BlendDefinition, hints: BlendHints = BlendHints.none): void {
     if (toName === blend.targetName(this.state)) return;
-    blend.setTarget(this.state, toName, this.getState(toName), definition, hints);
+    const toState = this.getState(toName);
+    if (toState) blend.setTarget(this.state, toName, toState, definition, hints);
   }
 
-  /** Remove a candidate without discarding the current output. */
+  /** Remove a candidate, keeping the current output. A blend from it finishes from its state, if it has one. */
   forget(name: Name): void {
     const { sources, sourceCount } = this.state.transition;
     let mixed = false;

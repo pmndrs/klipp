@@ -1,5 +1,5 @@
 import type { SplineDollyBodyThree } from '@pmndrs/klipp/three';
-import { useState, type RefObject } from 'react';
+import { useRef, useState, type RefObject } from 'react';
 
 import { caughtUp } from './cameras/useArrival';
 import { locate, progressThrough, tramCut, type Location, type SectionId } from './page/layout';
@@ -13,6 +13,10 @@ export type Ride = 'dive' | 'alley';
 const isRide = (id: SectionId): id is Ride => id === 'dive' || id === 'alley';
 
 export type Tour = {
+  /** How far the page has scrolled, in screens. */
+  scroll: number;
+  /** Takes the page's scroll, in screens. */
+  onScroll: (screens: number) => void;
   /** Where the page is. The text follows it at once. */
   at: Location;
   /** The section whose shot is on: where the page is, or a ride still on its way to its end. */
@@ -30,30 +34,32 @@ export type Tour = {
 };
 
 /**
- * Which shot is on as the page scrolls to `scroll` screens, and how far its camera has come. `dollies` are the rides'
- * dollies, which tell whether a ride has caught up as the page leaves it.
+ * Which shot is on as the page scrolls, and how far its camera has come. `dollies` are the rides' dollies, which tell
+ * whether a ride has caught up as the page leaves it.
  */
-export function useTour(scroll: number, dollies: Record<Ride, RefObject<SplineDollyBodyThree | null>>): Tour {
-  const at = locate(scroll);
-  const [section, setSection] = useState(at.id);
+export function useTour(dollies: Record<Ride, RefObject<SplineDollyBodyThree | null>>): Tour {
+  const [scroll, setScroll] = useState(0);
   const [finishing, setFinishing] = useState<Ride | null>(null);
   const [held, setHeld] = useState<Record<Ride, number>>({ dive: 0, alley: 0 });
-  let leaving = finishing;
-  if (at.id !== section) {
-    leaving = isRide(section) && !caughtUp(dollies[section].current) ? section : null;
-    setSection(at.id);
-    setFinishing(leaving);
-  }
-  const shot = leaving ?? at.id;
-  const progress = { ...held, tram: progressThrough(at, 'tram', leaving) };
+  const at = locate(scroll);
+  const section = useRef(at.id);
+  const shot = finishing ?? at.id;
+  const progress = { ...held, tram: progressThrough(at, 'tram', finishing) };
   if (isRide(shot)) {
-    progress[shot] = progressThrough(at, shot, leaving);
+    progress[shot] = progressThrough(at, shot, finishing);
     if (progress[shot] !== held[shot]) setHeld({ ...held, [shot]: progress[shot] });
   }
   return {
+    scroll,
+    onScroll: (screens) => {
+      setScroll(screens);
+      const left = section.current;
+      section.current = locate(screens).id;
+      if (section.current !== left) setFinishing(isRide(left) && !caughtUp(dollies[left].current) ? left : null);
+    },
     at,
     shot,
-    finishing: leaving,
+    finishing,
     arrive: () => setFinishing(null),
     progress,
     tramSide: shot === 'tram' && progress.tram >= tramCut,

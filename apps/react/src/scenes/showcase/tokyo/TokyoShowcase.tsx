@@ -44,12 +44,11 @@ const modelUrl = 'https://sketchfab.com/3d-models/littlest-tokyo-94b24a60dc1b482
 export function TokyoShowcase({ ready, onReady, quality }: ShowcaseProps) {
   const [freeLook, setFreeLook] = useState(false);
   const [touring, setTouring] = useState(autoplay);
-  const [scroll, setScroll] = useState(0);
   const story = useRef<HTMLDivElement>(null);
   const diveDolly = useRef<SplineDollyBodyThree>(null);
   const alleyDolly = useRef<SplineDollyBodyThree>(null);
-  const tour = useTour(scroll, { dive: diveDolly, alley: alleyDolly });
-  const { at, shot, finishing, arrive, progress, tramSide, mascotSlide } = tour;
+  const tour = useTour({ dive: diveDolly, alley: alleyDolly });
+  const { scroll, onScroll, at, shot, finishing, arrive, progress, tramSide, mascotSlide } = tour;
   const hd = quality === 'hd';
 
   return (
@@ -61,7 +60,7 @@ export function TokyoShowcase({ ready, onReady, quality }: ShowcaseProps) {
           <Story
             ref={story}
             atHero={at.id === 'hero'}
-            onScroll={setScroll}
+            onScroll={onScroll}
             freeLook={freeLook}
             touring={touring}
             setTouring={setTouring}>

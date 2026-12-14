@@ -11,7 +11,7 @@ This release keeps the camera clear of the scene: `Deoccluder`, `Decollider`, `S
 - `InputSystem.mouse` holds the buttons as `MouseButtons` bitmasks in `held`, `pressed` and `released`, in place of the `buttons` sets. ([#184](https://github.com/pmndrs/klipp/pull/184))
 - `KlippControls` no longer takes `orbitStyle`, `orbits` and `splineCurvature` in `orbit`: it orbits on a sphere. ([#211](https://github.com/pmndrs/klipp/pull/211))
 - `ImpulseField`'s `generate` and `sample` and `ImpulseListenerNoise`'s `update` no longer take `now`: impulses play by the field's `clock`. ([#213](https://github.com/pmndrs/klipp/pull/213))
-- `TargetRegistry`, `TargetSlot`, `RegisteredTarget`, `KlippThree.targets`, the `targetSlot` of pieces and the `targetSlots` and `slotOf` of `TargetGroup` are no longer public. ([#208](https://github.com/pmndrs/klipp/pull/208), [#212](https://github.com/pmndrs/klipp/pull/212))
+- `TargetRegistry`, `TargetSlot`, `RegisteredTarget`, `KlippThree.targets`, the `targetSlot` of pieces and the `targetSlots` and `slotOf` of `TargetGroup` are no longer public. A custom piece reads its target with `readTargetPose`. ([#208](https://github.com/pmndrs/klipp/pull/208), [#212](https://github.com/pmndrs/klipp/pull/212))
 - `blend.tick` takes a function that gives each camera's state by name, in place of `targetState`, and `BlendTransition` lists the cameras it blends from in `sources`, in place of `fromNames`, `fromWeights` and `fromCount`. ([#213](https://github.com/pmndrs/klipp/pull/213))
 - `AngleContinuity` holds a `turn` as well: `{ delta: NaN, turn: [0, 0, 0, 1] }`. ([#213](https://github.com/pmndrs/klipp/pull/213))
 - `RotationComposerState.damper` is a `Vector3DamperState`. ([#213](https://github.com/pmndrs/klipp/pull/213))
@@ -41,7 +41,7 @@ This release keeps the camera clear of the scene: `Deoccluder`, `Decollider`, `S
 ### 🐛 Bug Fixes
 
 - A blend follows the camera it leaves until it ends, instead of starting from where that camera stood, so a blend between two cameras chasing a car keeps the car in view. So does a blend cut short, and one away from a camera turned off with `active`. ([#213](https://github.com/pmndrs/klipp/pull/213))
-- Blends turn smoothly when cut short, between cameras looking at different subjects, and to or from a camera looking straight down. ([#203](https://github.com/pmndrs/klipp/pull/203), [#213](https://github.com/pmndrs/klipp/pull/213))
+- Blends turn smoothly when cut short, between cameras looking at different subjects, and to or from a camera looking straight down. A blend has a `lookAtTarget` only when both cameras have one. ([#203](https://github.com/pmndrs/klipp/pull/203), [#213](https://github.com/pmndrs/klipp/pull/213))
 - `RotationComposer` keeps the horizon level with the target off center and while it damps a turn, and so do `CameraOffset`, `Decollider` and `Deoccluder`. ([#213](https://github.com/pmndrs/klipp/pull/213))
 - A component keeps the fields set through its `ref` when it renders again, until their props change. ([#215](https://github.com/pmndrs/klipp/pull/215))
 - `maxSpeed` caps the camera's speed instead of each axis on its own, which let it move up to 1.7× faster on a diagonal. ([#212](https://github.com/pmndrs/klipp/pull/212))

@@ -119,7 +119,7 @@ function finite(values: ArrayLike<number>): boolean {
 function checkMixer(mixer: CameraMixer, label: string): void {
   const { transition, output } = mixer.state.blend;
   if (!transition.active) return;
-  if (transition.sourceCount > 6) throw new Error(`${label}: ${transition.sourceCount} sources`);
+  if (transition.sourceCount > 4) throw new Error(`${label}: ${transition.sourceCount} sources`);
   let total = 0;
   for (let i = 0; i < transition.sourceCount; i++) {
     const weight = transition.sources[i].weight;

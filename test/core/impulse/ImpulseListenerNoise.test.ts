@@ -1,5 +1,5 @@
 import { quat, vec3 } from 'math';
-import { describe, expect, it, onTestFinished } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import * as cameraState from '../../../src/core/cameraState';
 import { ImpulseField, impulseField } from '../../../src/core/impulse/ImpulseField';
@@ -81,6 +81,15 @@ describe('ImpulseListenerNoise', () => {
     }
   });
 
+  it("stops reporting in flight while the field's clock stands, until it moves again", () => {
+    const listener = new ImpulseListenerNoise({ field: kickX(3) });
+    const out = cameraState.create();
+    expect(listener.update(out, 0.1, false)).toBe(true);
+    expect(listener.update(out, 0.1, false)).toBe(false);
+    time = 0.6;
+    expect(listener.update(out, 0.1, false)).toBe(true);
+  });
+
   it('turns the offset with the camera only in cameraSpace', () => {
     const run = (cameraSpace: boolean) => {
       const out = cameraState.create();
@@ -151,6 +160,24 @@ describe('ImpulseListenerNoise', () => {
       expect(shaken()).toEqual(held);
       time = 0.6;
       expect(shaken()).not.toEqual(held);
+    });
+
+    it('moves one frame, not the gap between them, after its field or clock changes', () => {
+      const shake = new BasicMultiChannelPerlinNoise({ rotationAmplitude: [20, 0, 0] });
+      const update = vi.spyOn(shake, 'update');
+      const listener = new ImpulseListenerNoise({ field: fieldAt(1), shake });
+      const out = cameraState.create();
+      listener.update(out, 0.1, false);
+      time = 1.1;
+      listener.update(out, 0.1, false);
+      expect(update.mock.lastCall?.[1]).toBeCloseTo(0.1, 9);
+
+      listener.field = fieldAt(100);
+      listener.update(out, 0.1, false);
+      expect(update.mock.lastCall?.[1]).toBe(0.1);
+      listener.field.clock = () => 500;
+      listener.update(out, 0.1, false);
+      expect(update.mock.lastCall?.[1]).toBe(0.1);
     });
   });
 });

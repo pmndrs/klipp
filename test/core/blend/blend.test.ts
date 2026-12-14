@@ -328,7 +328,7 @@ describe('blend.tick', () => {
       to(name);
       expect(tick(0)).toBeCloseTo(before, 9);
     }
-    expect(state.transition.sourceCount).toBe(6);
+    expect(state.transition.sourceCount).toBe(4);
     const frozen = state.transition.sources[0];
     expect(frozen.name).toBeNull();
 
@@ -384,7 +384,7 @@ describe('blend.tick', () => {
     blend.tick(state, 0, (name) => all[name]);
 
     let time = 0;
-    for (const [i, name] of ['looking', 'free', 'looking', 'free', 'looking'].entries()) {
+    for (const [i, name] of ['looking', 'free', 'looking', 'free'].entries()) {
       for (let frame = 0; frame < 6 + i; frame++) {
         time += 1 / 60;
         move(time);

@@ -17,6 +17,21 @@ const cut = { curve: BlendCurves.linear, time: 0 };
 const linear2s = { curve: BlendCurves.linear, time: 2 };
 
 describe('BlendDriver', () => {
+  it('skips a target with no state, and forgets a camera already gone from the lookup', () => {
+    const states: Partial<Record<'a' | 'b' | 'c', CameraState>> = { a: stateAt(0), b: stateAt(10) };
+    const driver = new BlendDriver<'a' | 'b' | 'c'>((name) => states[name]);
+    driver.setTarget('a', cut);
+    driver.tick(0);
+    driver.setTarget('b', linear2s);
+    driver.tick(1);
+
+    driver.setTarget('c', cut);
+    expect(driver.blendTargetName).toBe('b');
+    delete states.a;
+    driver.forget('a');
+    expect(driver.tick(0.5).position.every(Number.isFinite)).toBe(true);
+  });
+
   it('starts empty, and snaps to its first target without blending', () => {
     const states = { a: stateAt(5) };
     const driver = new BlendDriver<'a'>((name) => states[name]);
