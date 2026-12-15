@@ -8,6 +8,7 @@ All notable changes to `@pmndrs/klipp` are listed here. Versions follow [semver]
 
 - A blend whose target camera is removed while another one takes over in the same frame goes on at the speed it had, instead of stopping for a frame. That is what happens when a React component with a `key` mounts again for a new target.
 - A blend from a camera that was removed can be cut short without the shot jumping to the camera it was heading to.
+- `OrbitFollow` keeps its radius while it has no target, so a camera turned on again during the blend away from it goes on from where it was instead of jumping out.
 
 ## [0.20.0](https://github.com/pmndrs/klipp/releases/tag/v0.20.0) - 2026-12-14 - Line of Sight
 
