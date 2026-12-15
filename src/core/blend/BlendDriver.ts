@@ -42,12 +42,15 @@ export class BlendDriver<Name> {
     if (toState) blend.setTarget(this.state, toName, toState, definition, hints);
   }
 
-  /** Remove a candidate, keeping the current output. A blend from it finishes from its state, if it has one. */
+  /**
+   * Remove a candidate, keeping the current output. A blend from it finishes from its state, if it has one, and so
+   * does a blend to it when a new target is set before the next `tick`.
+   */
   forget(name: Name): void {
-    const { sources, sourceCount } = this.state.transition;
-    let mixed = false;
-    for (let i = 0; i < sourceCount; i++) mixed ||= sources[i].name === name;
-    blend.forget(this.state, name, mixed ? this.getState(name) : undefined);
+    const { sources, sourceCount, active, toName } = this.state.transition;
+    let held = active && toName === name;
+    for (let i = 0; i < sourceCount; i++) held ||= sources[i].name === name;
+    blend.forget(this.state, name, held ? this.getState(name) : undefined);
   }
 
   /** Advance the blend and return the reusable output state. Blend hints arc around `up`. */

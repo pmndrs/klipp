@@ -378,9 +378,14 @@ export function update(
   const horizontalMoving = inputAxis.update(state.horizontal, dt, horizontalCenter(state, params));
   const verticalMoving = state.vertical.update(dt);
   const radialMoving = state.radial.update(dt);
+  // The camera stays put without a target, so its radius waits too.
+  if (!target) {
+    // `forward` needs a radius before the first target too.
+    if (!state.radius.hasUpdated) state.radius.value = params.radius;
+    return horizontalMoving || verticalMoving || radialMoving;
+  }
   const radius = damping.damp(state.radius, params.radius, state.radial.damping, dt).value;
   const moving = horizontalMoving || verticalMoving || radialMoving || radius !== params.radius;
-  if (!target) return moving;
   if (state.primed) {
     state.primed = false;
     primeAxes(state, params, target, state.primePosition);

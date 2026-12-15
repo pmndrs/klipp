@@ -449,6 +449,56 @@ describe('Klipp - tick(dt): blend lifecycle', () => {
     expect(core.isBlending).toBe(true);
   });
 
+  it('blends on as if the blend target stayed in place when it goes away and another camera takes over', () => {
+    const play = (removed: boolean): number[] => {
+      const klipp = new Klipp({ defaultBlend: { damping: 0.75 } });
+      let time = 0;
+      const camera = (name: string, priority: number, x: (time: number) => number) => {
+        const made = new VirtualCamera(name, { priority });
+        made.setBody({ update: (out) => void (out.position[0] = x(time)) });
+        return made;
+      };
+      klipp.add(camera('moving', 1, (t) => Math.sin(t * 3)));
+      // Enough standby cameras for 'moving' to miss its turn in the swap frame.
+      for (let i = 0; i < 4; i++) klipp.add(camera(`standby${i}`, 0, () => 0));
+      klipp.update(0);
+      const target = camera('target', 10, () => 10);
+      klipp.add(target);
+      const shots: number[] = [];
+      for (let i = 0; i < 60; i++) {
+        time = i / 60;
+        if (i === 12) {
+          if (removed) klipp.remove(target);
+          else target.priority = -1;
+          klipp.add(camera('next', 10, () => 20));
+        }
+        klipp.update(1 / 60);
+        shots.push(klipp.shot.position[0]);
+      }
+      return shots;
+    };
+    expect(play(true)).toEqual(play(false));
+  });
+
+  it('keeps a camera on screen through the frame its blend target is replaced in', () => {
+    const klipp = new Klipp({ defaultBlend: { damping: 0.75 } });
+    const from = new VirtualCamera('from', { priority: 1 });
+    klipp.add(from);
+    klipp.update(0);
+    const stop = vi.fn();
+    from.whileOnScreen(() => stop, { blendThreshold: 0.5 });
+    const target = new VirtualCamera('target', { priority: 10 });
+    klipp.add(target);
+    for (let i = 0; i < 6; i++) klipp.update(1 / 60);
+
+    klipp.remove(target);
+    klipp.add(new VirtualCamera('target', { priority: 10 }));
+    klipp.update(1 / 60);
+
+    expect(from.screenWeight).toBeGreaterThan(0.5);
+    expect(stop).not.toHaveBeenCalled();
+  });
+
   it('same fix, mirrored priorities and a MOVING fallback camera: toggling a higher-priority camera off mid-blend re-blends back to the lower-priority one, not a snap', () => {
     const core = new Klipp({ defaultBlend: { curve: BlendCurves.linear, time: 1 } });
     const main = stateAt(0); // lower priority, always registered, moves every frame (like an orbit)

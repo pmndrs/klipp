@@ -100,7 +100,41 @@ describe('OrbitFollowBody', () => {
     expect(Math.abs(settled(false))).toBeGreaterThan(1);
   });
 
+  it('keeps its radius while it has no target, and goes on from it once the target is back', () => {
+    const target = targetPose.create();
+    const body = new OrbitFollowBody<targetPose.TargetPose | null>(target, { radius: 1, radial: { damping: 0.2 } });
+    const out = cameraState.create();
+    body.update(out, 0.016, true);
+
+    body.target = null;
+    body.radius = 3;
+    for (let i = 0; i < 60; i++) body.update(out, 0.016, false);
+    body.target = target;
+    body.radius = 1;
+    body.update(out, 0.016, false);
+
+    expect(vec3.length(out.position)).toBeCloseTo(1, 6);
+  });
+
+  it('starts at the radius it has when its first target arrives', () => {
+    const body = new OrbitFollowBody<targetPose.TargetPose | null>(null, { radius: 1, radial: { damping: 0.2 } });
+    const out = cameraState.create();
+    body.update(out, 0.016, true);
+    body.radius = 3;
+    body.update(out, 0.016, false);
+    body.target = targetPose.create();
+    body.update(out, 0.016, false);
+
+    expect(vec3.length(out.position)).toBeCloseTo(3, 6);
+  });
+
   describe('forward', () => {
+    it('gives the direction of both axes before the first target', () => {
+      const body = new OrbitFollowBody<targetPose.TargetPose | null>(null, { vertical: { center: 45 } });
+      body.update(cameraState.create(), 0.016, true);
+      expectVec3(body.forward(vec3.create()), [0, -Math.SQRT1_2, -Math.SQRT1_2]);
+    });
+
     const toTarget = (out: ReturnType<typeof cameraState.create>): Vec3 =>
       vec3.normalize(vec3.create(), vec3.subtract(vec3.create(), out.target, out.position));
 
