@@ -2,6 +2,8 @@
 
 All notable changes to `@pmndrs/klipp` are listed here. Versions follow [semver](https://semver.org); while the version is `0.x`, minor releases can include breaking changes, and those are called out first.
 
+## 0.21.0 - Unreleased
+
 ## [0.20.1](https://github.com/pmndrs/klipp/releases/tag/v0.20.1) - 2026-12-15
 
 ### 🐛 Bug Fixes
