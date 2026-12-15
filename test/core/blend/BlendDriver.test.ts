@@ -171,6 +171,22 @@ describe('BlendDriver', () => {
       expect(driver.isBlending).toBe(false);
       expect(driver.liveName).toBeNull();
     });
+
+    it('blends on from the in-progress blend target it forgets, at its state, into a target set before the next tick', () => {
+      const states: Partial<Record<'a' | 'b' | 'c', CameraState>> = { a: stateAt(0), b: stateAt(10), c: stateAt(20) };
+      const driver = new BlendDriver<'a' | 'b' | 'c'>((name) => states[name]);
+      driver.setTarget('a', linear2s);
+      driver.tick(0);
+      driver.setTarget('b', linear2s);
+      driver.tick(1);
+
+      driver.forget('b');
+      delete states.b;
+      driver.setTarget('c', linear2s);
+      states.a!.position[0] = -10;
+
+      expect(driver.tick(0).position[0]).toBeCloseTo(0, 5);
+    });
   });
 
   describe('damping-based blend', () => {

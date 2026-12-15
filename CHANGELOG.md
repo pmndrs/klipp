@@ -4,6 +4,11 @@ All notable changes to `@pmndrs/klipp` are listed here. Versions follow [semver]
 
 ## 0.21.0 - Unreleased
 
+### 🐛 Bug Fixes
+
+- A blend whose target camera is removed while another one takes over in the same frame goes on at the speed it had, instead of stopping for a frame. That is what happens when a React component with a `key` mounts again for a new target.
+- A blend from a camera that was removed can be cut short without the shot jumping to the camera it was heading to.
+
 ## [0.20.0](https://github.com/pmndrs/klipp/releases/tag/v0.20.0) - 2026-12-14 - Line of Sight
 
 This release keeps the camera clear of the scene: `Deoccluder`, `Decollider`, `ShotQualityEvaluator` and `ClearShot`, casting against your physics engine or the meshes of the scene. Blends also follow cameras that move and stay smooth when cut short.

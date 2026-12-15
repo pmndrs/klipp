@@ -249,7 +249,8 @@ function play(seed: number): void {
       if (removed.delete(camera)) home.add(camera);
       else {
         home.remove(camera);
-        removed.add(camera);
+        if (rng.chance(0.5)) home.add(camera);
+        else removed.add(camera);
       }
     }
     if (rng.chance(0.01)) rng.pick(all).hints = hints(rng);
@@ -283,7 +284,56 @@ function play(seed: number): void {
   if (problem) throw new Error(`seed ${seed}: ${problem}`);
 }
 
+/** The cameras stand still, so only a blend can make the shot jump. */
+function playStill(seed: number): void {
+  const rng = random(seed);
+  const time = rng.range(0.5, 1.5);
+  const defaultBlend = rng.chance(0.5) ? { damping: time } : { curve: BlendCurves.easeInOut, time: time * 2 };
+  const klipp = new Klipp({ defaultBlend });
+  const still = (name: string, priority: number): VirtualCamera => {
+    const x = rng.range(0, 20);
+    const camera = new VirtualCamera(name, { priority });
+    camera.setBody({ update: (out) => void (out.position[0] = x) });
+    klipp.add(camera);
+    return camera;
+  };
+  still('base', 0);
+  klipp.update(1 / 60);
+  const cameras = new Map<string, VirtualCamera>();
+  let previous = klipp.shot.position[0];
+  let speed = 0;
+  for (let frame = 0; frame < 300; frame++) {
+    for (let changes = rng.chance(0.12) ? rng.int(1, 3) : 0; changes > 0; changes--) {
+      const name = rng.pick(['a', 'b', 'c', 'd']);
+      const camera = cameras.get(name);
+      const change = camera ? rng.pick(['remount', 'remove', 'toggle', 'priority'] as const) : 'mount';
+      if (change === 'toggle') camera!.active = !camera!.active;
+      else if (change === 'priority') camera!.priority = rng.int(1, 6);
+      else {
+        if (camera) klipp.remove(camera);
+        if (change === 'remove') cameras.delete(name);
+        else cameras.set(name, still(name, rng.int(1, 6)));
+      }
+    }
+    klipp.update(1 / 60);
+    const x = klipp.shot.position[0];
+    // Scaled by the blend time, so one limit fits every blend.
+    const jump = Math.abs(x - previous - speed) * time * time;
+    if (jump > 0.5) throw new Error(`seed ${seed}, frame ${frame}: the shot jumps from ${previous} to ${x}`);
+    speed = x - previous;
+    previous = x;
+  }
+}
+
 describe('Klipp - random sequences of blends', () => {
+  it(
+    `never makes the shot jump while cameras come and go, over ${runs} random runs`,
+    () => {
+      for (let seed = firstSeed; seed < firstSeed + runs; seed++) playStill(seed);
+    },
+    10_000 + runs * 50,
+  );
+
   it(
     `keeps the shot finite, the blends consistent and off cameras let go, over ${runs} random runs`,
     () => {

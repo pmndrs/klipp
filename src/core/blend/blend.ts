@@ -85,8 +85,7 @@ export const targetName = <Name>(state: BlendState<Name>): Name | null =>
 /** Whether the output follows `name`: the camera it heads to or settled on, or one it blends from with a share. */
 export function holds<Name>(state: BlendState<Name>, name: Name): boolean {
   const transition = state.transition;
-  if (!transition.active) return name === state.liveName;
-  if (name === transition.toName) return true;
+  if (name === targetName(state)) return true;
   for (let i = 0; i < transition.sourceCount; i++) {
     if (transition.sources[i].name === name && transition.sources[i].weight > 0) return true;
   }
@@ -114,8 +113,8 @@ export function setTarget<Name>(
   }
 
   const transition = state.transition;
-  cameraState.copy(transition.from, state.output);
   mixSources(state);
+  cameraState.copy(transition.from, state.output);
   transition.active = true;
   transition.toName = toName;
   transition.definition = definition;
@@ -132,10 +131,13 @@ export function setTarget<Name>(
 function mixSources<Name>(state: BlendState<Name>): void {
   const transition = state.transition;
   if (!transition.active) {
+    // The blend target went away: its sources still make up the output.
+    if (state.liveName === null) return;
     transition.sourceCount = 0;
-    if (state.liveName !== null) addSource(transition, state.liveName, 1, 0, BlendHints.none, null);
+    addSource(transition, state.liveName, 1, 0, BlendHints.none, null);
     return;
   }
+  if (transition.sourceCount === 0) addSource(transition, null, 1, 0, BlendHints.none, null, transition.from);
   const t = transition.weight;
   const speed = transition.speed;
   let total = 0;
@@ -156,11 +158,12 @@ function mixSources<Name>(state: BlendState<Name>): void {
 /** Adds a last source of `name` with the transition it comes from, so the mix goes on blending it the way it was. */
 function addSource<Name>(
   transition: BlendTransition<Name>,
-  name: Name,
+  name: Name | null,
   weight: number,
   velocity: number,
   hints: BlendHints,
   angle: AngleContinuity | null,
+  lastState?: CameraState,
 ): void {
   const sources = transition.sources;
   // Grows only past the most sources ever mixed at once; later transitions reuse the slots.
@@ -170,6 +173,7 @@ function addSource<Name>(
   source.weight = weight;
   source.velocity = velocity;
   source.hints = hints;
+  if (lastState) cameraState.copy(source.lastState, lastState);
   if (angle) {
     source.angle.delta = angle.delta;
     vec4.copy(source.angle.turn, angle.turn);
@@ -200,8 +204,9 @@ function removeSource<Name>(transition: BlendTransition<Name>, index: number): v
 /** Share of `name` in the output, from `0` to `1`. */
 export function weightOf<Name>(state: BlendState<Name>, name: Name): number {
   const transition = state.transition;
-  if (!transition.active) return state.liveName === name ? 1 : 0;
-  const t = transition.weight;
+  if (!transition.active && state.liveName === name) return 1;
+  // Once the blend target went away, its sources make up the whole output.
+  const t = transition.active ? transition.weight : 0;
   let weight = transition.toName === name ? t : 0;
   for (let i = 0; i < transition.sourceCount; i++) {
     if (transition.sources[i].name === name) weight += transition.sources[i].weight * (1 - t);
@@ -209,7 +214,10 @@ export function weightOf<Name>(state: BlendState<Name>, name: Name): number {
   return weight;
 }
 
-/** Drop a camera that went away, keeping the current output. A blend from it finishes from `lastState`, its state. */
+/**
+ * Drop a camera that went away, keeping the current output. A blend from it finishes from `lastState`, its state, and
+ * so does a blend to it when a new target is set before the next `tick`.
+ */
 export function forget<Name>(state: BlendState<Name>, name: Name, lastState?: CameraState): void {
   const transition = state.transition;
   for (let i = transition.sourceCount - 1; i >= 0; i--) {
@@ -223,6 +231,14 @@ export function forget<Name>(state: BlendState<Name>, name: Name, lastState?: Ca
     }
   }
   if (transition.active && transition.toName === name) {
+    if (lastState) {
+      mixSources(state);
+      const source = transition.sources[transition.sourceCount - 1];
+      source.name = null;
+      cameraState.copy(source.lastState, lastState);
+    } else {
+      transition.sourceCount = 0;
+    }
     transition.active = false;
     transition.toName = null;
     state.liveName = null;
@@ -270,8 +286,10 @@ export function tick<Name>(
       transition.toName = null;
       transition.sourceCount = 0;
     }
-  } else if (state.liveName !== null && targetState) {
-    cameraState.copy(state.output, targetState);
+  } else if (!transition.active) {
+    // The sources may move on while the output stands still, so the next blend starts from the output.
+    transition.sourceCount = 0;
+    if (state.liveName !== null && targetState) cameraState.copy(state.output, targetState);
   }
 
   return state.output;

@@ -210,6 +210,73 @@ describe('blend.tick', () => {
     expect((tick(1 / 60) - previous) / speed).toBeGreaterThan(0.9);
   });
 
+  it('keeps the shot moving at the speed it had when the camera a blend heads to goes away for another', () => {
+    const { all, state, tick } = onLine(0, 10, 20);
+    const damped = (name: string) => blend.setTarget(state, name, all[name], { damping: 0.75 });
+    damped('b');
+    let previous = tick(0);
+    let speed = 0;
+    for (let i = 0; i < 10; i++) {
+      const x = tick(1 / 60);
+      speed = x - previous;
+      previous = x;
+    }
+    blend.forget(state, 'b', all.b);
+    all.b.position[0] = 1000;
+    damped('c');
+    const step = (tick(1 / 60) - previous) / speed;
+    expect(step).toBeGreaterThan(0.9);
+    expect(step).toBeLessThan(1.5);
+  });
+
+  it.each([
+    ['goes away for another', true],
+    ['is cut short for another', false],
+  ])('keeps the shot in place when a blend from a camera that is gone %s', (_, forgotten) => {
+    const { all, state, tick } = onLine(0, 10, 20);
+    const damped = (name: string) => blend.setTarget(state, name, all[name], { damping: 0.75 });
+    blend.forget(state, 'a', all.a);
+    damped('b');
+    let previous = tick(0);
+    let speed = 0;
+    for (let i = 0; i < 10; i++) {
+      const x = tick(1 / 60);
+      speed = x - previous;
+      previous = x;
+    }
+    if (forgotten) blend.forget(state, 'b', all.b);
+    damped('c');
+    const step = (tick(1 / 60) - previous) / speed;
+    expect(step).toBeGreaterThan(0.9);
+    expect(step).toBeLessThan(1.5);
+  });
+
+  it('still counts the cameras of a blend whose target went away, until the next tick', () => {
+    const { all, state, tick, to } = onLine(0, 10);
+    to('b');
+    tick(0.5);
+    const weight = blend.weightOf(state, 'a');
+    blend.forget(state, 'b', all.b);
+    expect(blend.weightOf(state, 'a')).toBeCloseTo(weight, 9);
+    expect(blend.holds(state, 'a')).toBe(true);
+    expect(blend.holds(state, 'b')).toBe(false);
+
+    tick(0.1);
+    expect(blend.weightOf(state, 'a')).toBe(0);
+    expect(blend.holds(state, 'a')).toBe(false);
+  });
+
+  it('blends from the shot as it stands when no camera takes over before the next tick', () => {
+    const { all, state, tick, to } = onLine(0, 10, 20);
+    to('b');
+    const before = tick(0.5);
+    blend.forget(state, 'b', all.b);
+    tick(0.1);
+    all.a.position[0] = -100;
+    to('c');
+    expect(tick(0)).toBeCloseTo(before, 9);
+  });
+
   it.each([
     ['set in the middle of a blend', BlendHints.none],
     ['from the start', BlendHints.ignoreTarget],
