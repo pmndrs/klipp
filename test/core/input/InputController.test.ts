@@ -111,6 +111,56 @@ describe('InputController - modifier keys', () => {
   });
 });
 
+describe('InputController - held axes', () => {
+  function dragging() {
+    const x = new InputAxis({ recentering: { enabled: true, wait: 0, time: 0.3 } });
+    const left = { axes: { x } };
+    const controller = new InputController({ mouseButtons: { left } });
+    controller.input.leftDx = 40;
+    controller.input.leftHeld = true;
+    controller.update();
+    x.update(1 / 60);
+    controller.input.leftDx = 0;
+    const play = (...controllers: InputController[]) => {
+      for (let i = 0; i < 120; i++) {
+        for (const each of controllers) each.update();
+        x.update(1 / 60);
+      }
+    };
+    return { x, left, controller, play };
+  }
+
+  it('lets go of an axis the button stops driving while it is down', () => {
+    const { x, controller, play } = dragging();
+    const next = new InputAxis();
+    controller.config = { mouseButtons: { left: { axes: { x: next } } } };
+    play(controller);
+    expect([x.held, next.held]).toEqual([false, true]);
+    expect(x.value).toBeCloseTo(0);
+  });
+
+  it('keeps an axis where it is held while an idle controller maps it too', () => {
+    const { x, left, controller, play } = dragging();
+    play(controller, new InputController({ touches: { one: left } }));
+    expect([x.held, x.value]).toEqual([true, 40]);
+  });
+
+  it('leaves an axis held from code alone', () => {
+    const { x, controller } = dragging();
+    controller.input.leftHeld = false;
+    controller.update();
+    x.held = true;
+    controller.update();
+    expect(x.held).toBe(true);
+  });
+
+  it('lets go of its axes when released', () => {
+    const { x, controller } = dragging();
+    controller.release();
+    expect(x.held).toBe(false);
+  });
+});
+
 describe('InputController - single-axis sources', () => {
   function single() {
     const axis = new InputAxis();

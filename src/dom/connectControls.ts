@@ -1,4 +1,3 @@
-import * as inputMapping from '../core/input/inputMapping';
 import type { KlippControls } from '../core/controls/KlippControls';
 import type { InputControllerConfig } from '../core/input/inputMapping';
 import type { Klipp } from '../core/Klipp';
@@ -59,8 +58,7 @@ export function connectControls(
     stop: () => {
       stopWatching();
       stopUpdating();
-      // Lets go of the axes a drag still in progress holds.
-      inputMapping.feedAxes(controller.config, controller.input, false);
+      controller.release();
       klipp.requestFrame();
     },
   };

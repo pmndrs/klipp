@@ -1,7 +1,6 @@
 import { useThree } from '@react-three/fiber';
 import { use, useEffect, useImperativeHandle, useState, type Ref, type RefObject } from 'react';
 
-import * as inputMapping from '../../core/input/inputMapping';
 import type { InputAxisData } from '../../core/input/axis';
 import type { InputAxisOwner } from '../../core/input/InputAxisOwner';
 import type {
@@ -161,8 +160,7 @@ export function InputController(props: InputControllerProps) {
     });
     return () => {
       stopUpdating();
-      // Lets go of the axes a drag still in progress holds.
-      inputMapping.feedAxes(controller.config, controller.input, false);
+      controller.release();
     };
   }, [klipp, controller, binding, camera]);
 

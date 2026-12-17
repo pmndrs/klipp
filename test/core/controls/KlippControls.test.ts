@@ -157,7 +157,7 @@ describe('KlippControls', () => {
     const input = consumedInput.create();
     input.middleDy = -100;
     input.middleHeld = true;
-    feedAxes(controls.inputConfig(), input, true);
+    feedAxes([], controls.inputConfig(), input, true);
     klipp.update(1 / 60);
     expect(controls.zoom.value).toBeCloseTo(0.5, 9);
     expect(vec3.length(controls.state.position)).toBeCloseTo(10 * Math.exp(-0.5), 9);

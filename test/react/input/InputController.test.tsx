@@ -12,7 +12,7 @@ import type { InputControllerDom } from '../../../src/dom/InputControllerDom';
 import { PanTilt } from '../../../src/react/aim/PanTilt';
 import { HardLockToTarget } from '../../../src/react/body/HardLockToTarget';
 import { InputAxisOwnerContext } from '../../../src/react/input/InputAxisOwnerContext';
-import { InputController } from '../../../src/react/input/InputController';
+import { InputController, type InputControllerProps } from '../../../src/react/input/InputController';
 import { Klipp } from '../../../src/react/Klipp';
 import { VirtualCamera } from '../../../src/react/VirtualCamera';
 
@@ -382,23 +382,25 @@ describe('InputController (React wrapper)', () => {
     expect(controller!.enabled).toBe(false);
   });
 
-  it('lets go of the axes when unmounted during a drag', async () => {
+  const look = { left: { axes: { x: 'pan' } } };
+  it.each([
+    ['it unmounts', null],
+    ['its mapping goes', {}],
+    ['its target changes', { mouseButtons: look, target: owner({ pan: new InputAxis() }) }],
+  ])('lets go of the axes when %s during a drag', async (_, next) => {
     const pan = new InputAxis();
-    const tilt = new InputAxis();
-    const target = owner({ pan, tilt });
+    const target = owner({ pan });
     let domElement: HTMLElement | undefined;
-    const scene = (mounted: boolean) => (
+    const scene = (props: InputControllerProps | null) => (
       <Klipp>
         <DomElementReader onRead={(el) => (domElement = el)} />
         <VirtualCamera name="a" priority={10}>
-          {mounted && (
-            <InputController target={target} mouseButtons={{ left: { axes: { x: 'pan', y: 'tilt' } }, right: null }} />
-          )}
+          {props && <InputController target={target} {...props} />}
         </VirtualCamera>
       </Klipp>
     );
 
-    const renderer = await create(scene(true));
+    const renderer = await create(scene({ mouseButtons: look }));
     await renderer.advanceFrames(1, 0.05);
     const pointer = (type: string, x: number) =>
       domElement!.dispatchEvent(
@@ -409,7 +411,8 @@ describe('InputController (React wrapper)', () => {
     await renderer.advanceFrames(1, 0.05);
     expect(pan.held).toBe(true);
 
-    await renderer.update(scene(false));
+    await renderer.update(scene(next));
+    await renderer.advanceFrames(1, 0.05);
     expect(pan.held).toBe(false);
   });
 

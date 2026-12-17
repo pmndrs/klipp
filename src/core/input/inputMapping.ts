@@ -80,21 +80,15 @@ function applyAxis(mapping: InputAxisMapping | null | undefined, delta: number):
   inputAxis.applyDelta(mapping.axis, delta * (mapping.gain ?? 1) * (mapping.invert ? -1 : 1));
 }
 
-function setHeld(mapping: Mapping, held: boolean): void {
-  if (!mapping) return;
-  if (mapping.axes.x) mapping.axes.x.held = held;
-  if (mapping.axes.y) mapping.axes.y.held = held;
+function hold(held: InputAxisData[], axis: InputAxisData | undefined): void {
+  if (!axis) return;
+  axis.held = true;
+  held.push(axis);
 }
 
-function resetHeld(mapping: Mapping): void {
-  setHeld(mapping, false);
-}
-
-function resetHeldButtons(buttons: InputMouseButtons | null | undefined): void {
-  if (!buttons) return;
-  resetHeld(buttons.left);
-  resetHeld(buttons.right);
-  resetHeld(buttons.middle);
+/** Lets go of the axes in `held` and empties it. */
+export function release(held: InputAxisData[]): void {
+  while (held.length > 0) held.pop()!.held = false;
 }
 
 function mappingOf(buttons: InputMouseButtons | null | undefined, button: keyof InputMouseButtons): Mapping {
@@ -123,28 +117,25 @@ function buttonMapping(config: InputControllerConfig, button: keyof InputMouseBu
   return mappingOf(config.mouseButtons, button);
 }
 
-function applyHeld(mapping: Mapping, held: boolean): void {
-  if (held) setHeld(mapping, true);
+function holdSource(held: InputAxisData[], mapping: Mapping, isHeld: boolean): void {
+  if (!mapping || !isHeld) return;
+  hold(held, mapping.axes.x);
+  hold(held, mapping.axes.y);
 }
 
-/** Feeds every configured source's shaped delta and hold state into its axes. */
-export function feedAxes(config: InputControllerConfig, input: ConsumedInput, enabled: boolean): void {
-  const { mouseButtons, touches } = config;
-  // Reset held state first so shared mappings can combine multiple sources.
-  resetHeldButtons(mouseButtons);
-  const { modifiers } = config;
-  if (modifiers) {
-    resetHeldButtons(modifiers.ctrl);
-    resetHeldButtons(modifiers.meta);
-    resetHeldButtons(modifiers.shift);
-    resetHeldButtons(modifiers.alt);
-  }
-  resetHeld(touches?.one);
-  resetHeld(touches?.two);
-  resetHeld(touches?.three);
-  if (config.pinch) config.pinch.axis.held = false;
-  if (config.twist) config.twist.axis.held = false;
+/**
+ * Feeds every configured source's shaped delta and hold state into its axes. `held` keeps the axes this call holds, for
+ * the next one to let go of, whatever `config` maps by then.
+ */
+export function feedAxes(
+  held: InputAxisData[],
+  config: InputControllerConfig,
+  input: ConsumedInput,
+  enabled: boolean,
+): void {
+  release(held);
   if (!enabled) return;
+  const { mouseButtons, touches } = config;
   const left = buttonMapping(config, 'left', input.leftModifiers);
   const right = buttonMapping(config, 'right', input.rightModifiers);
   const middle = buttonMapping(config, 'middle', input.middleModifiers);
@@ -155,16 +146,18 @@ export function feedAxes(config: InputControllerConfig, input: ConsumedInput, en
   applySource(touches?.two, input.touchTwoDx, input.touchTwoDy);
   applySource(touches?.three, input.touchThreeDx, input.touchThreeDy);
   applySource(mouseButtons?.left, input.lockedDx, input.lockedDy);
-  applyHeld(left, input.leftHeld);
-  applyHeld(right, input.rightHeld);
-  applyHeld(middle, input.middleHeld);
-  applyHeld(touches?.one, input.touchOneHeld);
-  applyHeld(touches?.two, input.touchTwoHeld);
-  applyHeld(touches?.three, input.touchThreeHeld);
+  holdSource(held, left, input.leftHeld);
+  holdSource(held, right, input.rightHeld);
+  holdSource(held, middle, input.middleHeld);
+  holdSource(held, touches?.one, input.touchOneHeld);
+  holdSource(held, touches?.two, input.touchTwoHeld);
+  holdSource(held, touches?.three, input.touchThreeHeld);
   applyAxis(config.wheel, -input.wheelDeltaY);
   applyAxis(config.wheelX, input.wheelDeltaX);
   applyAxis(config.pinch, input.pinchDelta);
   applyAxis(config.twist, input.twistDelta);
-  if (config.pinch && input.touchTwoHeld) config.pinch.axis.held = true;
-  if (config.twist && input.touchTwoHeld) config.twist.axis.held = true;
+  if (input.touchTwoHeld) {
+    hold(held, config.pinch?.axis);
+    hold(held, config.twist?.axis);
+  }
 }
