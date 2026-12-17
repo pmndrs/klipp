@@ -33,9 +33,10 @@ export class FollowBody<T = TargetPose | null> implements FollowParams {
   update = (out: CameraState, dt: number, justActivated: boolean): void => {
     if (justActivated || this.target !== this.lastTarget) {
       this.lastTarget = this.target;
-      this.state.tracker.assigned = false;
+      follow.retarget(this.state);
     }
-    follow.update(out, this.state, this, this.readTarget(), dt, justActivated, out.referenceUp);
+    if (justActivated) follow.activate(this.state);
+    follow.update(out, this.state, this, this.readTarget(), dt, out.referenceUp);
   };
 
   primeFrom = (position: Vec3): void => follow.prime(this.state, position);

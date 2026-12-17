@@ -24,7 +24,8 @@ export class HardLockToTargetBody<T = TargetPose | null> implements HardLockToTa
   }
 
   update = (out: CameraState, dt: number, justActivated: boolean): void => {
-    hardLockToTarget.update(out, this.state, this, this.readTarget()?.position ?? null, dt, justActivated);
+    if (justActivated) hardLockToTarget.activate(this.state);
+    hardLockToTarget.update(out, this.state, this, this.readTarget()?.position ?? null, dt);
   };
 
   primeFrom = (): void => hardLockToTarget.prime(this.state);

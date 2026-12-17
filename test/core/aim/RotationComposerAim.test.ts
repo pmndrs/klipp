@@ -114,7 +114,10 @@ describe('RotationComposerAim', () => {
       (pose) => {
         const state = rotationComposer.createState();
         const params = rotationComposer.createParams(composed);
-        return (out, dt, justActivated) => rotationComposer.update(out, state, params, pose, dt, justActivated);
+        return (out, dt, justActivated) => {
+          if (justActivated) rotationComposer.activate(state);
+          rotationComposer.update(out, state, params, pose, dt);
+        };
       },
     );
   });

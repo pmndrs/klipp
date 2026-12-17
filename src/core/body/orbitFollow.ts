@@ -346,6 +346,20 @@ function syncRecentering({ horizontal, vertical, radial }: OrbitFollowState): vo
   shareInput(radial, vertical, v);
 }
 
+/** Begin a new activation: the next `update` snaps to the target, and recentering waits its full time again. */
+export function activate(state: OrbitFollowState): void {
+  tracker.reset(state.tracker);
+  damping.reset(state.radius);
+  state.horizontal.idleTime = 0;
+  state.vertical.idleTime = 0;
+  state.radial.idleTime = 0;
+}
+
+/** Take the rotation `lockToTargetOnAssign` holds from the target again, for when it switches to a different object. */
+export function retarget(state: OrbitFollowState): void {
+  state.tracker.assigned = false;
+}
+
 /**
  * Advances the axes and places `out` on the orbit around the target, in a scene whose up is `up`. A `null` target
  * leaves `out` as is. Returns `true` while an axis still has to move.
@@ -356,18 +370,10 @@ export function update(
   params: OrbitFollowParams,
   target: TargetPose | null,
   dt: number,
-  justActivated: boolean,
   up: Vec3 = basis.up,
 ): boolean {
   quat.identity(out.rotationDampingBypass);
   vec3.normalize(state.tracker.up, up);
-  if (justActivated) {
-    tracker.reset(state.tracker);
-    damping.reset(state.radius);
-    state.horizontal.idleTime = 0;
-    state.vertical.idleTime = 0;
-    state.radial.idleTime = 0;
-  }
   if (target && recentersBehindTarget(state, params)) updateBehind(state, params, target);
   if (isActive(state.horizontal) || isActive(state.vertical) || isActive(state.radial)) {
     inputAxis.stopEasing(state.horizontal);

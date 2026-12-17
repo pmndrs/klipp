@@ -32,7 +32,8 @@ const square = spline.create(
 function run(params: SplineDollyParams, frames = 1, dt = 1 / 60) {
   const out = cameraState.create();
   const state = splineDolly.createState();
-  for (let i = 0; i < frames; i++) splineDolly.update(out, state, params, null, dt, i === 0);
+  splineDolly.activate(state);
+  for (let i = 0; i < frames; i++) splineDolly.update(out, state, params, null, dt);
   return { out, state };
 }
 
@@ -40,7 +41,9 @@ describe('splineDolly.update', () => {
   it('leaves the camera where it is without a path', () => {
     const out = cameraState.create();
     out.position = [1, 2, 3];
-    splineDolly.update(out, splineDolly.createState(), splineDolly.createParams(), null, 1 / 60, true);
+    const state = splineDolly.createState();
+    splineDolly.activate(state);
+    splineDolly.update(out, state, splineDolly.createParams(), null, 1 / 60);
     expect(out.position).toEqual([1, 2, 3]);
   });
 
@@ -74,7 +77,9 @@ describe('splineDolly.update', () => {
     const zUp = (path: Spline, splineOffset: Vec3) => {
       const out = cameraState.create();
       const params = splineDolly.createParams({ spline: path, position: 0.5, splineOffset });
-      splineDolly.update(out, splineDolly.createState(), params, null, 1 / 60, true, [0, 0, 1]);
+      const state = splineDolly.createState();
+      splineDolly.activate(state);
+      splineDolly.update(out, state, params, null, 1 / 60, [0, 0, 1]);
       return out.position;
     };
     expectVec3(zUp(line, [1, 2, 0.5]), [2.5, -1, 2]);
@@ -89,18 +94,20 @@ describe('splineDolly.update', () => {
     const params = splineDolly.createParams({ spline: line, position: 0, damping: 0.5 });
     const out = cameraState.create();
     const state = splineDolly.createState();
-    splineDolly.update(out, state, params, null, 1 / 60, true);
+    splineDolly.activate(state);
+    splineDolly.update(out, state, params, null, 1 / 60);
     expectVec3(out.position, [0, 0, 0]);
 
     params.position = 1;
-    splineDolly.update(out, state, params, null, 1 / 60, false);
+    splineDolly.update(out, state, params, null, 1 / 60);
     expect(out.position[0]).toBeGreaterThan(0);
     expect(out.position[0]).toBeLessThan(0.5);
-    for (let i = 0; i < 300; i++) splineDolly.update(out, state, params, null, 1 / 60, false);
+    for (let i = 0; i < 300; i++) splineDolly.update(out, state, params, null, 1 / 60);
     expectVec3(out.position, [4, 0, 0]);
 
     params.position = 0;
-    splineDolly.update(out, state, params, null, 1 / 60, true);
+    splineDolly.activate(state);
+    splineDolly.update(out, state, params, null, 1 / 60);
     expectVec3(out.position, [0, 0, 0]);
   });
 
@@ -108,11 +115,12 @@ describe('splineDolly.update', () => {
     const params = splineDolly.createParams({ spline: square, position: 0.1, damping: 0.5 });
     const out = cameraState.create();
     const state = splineDolly.createState();
-    splineDolly.update(out, state, params, null, 1 / 60, true);
+    splineDolly.activate(state);
+    splineDolly.update(out, state, params, null, 1 / 60);
 
     params.position = 0.9;
     for (let i = 0; i < 300; i++) {
-      splineDolly.update(out, state, params, null, 1 / 60, false);
+      splineDolly.update(out, state, params, null, 1 / 60);
       const normalized = state.distance / square.length;
       expect(normalized).toBeGreaterThan(0.099);
       expect(normalized).toBeLessThan(0.901);
@@ -124,11 +132,12 @@ describe('splineDolly.update', () => {
     const params = splineDolly.createParams({ spline: square, position: 0.9, damping: 0.5 });
     const out = cameraState.create();
     const state = splineDolly.createState();
-    splineDolly.update(out, state, params, null, 1 / 60, true);
+    splineDolly.activate(state);
+    splineDolly.update(out, state, params, null, 1 / 60);
 
     params.position = 1.05;
     for (let i = 0; i < 300; i++) {
-      splineDolly.update(out, state, params, null, 1 / 60, false);
+      splineDolly.update(out, state, params, null, 1 / 60);
       const normalized = state.distance / square.length;
       expect(normalized > 0.899 || normalized < 0.051).toBe(true);
     }
@@ -154,11 +163,12 @@ describe('splineDolly.remaining', () => {
     const out = cameraState.create();
     const state = splineDolly.createState();
     const params = splineDolly.createParams({ spline: line, position: 0, damping: 0.5 });
-    splineDolly.update(out, state, params, null, 1 / 60, true);
+    splineDolly.activate(state);
+    splineDolly.update(out, state, params, null, 1 / 60);
     params.position = 1;
     let previous = Infinity;
     for (let i = 0; i < 240; i++) {
-      splineDolly.update(out, state, params, null, 1 / 60, false);
+      splineDolly.update(out, state, params, null, 1 / 60);
       const left = splineDolly.remaining(state, params);
       expect(left).toBeLessThanOrEqual(previous);
       // The line is 4 long, so a normalized position is a quarter of the distance.
@@ -172,9 +182,10 @@ describe('splineDolly.remaining', () => {
     const out = cameraState.create();
     const state = splineDolly.createState();
     const params = splineDolly.createParams({ spline: square, positionUnits: 'distance', position: 15, damping: 0.5 });
-    splineDolly.update(out, state, params, null, 1 / 60, true);
+    splineDolly.activate(state);
+    splineDolly.update(out, state, params, null, 1 / 60);
     params.position = 17;
-    splineDolly.update(out, state, params, null, 1 / 60, false);
+    splineDolly.update(out, state, params, null, 1 / 60);
     const left = splineDolly.remaining(state, params);
     expect(left).toBeGreaterThan(1.5);
     expect(left).toBeLessThan(2);
@@ -184,9 +195,10 @@ describe('splineDolly.remaining', () => {
     const out = cameraState.create();
     const state = splineDolly.createState();
     const params = splineDolly.createParams({ spline: square, positionUnits: 'knot', position: 3.5, damping: 0.5 });
-    splineDolly.update(out, state, params, null, 1 / 60, true);
+    splineDolly.activate(state);
+    splineDolly.update(out, state, params, null, 1 / 60);
     params.position = 4.5;
-    splineDolly.update(out, state, params, null, 1 / 60, false);
+    splineDolly.update(out, state, params, null, 1 / 60);
     const left = splineDolly.remaining(state, params);
     expect(left).toBeGreaterThan(0.75);
     expect(left).toBeLessThan(1);
@@ -199,7 +211,8 @@ describe('splineDolly.prime', () => {
     const state = splineDolly.createState();
     splineDolly.prime(state, params, [3, 2, 0]);
     const out = cameraState.create();
-    splineDolly.update(out, state, params, null, 1 / 60, true);
+    splineDolly.activate(state);
+    splineDolly.update(out, state, params, null, 1 / 60);
     expect(out.position[0]).toBeGreaterThan(2.9);
     expect(out.position[0]).toBeLessThan(3);
   });
@@ -209,8 +222,9 @@ describe('splineDolly.prime', () => {
 function runFor(params: SplineDollyParams, frames: number, dt = 0.1) {
   const out = cameraState.create();
   const state = splineDolly.createState();
-  splineDolly.update(out, state, params, null, dt, true);
-  for (let i = 0; i < frames; i++) splineDolly.update(out, state, params, null, dt, false);
+  splineDolly.activate(state);
+  splineDolly.update(out, state, params, null, dt);
+  for (let i = 0; i < frames; i++) splineDolly.update(out, state, params, null, dt);
   return { out, state };
 }
 
@@ -233,16 +247,18 @@ describe('splineDolly automaticDolly: fixedSpeed', () => {
     });
     const out = cameraState.create();
     const state = splineDolly.createState();
-    splineDolly.update(out, state, params, null, 1, true);
+    splineDolly.activate(state);
+    splineDolly.update(out, state, params, null, 1);
     expect(state.position).toBe(0.2);
     params.position = 0.5;
-    splineDolly.update(out, state, params, null, 1, false);
+    splineDolly.update(out, state, params, null, 1);
     expect(state.position).toBeCloseTo(0.3, 9);
 
     splineDolly.startOver(state, params);
-    splineDolly.update(out, state, params, null, 1, false);
+    splineDolly.update(out, state, params, null, 1);
     expect(state.position).toBe(0.5);
-    splineDolly.update(out, state, params, null, 1, true);
+    splineDolly.activate(state);
+    splineDolly.update(out, state, params, null, 1);
     expect(state.position).toBe(0.5);
   });
 
@@ -255,10 +271,11 @@ describe('splineDolly automaticDolly: fixedSpeed', () => {
     });
     const out = cameraState.create();
     const state = splineDolly.createState();
-    splineDolly.update(out, state, params, null, 0.1, true);
+    splineDolly.activate(state);
+    splineDolly.update(out, state, params, null, 0.1);
     let previous = state.distance;
     for (let i = 0; i < 30; i++) {
-      splineDolly.update(out, state, params, null, 0.1, false);
+      splineDolly.update(out, state, params, null, 0.1);
       const step = (state.distance - previous + square.length) % square.length;
       expect(step).toBeGreaterThan(0);
       expect(step).toBeLessThan(1);
@@ -299,10 +316,12 @@ describe('splineDolly automaticDolly: duration', () => {
     const params = move();
     const out = cameraState.create();
     const state = splineDolly.createState();
-    splineDolly.update(out, state, params, null, 0.5, true);
-    splineDolly.update(out, state, params, null, 0.5, false);
+    splineDolly.activate(state);
+    splineDolly.update(out, state, params, null, 0.5);
+    splineDolly.update(out, state, params, null, 0.5);
     expect(state.position).toBeCloseTo(1.5, 9);
-    splineDolly.update(out, state, params, null, 0.5, true);
+    splineDolly.activate(state);
+    splineDolly.update(out, state, params, null, 0.5);
     expect(state.position).toBe(1);
   });
 
@@ -311,10 +330,11 @@ describe('splineDolly automaticDolly: duration', () => {
     params.damping = 1;
     const out = cameraState.create();
     const state = splineDolly.createState();
-    splineDolly.update(out, state, params, null, 1, true);
-    for (let i = 0; i < 5; i++) splineDolly.update(out, state, params, null, 1, false);
+    splineDolly.activate(state);
+    splineDolly.update(out, state, params, null, 1);
+    for (let i = 0; i < 5; i++) splineDolly.update(out, state, params, null, 1);
     splineDolly.startOver(state, params);
-    splineDolly.update(out, state, params, null, 1, false);
+    splineDolly.update(out, state, params, null, 1);
     expect(state.position).toBe(1);
     expectVec3(out.position, [1, 0, 0]);
   });
@@ -334,10 +354,11 @@ describe('splineDolly automaticDolly: duration', () => {
     });
     const out = cameraState.create();
     const state = splineDolly.createState();
-    splineDolly.update(out, state, params, null, 0.1, true);
+    splineDolly.activate(state);
+    splineDolly.update(out, state, params, null, 0.1);
     let previous = state.distance;
     for (let i = 0; i < 50; i++) {
-      splineDolly.update(out, state, params, null, 0.1, false);
+      splineDolly.update(out, state, params, null, 0.1);
       const step = (state.distance - previous + square.length) % square.length;
       expect(step).toBeLessThan(2);
       previous = state.distance;
@@ -350,7 +371,8 @@ describe('splineDolly automaticDolly: nearestPointToTarget', () => {
     const params = splineDolly.createParams({ spline: line, automaticDolly: { method: 'nearestPointToTarget' } });
     const out = cameraState.create();
     const state = splineDolly.createState();
-    splineDolly.update(out, state, params, [2.5, 3, 1], 0.1, true);
+    splineDolly.activate(state);
+    splineDolly.update(out, state, params, [2.5, 3, 1], 0.1);
     expect(state.position).toBeCloseTo(0.625, 3);
     expectVec3(out.position.map((v) => Number(v.toFixed(2))) as Vec3, [2.5, 0, 0]);
     expect(out.target).toEqual([2.5, 3, 1]);
@@ -358,7 +380,8 @@ describe('splineDolly automaticDolly: nearestPointToTarget', () => {
 
     params.positionUnits = 'distance';
     params.automaticDolly = { method: 'nearestPointToTarget', positionOffset: 1 };
-    splineDolly.update(out, state, params, [2.5, 3, 1], 0.1, true);
+    splineDolly.activate(state);
+    splineDolly.update(out, state, params, [2.5, 3, 1], 0.1);
     expect(state.position).toBeCloseTo(3.5, 2);
   });
 
@@ -370,8 +393,9 @@ describe('splineDolly automaticDolly: nearestPointToTarget', () => {
     });
     const out = cameraState.create();
     const state = splineDolly.createState();
-    splineDolly.update(out, state, params, [1, 0, 0], 0.1, true);
-    splineDolly.update(out, state, params, null, 0.1, false);
+    splineDolly.activate(state);
+    splineDolly.update(out, state, params, [1, 0, 0], 0.1);
+    splineDolly.update(out, state, params, null, 0.1);
     expect(state.position).toBeCloseTo(0.25, 3);
     expect(out.hasTarget).toBe(true);
   });
@@ -393,10 +417,11 @@ describe('splineDolly automaticDolly: nearestPointToTarget', () => {
       if (edge === 2) return [4 - 4 * f, 0, 5];
       return [-1, 0, 4 - 4 * f];
     };
-    splineDolly.update(out, state, params, around(3), 0.05, true);
+    splineDolly.activate(state);
+    splineDolly.update(out, state, params, around(3), 0.05);
     let previous = state.distance;
     for (let t = 3; t < 6; t += 0.05) {
-      splineDolly.update(out, state, params, around(t), 0.05, false);
+      splineDolly.update(out, state, params, around(t), 0.05);
       const step = (state.distance - previous + square.length) % square.length;
       expect(step).toBeLessThan(1);
       previous = state.distance;
@@ -416,7 +441,7 @@ describe('splineDolly automaticDolly: none', () => {
     const { out, state } = runFor(params, 3, 1);
     expect(state.position).toBeCloseTo(0.55, 9);
     params.automaticDolly = null;
-    splineDolly.update(out, state, params, null, 1, false);
+    splineDolly.update(out, state, params, null, 1);
     expect(state.position).toBe(0.25);
   });
 });
@@ -425,8 +450,9 @@ describe('splineDolly.update return value', () => {
   const step = (params: SplineDollyParams, frames: number, dt = 0.5) => {
     const out = cameraState.create();
     const state = splineDolly.createState();
-    const moving = [splineDolly.update(out, state, params, null, dt, true)];
-    for (let i = 0; i < frames; i++) moving.push(splineDolly.update(out, state, params, null, dt, false));
+    splineDolly.activate(state);
+    const moving = [splineDolly.update(out, state, params, null, dt)];
+    for (let i = 0; i < frames; i++) moving.push(splineDolly.update(out, state, params, null, dt));
     return moving;
   };
 
@@ -454,11 +480,12 @@ describe('splineDolly.prime on a closed path', () => {
     const state = splineDolly.createState();
     splineDolly.prime(state, params, [0.3, 0, -1]);
     const out = cameraState.create();
-    splineDolly.update(out, state, params, null, 1 / 60, true);
+    splineDolly.activate(state);
+    splineDolly.update(out, state, params, null, 1 / 60);
     for (let i = 0; i < 300; i++) {
       const normalized = state.distance / square.length;
       expect(normalized < 0.1 || normalized > 0.9).toBe(true);
-      splineDolly.update(out, state, params, null, 1 / 60, false);
+      splineDolly.update(out, state, params, null, 1 / 60);
     }
     expect(state.distance / square.length).toBeCloseTo(0.95, 3);
   });

@@ -40,7 +40,7 @@ function lookFrom(
   const out = cameraState.create();
   vec3.copy(out.position, position);
   const state = splineDollyLookAtTargets.createState();
-  splineDollyLookAtTargets.update(out, state, params, path, 'normalized', distance, false);
+  splineDollyLookAtTargets.update(out, state, params, path, 'normalized', distance);
   return { out, state };
 }
 
@@ -159,7 +159,6 @@ describe('splineDollyLookAtTargets.update', () => {
       spline.create([[1, 2, 3]]),
       'normalized',
       0,
-      false,
     );
     expect(out.quaternion).toEqual(before);
   });
@@ -176,7 +175,6 @@ describe('splineDollyLookAtTargets.update without targets', () => {
       line,
       'normalized',
       3,
-      false,
     );
     expect(out.hasLookAtTarget).toBe(false);
   });
@@ -201,7 +199,8 @@ describe('splineDollyLookAtTargets.update riding past the point it looks at', ()
     let previous = 0;
     for (let distance = 0; distance <= 10; distance += 0.1) {
       vec3.set(out.position, distance, 0, 0);
-      splineDollyLookAtTargets.update(out, state, params, line, 'normalized', distance, distance === 0);
+      if (distance === 0) splineDollyLookAtTargets.activate(state);
+      splineDollyLookAtTargets.update(out, state, params, line, 'normalized', distance);
       const now = heading(out);
       if (distance > 0) {
         expect(Math.abs(Math.atan2(Math.sin(now - previous), Math.cos(now - previous)))).toBeLessThan(Math.PI / 6);
@@ -214,9 +213,10 @@ describe('splineDollyLookAtTargets.update riding past the point it looks at', ()
     const out = cameraState.create();
     const state = splineDollyLookAtTargets.createState();
     vec3.set(out.position, 2, 0, 0);
-    splineDollyLookAtTargets.update(out, state, params, line, 'normalized', 2, false);
+    splineDollyLookAtTargets.update(out, state, params, line, 'normalized', 2);
     state.pan = 10;
-    splineDollyLookAtTargets.update(out, state, params, line, 'normalized', 2, true);
+    splineDollyLookAtTargets.activate(state);
+    splineDollyLookAtTargets.update(out, state, params, line, 'normalized', 2);
     expect(Math.abs(state.pan)).toBeLessThan(Math.PI);
   });
 });

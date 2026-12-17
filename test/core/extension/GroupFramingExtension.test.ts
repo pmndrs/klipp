@@ -22,7 +22,8 @@ describe('GroupFramingExtension', () => {
     for (let i = 0; i < 20; i++) {
       members[1].position[0] = 2 + i * 0.5;
       extension.update(a, 1 / 60, i === 0);
-      groupFraming.update(b, state, params, members, 1 / 60, i === 0);
+      if (i === 0) groupFraming.activate(state);
+      groupFraming.update(b, state, params, members, 1 / 60);
       expect(a).toEqual(b);
     }
     expect(a.position[2]).toBeGreaterThan(0);

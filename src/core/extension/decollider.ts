@@ -159,6 +159,11 @@ function anchorOf(out: CameraState): Vec3 | null {
   return out.hasLookAtTarget ? out.lookAtTarget : null;
 }
 
+/** Begin a new activation: the next `update` starts clear of everything. */
+export function activate(state: DecolliderState): void {
+  forget(state);
+}
+
 /**
  * Lifts `out` above the `terrain` and keeps it out of `obstacles`, on the side of the target it hangs from, keeping
  * the target it looks at where it was on screen. Returns `true` while the camera moves.
@@ -170,9 +175,7 @@ export function update(
   obstacles: Obstacles | null,
   terrain: Obstacles | null,
   dt: number,
-  justActivated: boolean,
 ): boolean {
-  if (justActivated) forget(state);
   const held = state.colliding;
   state.colliding = false;
   const { decollision, terrainResolution } = params;

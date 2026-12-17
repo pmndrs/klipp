@@ -257,14 +257,7 @@ export function update(
   params: RotationComposerParams,
   targetPose: TargetPose | null,
   dt: number,
-  justActivated: boolean,
 ): void {
-  // An activation without a target waits for the first frame that has one.
-  if (justActivated) {
-    state.activationPending = true;
-    state.activationPrimed = state.primed;
-    state.primed = false;
-  }
   if (!targetPose || !cameraSpace.hasView(out, params.orthographic)) return;
   const activating = state.activationPending;
   const skipReset = activating && state.activationPrimed;
@@ -423,6 +416,16 @@ export function update(
     targetDistance,
   );
   quat.copy(rotation, scratchHardLimitRotation);
+}
+
+/**
+ * Begin a new activation: the next `update` that has a target snaps to it, unless `prime` came first. An activation
+ * without a target waits for the first frame that has one.
+ */
+export function activate(state: RotationComposerState): void {
+  state.activationPending = true;
+  state.activationPrimed = state.primed;
+  state.primed = false;
 }
 
 /** Restart the lookahead history, for when the target switches to a different object. */

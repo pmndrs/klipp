@@ -72,15 +72,15 @@ const state = follow.createState();
 const params = follow.createParams({ offset: [0, 3, 8], damping: 0.5 });
 const player = targetPose.create();
 
-function frame(dt: number, justActivated: boolean) {
-  follow.update(camera, state, params, player, dt, justActivated);
+function frame(dt: number) {
+  follow.update(camera, state, params, player, dt);
   hardLookAt.update(camera, player.position);
 }
 ```
 
-In a scene with another [up](/api/klipp#up), pass it as the last argument of a Body's `update` and of `klippState.tick`, like `follow.update(camera, state, params, player, dt, justActivated, [0, 0, 1])`.
+In a scene with another [up](/api/klipp#up), pass it as the last argument of a Body's `update` and of `klippState.tick`, like `follow.update(camera, state, params, player, dt, [0, 0, 1])`.
 
-`justActivated` is `true` on a camera's first frame and when it turns back on, so smoothing starts from the right place.
+Call `follow.activate(state)` before the `update` of a camera's first frame and of the frame it turns back on, so smoothing starts from the right place. Every piece with memory has an `activate`.
 
 Choosing the camera and blending work the same way. `klippState.tick` returns the shot and pushes transitions to `state.events`:
 
@@ -115,7 +115,7 @@ world.spawn(Camera, Target, Follow);
 
 function frame(dt: number) {
   world.query(Camera, Target, Follow).updateEach(([camera, target, { state, params }]) => {
-    follow.update(camera, state, params, target, dt, false);
+    follow.update(camera, state, params, target, dt);
   });
 }
 ```

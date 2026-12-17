@@ -43,7 +43,8 @@ export class GroupFramingExtension implements GroupFramingParams {
 
   update = (out: CameraState, dt: number, justActivated: boolean): boolean => {
     const members = this.readMembers();
-    return groupFraming.update(out, this.state, this, members, dt, justActivated);
+    if (justActivated) groupFraming.activate(this.state);
+    return groupFraming.update(out, this.state, this, members, dt);
   };
 
   /** This frame's members. */

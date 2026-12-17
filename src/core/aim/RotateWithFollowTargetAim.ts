@@ -26,7 +26,8 @@ export class RotateWithFollowTargetAim<T = TargetPose | null> implements RotateW
   update = (out: CameraState, dt: number, justActivated: boolean): void => {
     const pose = this.readTarget();
     const rotation = pose?.hasRotation ? pose.rotation : null;
-    rotateWithFollowTarget.update(out, this.state, this, rotation, dt, justActivated);
+    if (justActivated) rotateWithFollowTarget.activate(this.state);
+    rotateWithFollowTarget.update(out, this.state, this, rotation, dt);
   };
 
   primeFrom = (): void => rotateWithFollowTarget.prime(this.state);

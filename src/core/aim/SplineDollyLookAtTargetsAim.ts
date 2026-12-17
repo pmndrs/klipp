@@ -41,6 +41,7 @@ export class SplineDollyLookAtTargetsAim<T = Vec3> implements SplineDollyLookAtT
 
   update = (out: CameraState, _dt: number, justActivated: boolean): void => {
     const dolly = this.cameraBody;
+    if (justActivated) splineDollyLookAtTargets.activate(this.state);
     if (!isDolly(dolly) || !dolly.spline) return;
     this.readTargets();
     splineDollyLookAtTargets.update(
@@ -50,7 +51,6 @@ export class SplineDollyLookAtTargetsAim<T = Vec3> implements SplineDollyLookAtT
       dolly.spline,
       dolly.positionUnits,
       dolly.state.distance,
-      justActivated,
     );
   };
 

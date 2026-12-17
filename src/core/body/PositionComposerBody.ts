@@ -46,7 +46,8 @@ export class PositionComposerBody<T = TargetPose | null> implements PositionComp
       if (this.target !== this.lastTarget) positionComposer.retarget(this.state);
       this.lastTarget = this.target;
     }
-    positionComposer.update(out, this.state, this, pose, dt, justActivated);
+    if (justActivated) positionComposer.activate(this.state);
+    positionComposer.update(out, this.state, this, pose, dt);
   };
 
   /** This frame's target pose with its extent, or `null` when there is none. */

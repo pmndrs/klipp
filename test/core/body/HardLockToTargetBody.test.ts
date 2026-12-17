@@ -14,8 +14,10 @@ describe('HardLockToTargetBody', () => {
       (pose) => {
         const state = hardLockToTarget.createState();
         const params = hardLockToTarget.createParams(damped);
-        return (out, dt, justActivated) =>
-          hardLockToTarget.update(out, state, params, pose.position, dt, justActivated);
+        return (out, dt, justActivated) => {
+          if (justActivated) hardLockToTarget.activate(state);
+          hardLockToTarget.update(out, state, params, pose.position, dt);
+        };
       },
     );
   });

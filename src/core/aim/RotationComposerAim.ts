@@ -49,7 +49,8 @@ export class RotationComposerAim<T = TargetPose | null> implements RotationCompo
       this.lastTarget = this.target;
       this.lastLookAt = this.lookAt;
     }
-    rotationComposer.update(out, this.state, this, pose, dt, justActivated);
+    if (justActivated) rotationComposer.activate(this.state);
+    rotationComposer.update(out, this.state, this, pose, dt);
   };
 
   /** The Body's tracked point, with rotation and extent from `target` when it resolves. */

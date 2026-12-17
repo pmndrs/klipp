@@ -54,8 +54,10 @@ function setup(settings: Partial<DeoccluderParams> = {}) {
   const out = cameraState.create();
   const state = deoccluder.createState();
   const params = deoccluder.createParams({ cameraRadius: 0.2, damping: 0, dampingWhenOccluded: 0, ...settings });
-  const frame = (obstacles: Obstacles | null, z = 10, justActivated = false) =>
-    deoccluder.update(shot(out, z), state, params, obstacles, 0.1, justActivated);
+  const frame = (obstacles: Obstacles | null, z = 10, justActivated = false) => {
+    if (justActivated) deoccluder.activate(state);
+    return deoccluder.update(shot(out, z), state, params, obstacles, 0.1);
+  };
   return { out, state, params, frame };
 }
 
@@ -99,7 +101,7 @@ describe('deoccluder.update', () => {
 
     const lost = setup();
     shot(lost.out).hasLookAtTarget = false;
-    deoccluder.update(lost.out, lost.state, lost.params, walls(5), 0.1, false);
+    deoccluder.update(lost.out, lost.state, lost.params, walls(5), 0.1);
     expect(lost.out.position[2]).toBe(10);
   });
 
@@ -109,7 +111,7 @@ describe('deoccluder.update', () => {
       shot(out).hasLookAtTarget = false;
       vec3.copy(out.target, target);
       out.hasTarget = true;
-      deoccluder.update(out, state, params, walls(5), 0.1, false);
+      deoccluder.update(out, state, params, walls(5), 0.1);
     };
     body([0, 0, 0]);
     expect(out.position[2]).toBeCloseTo(4.8, 2);
@@ -158,7 +160,7 @@ describe('deoccluder.update', () => {
     const turned = shot(out);
     quat.setAxisAngle(turned.quaternion, [0, 1, 0], 0.2);
     const before = vec3.normalize([0, 0, 0], cameraSpace.fromWorld(scratch, out.position, out.quaternion, [0, 0, 0]));
-    deoccluder.update(out, state, params, walls(5), 0.1, false);
+    deoccluder.update(out, state, params, walls(5), 0.1);
     const after = vec3.normalize([0, 0, 0], cameraSpace.fromWorld(scratch, out.position, out.quaternion, [0, 0, 0]));
     for (let i = 0; i < 3; i++) expect(after[i]).toBeCloseTo(before[i], 9);
     expect(vec3.length(out.position)).toBeCloseTo(4.8, 2);

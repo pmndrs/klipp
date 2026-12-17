@@ -31,12 +31,7 @@ export function update(
   params: RotateWithFollowTargetParams,
   targetRotation: Quat | null,
   dt: number,
-  justActivated: boolean,
 ): void {
-  if (justActivated) {
-    if (state.primed) state.primed = false;
-    else damping.reset(state.damper);
-  }
   if (!targetRotation) return;
   damping.dampQuaternion(
     out.quaternion,
@@ -46,6 +41,12 @@ export function update(
     dt,
     degreesToRadians(params.maxSpeed),
   );
+}
+
+/** Begin a new activation: the next `update` snaps to the target's rotation, unless `prime` came first. */
+export function activate(state: RotateWithFollowTargetState): void {
+  if (state.primed) state.primed = false;
+  else damping.reset(state.damper);
 }
 
 /** Start the next activation from the camera's rotation instead of snapping to the target. */

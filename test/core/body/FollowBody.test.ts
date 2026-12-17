@@ -14,7 +14,10 @@ describe('FollowBody', () => {
       (pose) => {
         const state = follow.createState();
         const params = follow.createParams(damped);
-        return (out, dt, justActivated) => follow.update(out, state, params, pose, dt, justActivated);
+        return (out, dt, justActivated) => {
+          if (justActivated) follow.activate(state);
+          follow.update(out, state, params, pose, dt);
+        };
       },
     );
   });

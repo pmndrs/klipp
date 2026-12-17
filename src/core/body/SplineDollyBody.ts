@@ -33,8 +33,10 @@ export class SplineDollyBody<T = TargetPose | null> implements SplineDollyParams
     Object.assign(this, splineDolly.createParams(options));
   }
 
-  update = (out: CameraState, dt: number, justActivated: boolean): boolean =>
-    splineDolly.update(out, this.state, this, this.readTarget()?.position ?? null, dt, justActivated, out.referenceUp);
+  update = (out: CameraState, dt: number, justActivated: boolean): boolean => {
+    if (justActivated) splineDolly.activate(this.state);
+    return splineDolly.update(out, this.state, this, this.readTarget()?.position ?? null, dt, out.referenceUp);
+  };
 
   primeFrom = (position: Vec3): void => splineDolly.prime(this.state, this, position);
 

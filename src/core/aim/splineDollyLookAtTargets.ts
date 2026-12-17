@@ -52,6 +52,11 @@ const scratchPan: Quat = [0, 0, 0, 1];
 /** The share of the way between two targets the view holds on each of them, at full `easing`. */
 const holdShare = 1 / 3;
 
+/** Begin a new activation: the next `update` turns straight to where it looks. */
+export function activate(state: SplineDollyLookAtTargetsState): void {
+  state.pan = NaN;
+}
+
 /** Rotates `out` toward the targets around `distance` along `path`, or along the path without any. */
 export function update(
   out: CameraState,
@@ -60,9 +65,7 @@ export function update(
   path: Spline,
   units: SplinePositionUnits,
   distance: number,
-  justActivated: boolean,
 ): void {
-  if (justActivated) state.pan = NaN;
   if (params.targets.length === 0) {
     out.hasLookAtTarget = false;
     spline.tangentAt(scratchTangent, path, distance);

@@ -36,13 +36,8 @@ export class DeoccluderExtension implements DeoccluderParams {
     Object.assign(this, deoccluder.createParams(options));
   }
 
-  update = (out: CameraState, dt: number, justActivated: boolean): boolean =>
-    deoccluder.update(
-      out,
-      this.state,
-      this,
-      this.obstacles ?? this.camera?.klipp?.obstacles ?? null,
-      dt,
-      justActivated,
-    );
+  update = (out: CameraState, dt: number, justActivated: boolean): boolean => {
+    if (justActivated) deoccluder.activate(this.state);
+    return deoccluder.update(out, this.state, this, this.obstacles ?? this.camera?.klipp?.obstacles ?? null, dt);
+  };
 }

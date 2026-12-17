@@ -39,6 +39,11 @@ const MIN_DISTANCE = 1e-4;
 const widthAt = (distance: number, fov: number, widthPerHeight: number): number =>
   2 * distance * Math.tan(degreesToRadians(fov) / 2) * widthPerHeight;
 
+/** Begin a new activation: the next `update` that has a target snaps to its zoom. */
+export function activate(state: FollowZoomState): void {
+  damping.reset(state.damper);
+}
+
 /**
  * Sets `out.fov` so the shot is `params.width` wide at `target`, or `out.orthographicSize` for an orthographic
  * camera. A `null` target leaves it as is.
@@ -49,10 +54,8 @@ export function update(
   params: FollowZoomParams,
   target: Vec3 | null,
   dt: number,
-  justActivated: boolean,
 ): void {
   if (!target) return;
-  if (justActivated) damping.reset(state.damper);
 
   // The free part's width over the whole view's height, which `fov` and `orthographicSize` span.
   const widthPerHeight = params.aspect * params.freeHeight;

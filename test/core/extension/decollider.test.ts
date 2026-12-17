@@ -53,7 +53,10 @@ function setup(settings: DecolliderSettings = {}) {
     terrain: Obstacles | null,
     position: Vec3 = [0, 0, 10],
     justActivated = false,
-  ) => decollider.update(shot(out, position), state, params, obstacles, terrain, 0.1, justActivated);
+  ) => {
+    if (justActivated) decollider.activate(state);
+    return decollider.update(shot(out, position), state, params, obstacles, terrain, 0.1);
+  };
   return { out, state, params, frame };
 }
 
@@ -163,7 +166,7 @@ describe('decollider.update', () => {
       shot(out, position);
       vec3.copy(out.lookAtTarget, lookAt);
       lookRotation(out.quaternion, out.position, out.lookAtTarget, out.referenceUp, quat.identity(out.quaternion));
-      decollider.update(out, state, params, walls(2), null, 0.1, false);
+      decollider.update(out, state, params, walls(2), null, 0.1);
     };
     frame([0, 0, 1.5], [0, 0, 0]);
     frame([0, 0, 10], [0, 0, 6]);

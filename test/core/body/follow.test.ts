@@ -16,7 +16,7 @@ describe('follow.update', () => {
     const target = targetPose.create();
     vec3.set(target.position, 1, 2, 3);
     const out = cameraState.create();
-    follow.update(out, state, params, target, 0.016, false, [0, 0, 1]);
+    follow.update(out, state, params, target, 0.016, [0, 0, 1]);
     expectVec3(out.position, [1, -6, 6]);
     expectVec3(out.referenceUp, [0, 0, 1]);
   });
@@ -28,9 +28,9 @@ describe('follow.update', () => {
     target.hasRotation = true;
     quat.setAxisAngle(target.rotation, [1, 0, 0], 0.5);
     const out = cameraState.create();
-    follow.update(out, state, params, target, 0.016, false);
+    follow.update(out, state, params, target, 0.016);
     const first = vec3.clone(out.position);
-    follow.update(out, state, params, target, 0.016, false);
+    follow.update(out, state, params, target, 0.016);
     expectVec3(out.position, first);
     expectVec3(state.tracker.up, [0, 1, 0]);
   });

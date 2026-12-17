@@ -7,6 +7,7 @@ All notable changes to `@pmndrs/klipp` are listed here. Versions follow [semver]
 ### ⚠️ Breaking Changes
 
 - `inputMapping.feedAxes` takes a list as its first argument, where it keeps the axes it holds between calls: `feedAxes(held, config, input, enabled)`. `inputMapping.release(held)` lets go of them.
+- The `update` function of a piece's namespace no longer takes `justActivated`. Call the namespace's `activate(state)` before the `update` of a camera's first frame and of the frame it turns back on: `follow.update(out, state, params, target, dt, justActivated)` becomes `if (justActivated) follow.activate(state)` and then `follow.update(out, state, params, target, dt)`. The classes and their `update(out, dt, justActivated)` stay as they are.
 
 ### 🐛 Bug Fixes
 

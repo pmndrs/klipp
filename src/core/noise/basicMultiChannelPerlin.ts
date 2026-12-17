@@ -73,13 +73,17 @@ const scratchOffset: Vec3 = [0, 0, 0];
 const scratchEuler: Euler = [0, 0, 0, EulerOrder.XYZ];
 const scratchRotation: Quat = [0, 0, 0, 1];
 
+/** Begin a new activation: the amplitude eases from where it is, not from where the last activation left its damping. */
+export function activate(state: BasicMultiChannelPerlinState): void {
+  damping.reset(state.amplitudeGainDamper);
+}
+
 /** Adds Perlin position and rotation noise to `out`, in camera-local space. */
 export function update(
   out: CameraState,
   state: BasicMultiChannelPerlinState,
   params: BasicMultiChannelPerlinParams,
   dt: number,
-  justActivated: boolean,
 ): void {
   const { channels, positionPhase, rotationPhase } = state;
   const frequencyStep = dt * params.frequencyGain;
@@ -89,9 +93,6 @@ export function update(
   rotationPhase[0] += frequencyStep * params.rotationFrequency[0];
   rotationPhase[1] += frequencyStep * params.rotationFrequency[1];
   rotationPhase[2] += frequencyStep * params.rotationFrequency[2];
-
-  // Start a new activation from the current amplitude instead of stale damping state.
-  if (justActivated) damping.reset(state.amplitudeGainDamper);
 
   if (damping.isInstant(params.amplitudeDamping)) {
     state.effectiveAmplitudeGain = params.amplitudeGain;

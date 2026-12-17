@@ -14,7 +14,10 @@ describe('PositionComposerBody', () => {
       (pose) => {
         const state = positionComposer.createState();
         const params = positionComposer.createParams(composed);
-        return (out, dt, justActivated) => positionComposer.update(out, state, params, pose, dt, justActivated);
+        return (out, dt, justActivated) => {
+          if (justActivated) positionComposer.activate(state);
+          positionComposer.update(out, state, params, pose, dt);
+        };
       },
     );
   });

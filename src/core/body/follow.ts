@@ -69,10 +69,8 @@ export function update(
   params: FollowParams,
   target: TargetPose | null,
   dt: number,
-  justActivated: boolean,
   up: Vec3 = basis.up,
 ): void {
-  if (justActivated && !state.primed) tracker.reset(state.tracker);
   if (!target) return;
   vec3.normalize(state.tracker.up, up);
   if (state.primed) {
@@ -84,6 +82,16 @@ export function update(
   vec3.add(out.position, out.target, vec3.transformQuat(scratchRotatedOffset, params.offset, scratchRotation));
   out.hasTarget = true;
   vec3.transformQuat(out.referenceUp, basis.up, scratchRotation);
+}
+
+/** Begin a new activation: the next `update` snaps to the target, unless `prime` came first. */
+export function activate(state: FollowState): void {
+  if (!state.primed) tracker.reset(state.tracker);
+}
+
+/** Take the rotation `lockToTargetOnAssign` holds from the target again, for when it switches to a different object. */
+export function retarget(state: FollowState): void {
+  state.tracker.assigned = false;
 }
 
 /** Start the next activation from `position` instead of snapping to the target. */

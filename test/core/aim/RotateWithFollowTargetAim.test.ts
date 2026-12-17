@@ -14,8 +14,10 @@ describe('RotateWithFollowTargetAim', () => {
       (pose) => {
         const state = rotateWithFollowTarget.createState();
         const params = rotateWithFollowTarget.createParams(damped);
-        return (out, dt, justActivated) =>
-          rotateWithFollowTarget.update(out, state, params, pose.rotation, dt, justActivated);
+        return (out, dt, justActivated) => {
+          if (justActivated) rotateWithFollowTarget.activate(state);
+          rotateWithFollowTarget.update(out, state, params, pose.rotation, dt);
+        };
       },
     );
   });

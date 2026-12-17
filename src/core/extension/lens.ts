@@ -93,6 +93,18 @@ export function createState(): LensState {
 const zoomFov = (fov: number, zoom: number): number =>
   radiansToDegrees(2 * Math.atan(Math.tan(degreesToRadians(fov) / 2) * Math.exp(-zoom)));
 
+/** Begin a new activation: the next `update` snaps to its settings, unless `prime` came first. */
+export function activate(state: LensState): void {
+  if (state.primed) {
+    state.primed = false;
+    return;
+  }
+  damping.reset(state.fovDamper);
+  damping.reset(state.orthographicSizeDamper);
+  damping.reset(state.nearDamper);
+  damping.reset(state.farDamper);
+}
+
 /** Start the next activation from the lens fields `initial` sets, as seen through the current `zoom`. */
 export function prime(
   state: LensState,
@@ -135,24 +147,7 @@ function dampLensField(
  * Overrides the lens fields that are set in `params`, each with its own damping, then magnifies the view by `zoom`.
  * Returns true while still moving.
  */
-export function update(
-  out: CameraState,
-  state: LensState,
-  params: LensParams,
-  dt: number,
-  justActivated: boolean,
-): boolean {
-  if (justActivated) {
-    if (state.primed) {
-      state.primed = false;
-    } else {
-      damping.reset(state.fovDamper);
-      damping.reset(state.orthographicSizeDamper);
-      damping.reset(state.nearDamper);
-      damping.reset(state.farDamper);
-    }
-  }
-
+export function update(out: CameraState, state: LensState, params: LensParams, dt: number): boolean {
   if (params.fov !== undefined) {
     state.currentFov = dampLensField(
       state.fovDamper,

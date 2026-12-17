@@ -28,16 +28,17 @@ export function update(
   params: HardLockToTargetParams,
   targetPosition: Vec3 | null,
   dt: number,
-  justActivated: boolean,
 ): void {
-  if (justActivated) {
-    if (state.primed) state.primed = false;
-    else damping.resetVector3(state.damper);
-  }
   if (!targetPosition) return;
   damping.dampVector3(out.position, state.damper, targetPosition, params.damping, dt, params.maxSpeed);
   vec3.copy(out.target, out.position);
   out.hasTarget = true;
+}
+
+/** Begin a new activation: the next `update` snaps to the target, unless `prime` came first. */
+export function activate(state: HardLockToTargetState): void {
+  if (state.primed) state.primed = false;
+  else damping.resetVector3(state.damper);
 }
 
 /** Start the next activation from the camera's position instead of snapping to the target. */

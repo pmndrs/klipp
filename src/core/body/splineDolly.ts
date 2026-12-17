@@ -94,14 +94,9 @@ export function update(
   params: SplineDollyParams,
   targetPosition: Vec3 | null,
   dt: number,
-  justActivated: boolean,
   up: Vec3 = basis.up,
 ): boolean {
-  if (justActivated) {
-    if (state.primed) state.primed = false;
-    else damping.reset(state.damper);
-  }
-  const restart = justActivated || state.startOver;
+  const restart = state.startOver;
   if (restart) {
     state.elapsed = 0;
     state.runs = 0;
@@ -244,6 +239,13 @@ export function startOver(state: SplineDollyState, params: SplineDollyParams): v
   if (method !== 'fixedSpeed' && method !== 'duration') return;
   state.startOver = true;
   if (!state.primed) damping.reset(state.damper);
+}
+
+/** Begin a new activation: the next `update` snaps onto the path and an automatic dolly starts over, unless `prime` came first. */
+export function activate(state: SplineDollyState): void {
+  if (state.primed) state.primed = false;
+  else damping.reset(state.damper);
+  state.startOver = true;
 }
 
 /** Start the next activation from the point of the path nearest to `position` instead of snapping. */

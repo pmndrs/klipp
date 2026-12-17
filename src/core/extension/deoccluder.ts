@@ -72,6 +72,11 @@ function forget(state: DeoccluderState): boolean {
   return false;
 }
 
+/** Begin a new activation: the next `update` starts with nothing in the way. */
+export function activate(state: DeoccluderState): void {
+  forget(state);
+}
+
 /**
  * Moves `out` toward its target until no obstacle stands between them, keeping the target where it was on screen, and
  * lowers its shot quality while an obstacle stands in the way. Without `obstacles` or a target it leaves `out` as is.
@@ -83,9 +88,7 @@ export function update(
   params: DeoccluderParams,
   obstacles: Obstacles | null,
   dt: number,
-  justActivated: boolean,
 ): boolean {
-  if (justActivated) forget(state);
   state.occluded = false;
   const point = lineOfSight.target(out);
   if (!obstacles || !point) return forget(state);

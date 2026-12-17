@@ -184,6 +184,14 @@ function dampFit(damper: DamperState, current: number, target: number, params: G
   return damping.damp(damper, target, params.damping, dt, params.maxSpeed).value;
 }
 
+/** Begin a new activation: the next `update` snaps to its framing. */
+export function activate(state: GroupFramingState): void {
+  damping.reset(state.distanceDamper);
+  damping.reset(state.orthographicSizeDamper);
+  damping.reset(state.screenPositionXDamper);
+  damping.reset(state.screenPositionYDamper);
+}
+
 /**
  * Keeps the group in the frame by moving `out` along its view axis, or by its `orthographicSize` for an orthographic
  * camera, easing `viewOffset` to `screenPosition`. A lens with no view leaves `out` as is. Returns true while moving.
@@ -194,14 +202,7 @@ export function update(
   params: GroupFramingParams,
   members: readonly GroupMember[],
   dt: number,
-  justActivated: boolean,
 ): boolean {
-  if (justActivated) {
-    damping.reset(state.distanceDamper);
-    damping.reset(state.orthographicSizeDamper);
-    damping.reset(state.screenPositionXDamper);
-    damping.reset(state.screenPositionYDamper);
-  }
   const boundsRadius = computeBounds(scratchGroupPosition, members, params.positionMode);
   if (boundsRadius < 0 || (boundsRadius === 0 && params.padding <= 0)) return false;
   if (!cameraSpace.hasView(out, params.orthographic)) return false;

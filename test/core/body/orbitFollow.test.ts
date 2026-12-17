@@ -15,7 +15,7 @@ function setup() {
   const params = orbitFollow.createParams();
   const target = targetPose.create();
   const out = cameraState.create();
-  const step = (dt = 0.016) => orbitFollow.update(out, state, params, target, dt, false);
+  const step = (dt = 0.016) => orbitFollow.update(out, state, params, target, dt);
   return { state, params, target, out, step };
 }
 
@@ -146,7 +146,7 @@ describe('orbitFollow.update', () => {
   it('waits with priming until there is a target', () => {
     const { state, params, target, out, step } = setup();
     orbitFollow.prime(state, [0, 0, -5]);
-    orbitFollow.update(out, state, params, null, 0.016, false);
+    orbitFollow.update(out, state, params, null, 0.016);
     expect(state.horizontal.value).toBe(0);
     vec3.set(target.position, 0, 0, 0);
     step();
@@ -158,14 +158,15 @@ describe('orbitFollow.update', () => {
     state.horizontal.recentering = { enabled: true, wait: 0.5, time: 0.2 };
     state.horizontal.setValue(30);
     state.horizontal.idleTime = 10;
-    orbitFollow.update(out, state, params, target, 0.016, true);
+    orbitFollow.activate(state);
+    orbitFollow.update(out, state, params, target, 0.016);
     expect(state.horizontal.value).toBe(30);
   });
 
   it('leaves `out` as is without a target', () => {
     const { state, params, out } = setup();
     vec3.set(out.position, 7, 7, 7);
-    orbitFollow.update(out, state, params, null, 0.016, false);
+    orbitFollow.update(out, state, params, null, 0.016);
     expectVec3(out.position, [7, 7, 7]);
     expect(out.hasTarget).toBe(false);
   });
@@ -271,8 +272,10 @@ describe('orbitFollow rotation damping bypass', () => {
     const composerState = rotationComposer.createState();
     const composerParams = rotationComposer.createParams({ damping: 0.5 });
     const frame = (justActivated = false) => {
-      orbitFollow.update(scene.out, scene.state, scene.params, scene.target, 0.016, justActivated);
-      rotationComposer.update(scene.out, composerState, composerParams, scene.target, 0.016, justActivated);
+      if (justActivated) orbitFollow.activate(scene.state);
+      orbitFollow.update(scene.out, scene.state, scene.params, scene.target, 0.016);
+      if (justActivated) rotationComposer.activate(composerState);
+      rotationComposer.update(scene.out, composerState, composerParams, scene.target, 0.016);
     };
     return { ...scene, frame };
   }
@@ -290,14 +293,15 @@ describe('orbitFollow rotation damping bypass', () => {
 
   it('is the turn of the orbit between frames, and identity on activation and without a target', () => {
     const { state, params, out, step } = setup();
-    orbitFollow.update(out, state, orbitFollow.createParams(), targetPose.create(), 0.016, true);
+    orbitFollow.activate(state);
+    orbitFollow.update(out, state, orbitFollow.createParams(), targetPose.create(), 0.016);
     expect(out.rotationDampingBypass).toEqual([0, 0, 0, 1]);
 
     state.horizontal.applyDelta(30);
     step();
     expect(angleBetween(out.rotationDampingBypass, yaw(-30))).toBeCloseTo(0, 9);
 
-    orbitFollow.update(out, state, params, null, 0.016, false);
+    orbitFollow.update(out, state, params, null, 0.016);
     expect(out.rotationDampingBypass).toEqual([0, 0, 0, 1]);
   });
 });
@@ -421,7 +425,7 @@ describe('orbitFollow with another up', () => {
     const params = orbitFollow.createParams();
     const out = cameraState.create();
     state.vertical.setValue(90);
-    orbitFollow.update(out, state, params, targetPose.create(), 0.016, false, zUp);
+    orbitFollow.update(out, state, params, targetPose.create(), 0.016, zUp);
     expect(out.position[2]).toBeCloseTo(10, 6);
     expectVec3(out.referenceUp, zUp);
   });
@@ -441,7 +445,8 @@ describe('orbitFollow with another up', () => {
       state.horizontal.applyDelta(Math.sin(t) * 90 * 0.05);
       state.vertical.applyDelta(Math.cos(t * 1.3) * 40 * 0.05);
       state.radial.applyDelta(Math.sin(t * 0.7) * 0.5 * 0.05);
-      orbitFollow.update(out, state, params, target, 0.05, i === 0, vec3.transformQuat(vec3.create(), [0, 1, 0], turn));
+      if (i === 0) orbitFollow.activate(state);
+      orbitFollow.update(out, state, params, target, 0.05, vec3.transformQuat(vec3.create(), [0, 1, 0], turn));
       frames.push({
         position: vec3.clone(out.position),
         target: vec3.clone(out.target),

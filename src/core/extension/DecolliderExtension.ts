@@ -40,14 +40,15 @@ export class DecolliderExtension implements DecolliderParams {
     Object.assign(this, decollider.createParams(settings));
   }
 
-  update = (out: CameraState, dt: number, justActivated: boolean): boolean =>
-    decollider.update(
+  update = (out: CameraState, dt: number, justActivated: boolean): boolean => {
+    if (justActivated) decollider.activate(this.state);
+    return decollider.update(
       out,
       this.state,
       this,
       this.obstacles ?? this.camera?.klipp?.obstacles ?? null,
       this.terrain,
       dt,
-      justActivated,
     );
+  };
 }

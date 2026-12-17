@@ -63,9 +63,10 @@ export class OrbitFollowBody<T = TargetPose | null> implements OrbitFollowParams
   update = (out: CameraState, dt: number, justActivated: boolean): boolean => {
     if (justActivated || this.target !== this.lastTarget) {
       this.lastTarget = this.target;
-      this.state.tracker.assigned = false;
+      orbitFollow.retarget(this.state);
     }
-    return orbitFollow.update(out, this.state, this, this.readTarget(), dt, justActivated, out.referenceUp);
+    if (justActivated) orbitFollow.activate(this.state);
+    return orbitFollow.update(out, this.state, this, this.readTarget(), dt, out.referenceUp);
   };
 
   /** Start from `position`'s direction around the target, keeping the zoom. */

@@ -41,8 +41,10 @@ export class LensExtension implements LensParams, InputAxisOwner {
     this.zoom.setValue(this.zoom.center);
   }
 
-  update = (out: CameraState, dt: number, justActivated: boolean): boolean =>
-    lens.update(out, this.state, this, dt, justActivated);
+  update = (out: CameraState, dt: number, justActivated: boolean): boolean => {
+    if (justActivated) lens.activate(this.state);
+    return lens.update(out, this.state, this, dt);
+  };
 
   primeFrom = (initialState: Partial<CameraState>): void => lens.prime(this.state, initialState);
 }
