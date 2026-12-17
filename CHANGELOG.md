@@ -8,6 +8,8 @@ All notable changes to `@pmndrs/klipp` are listed here. Versions follow [semver]
 
 - `inputMapping.feedAxes` takes a list as its first argument, where it keeps the axes it holds between calls: `feedAxes(held, config, input, enabled)`. `inputMapping.release(held)` lets go of them.
 - The `update` function of a piece's namespace no longer takes `justActivated`. Call the namespace's `activate(state)` before the `update` of a camera's first frame and of the frame it turns back on: `follow.update(out, state, params, target, dt, justActivated)` becomes `if (justActivated) follow.activate(state)` and then `follow.update(out, state, params, target, dt)`. The classes and their `update(out, dt, justActivated)` stay as they are.
+- `basicMultiChannelPerlin.createState()` takes no arguments. The seed is a setting, `basicMultiChannelPerlin.createParams({ seed })`, `0` by default, so a state no longer holds the noise tables of its six channels: `createState(seed)` becomes `createState()` with `seed` in the params. `BasicMultiChannelPerlinNoise` still picks a random seed when it is given none, and its `seed` can now be changed after creation.
+- The same `seed` gives another shake than it did before. Every layer now reads one shared noise field, where each used to build tables of its own, about 175 KB a layer.
 
 ### 🐛 Bug Fixes
 

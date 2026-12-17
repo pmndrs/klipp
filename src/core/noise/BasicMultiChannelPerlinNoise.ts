@@ -7,8 +7,8 @@ import type { DampingConstant } from '../damping/damping';
 import * as basicMultiChannelPerlin from './basicMultiChannelPerlin';
 import type { BasicMultiChannelPerlinParams, BasicMultiChannelPerlinState } from './basicMultiChannelPerlin';
 
-export type BasicMultiChannelPerlinOptions = Partial<BasicMultiChannelPerlinParams> & {
-  /** Seed for the six independent Perlin channels, read once on creation. Random when omitted. */
+export type BasicMultiChannelPerlinOptions = Omit<Partial<BasicMultiChannelPerlinParams>, 'seed'> & {
+  /** Where in the noise field the six channels read. Random when omitted. */
   seed?: number;
 };
 
@@ -23,12 +23,15 @@ export class BasicMultiChannelPerlinNoise implements BasicMultiChannelPerlinPara
   declare amplitudeGain: number;
   declare frequencyGain: number;
   declare amplitudeDamping: DampingConstant;
+  declare seed: number;
 
   readonly state: BasicMultiChannelPerlinState;
 
   constructor(options?: BasicMultiChannelPerlinOptions) {
     Object.assign(this, basicMultiChannelPerlin.createParams(options));
-    this.state = basicMultiChannelPerlin.createState(options?.seed ?? Math.random() * 10000, this.amplitudeGain);
+    // The namespace has one fixed default, so that it stays a function of its arguments. The random one is ours.
+    this.seed = options?.seed ?? Math.random() * 10000;
+    this.state = basicMultiChannelPerlin.createState();
   }
 
   update = (out: CameraState, dt: number, justActivated: boolean): void => {
