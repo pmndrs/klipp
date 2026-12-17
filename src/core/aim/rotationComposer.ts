@@ -89,7 +89,7 @@ export type RotationComposerState = {
   hasActiveDesiredRotation: boolean;
   predictor: PredictorState;
   primed: boolean;
-  /** Activation seen while the target was unresolved, applied on the first frame that has one. */
+  /** An activation that waits for the first frame with a target. A new state starts with one. */
   activationPending: boolean;
   /** Whether that pending activation was primed. */
   activationPrimed: boolean;
@@ -105,7 +105,7 @@ export const createState = (): RotationComposerState => ({
   hasActiveDesiredRotation: false,
   predictor: predictor.create(),
   primed: false,
-  activationPending: false,
+  activationPending: true,
   activationPrimed: false,
 });
 
@@ -260,8 +260,13 @@ export function update(
 ): void {
   if (!targetPose || !cameraSpace.hasView(out, params.orthographic)) return;
   const activating = state.activationPending;
-  const skipReset = activating && state.activationPrimed;
-  state.activationPending = false;
+  // A new state is pending without `activate`, so `prime` may have come with no `activate` after it.
+  const skipReset = activating && (state.activationPrimed || state.primed);
+  if (activating) {
+    state.activationPending = false;
+    state.activationPrimed = false;
+    state.primed = false;
+  }
 
   const { extent } = targetPose;
   const target = vec3.copy(scratchTarget, targetPose.position);

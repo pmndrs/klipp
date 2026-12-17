@@ -71,7 +71,7 @@ export const createState = (): SplineDollyState => ({
   position: 0,
   elapsed: 0,
   runs: 0,
-  startOver: false,
+  startOver: true,
   distance: 0,
   damper: damping.createState(),
   primed: false,

@@ -80,7 +80,7 @@ function frame(dt: number) {
 
 In a scene with another [up](/api/klipp#up), pass it as the last argument of a Body's `update` and of `klippState.tick`, like `follow.update(camera, state, params, player, dt, [0, 0, 1])`.
 
-Call `follow.activate(state)` before the `update` of a camera's first frame and of the frame it turns back on, so smoothing starts from the right place. Every piece with memory has an `activate`.
+A new state has not started yet, so its first `update` snaps to the target with nothing to smooth from. Call `follow.activate(state)` before the `update` of the frame a camera turns back on, so that it starts the same way again. Every piece with memory has an `activate`.
 
 Choosing the camera and blending work the same way. `klippState.tick` returns the shot and pushes transitions to `state.events`:
 

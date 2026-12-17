@@ -229,6 +229,8 @@ describe('PositionComposerBodyThree', () => {
       });
       const out = cameraState.create();
 
+      // the first frame centers the target whatever the dead zone, so let it pass on a camera of its own
+      body.update(cameraState.create(), 0.1, true);
       body.update(out, 0.1, false);
       expect(projectToScreen(out, 1, target).x).toBeCloseTo(0.1, 4);
 
@@ -328,6 +330,8 @@ describe('PositionComposerBodyThree', () => {
       body.depthDeadZone = 3;
       const out = cameraState.create();
 
+      // the first frame centers the target whatever the dead zone, so let it pass on a camera of its own
+      body.update(cameraState.create(), 0.1, true);
       body.update(out, 0.1, false);
 
       expect(depthOf(out, target)).toBeCloseTo(13, 4);
@@ -344,6 +348,8 @@ describe('PositionComposerBodyThree', () => {
       body.depthDeadZone = 3;
       const out = cameraState.create();
 
+      // the first frame centers the target whatever the dead zone, so let it pass on a camera of its own
+      body.update(cameraState.create(), 0.1, true);
       body.update(out, 0.1, false);
 
       expect(depthOf(out, target)).toBeCloseTo(12.5, 5);
@@ -614,6 +620,8 @@ describe('PositionComposerBodyThree', () => {
       });
       const out = cameraState.create();
       out.fov = 90;
+      // the first frame centers the target whatever the dead zone, so let it pass on a camera of its own
+      body.update(cameraState.create(), 0.1, true);
       body.update(out, 0.1, false);
       expect(projectToScreen(out, 1, mesh.position.clone()).x).toBeCloseTo(0.5, 4); // half-extent 1 detected
 

@@ -291,6 +291,8 @@ describe('RotationComposerAimThree', () => {
       });
       const out = cameraState.create();
 
+      // the first frame centers the target whatever the dead zone, so let it pass on a camera of its own
+      aim.update(cameraState.create(), 0.1, true);
       target.set(1, 1, -20);
       aim.update(out, 0.1, false);
 
@@ -307,6 +309,8 @@ describe('RotationComposerAimThree', () => {
       });
       const out = cameraState.create();
 
+      // the first frame centers the target whatever the dead zone, so let it pass on a camera of its own
+      aim.update(cameraState.create(), 0.1, true);
       aim.update(out, 0.1, false);
       expect(projectToScreen(out, 1, target).x).toBeCloseTo(0.1, 4);
 
@@ -501,6 +505,10 @@ describe('RotationComposerAimThree', () => {
       const settle = () => {
         for (let i = 0; i < 30; i++) aim.update(out, 0.1, false);
       };
+      // the first frame centers the target whatever the dead zone, so the mesh moves off center after it
+      mesh.position.set(0, 0, -10);
+      aim.update(out, 0.1, true);
+      mesh.position.set(4, 0, -10);
       settle();
       const original = rotationOf(out);
 
