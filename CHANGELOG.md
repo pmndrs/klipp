@@ -4,6 +4,15 @@ All notable changes to `@pmndrs/klipp` are listed here. Versions follow [semver]
 
 ## 0.21.0 - Unreleased
 
+### ⚠️ Breaking Changes
+
+- `inputMapping.feedAxes` takes a list as its first argument, where it keeps the axes it holds between calls: `feedAxes(held, config, input, enabled)`. `inputMapping.release(held)` lets go of them.
+
+### 🐛 Bug Fixes
+
+- An axis no longer stays held, without recentering or following `easeTo`, when its `InputController` gets another mapping or `target` during a drag.
+- An `InputController` lets go only of the axes it holds itself, not those another controller or `held = true` in your code holds.
+
 ## [0.20.1](https://github.com/pmndrs/klipp/releases/tag/v0.20.1) - 2026-12-15
 
 ### 🐛 Bug Fixes
