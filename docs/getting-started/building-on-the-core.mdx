@@ -98,27 +98,57 @@ function frame(dt: number) {
 }
 ```
 
+### What every piece keeps to
+
+The namespaces keep to one contract, so that anything can hold a camera: a class, an ECS, a worker, a save file.
+
+- **Factories take nothing they need.** `x.createState()` has no arguments and `x.createParams()` works without any, so each can be the default of a component or a store.
+- **State and params are plain data.** No class instances, functions or shared references: `structuredClone` copies them, and a copy of a state goes on the way the original would.
+- **A new state has not started.** Its first `update` is an activation. `x.activate(state)` starts it again, and is the only call that does.
+- **Nothing comes from outside the arguments.** No clock, random number or shared object is read: the same frames give the same shot, and the time and the impulse field of `impulseListener.update` are arguments. A seed is a setting.
+- **A namespace loads no class**, and no code for a job it does not do. `cameraState` comes without the blending code.
+
+Klipp's tests hold every piece to these, and compare a camera composed from the namespaces to a `VirtualCamera` with the same pieces, frame for frame. That camera also shows the order a frame runs in:
+
+```ts
+// 1. Start from where the Body and Aim left the camera last frame, not from the last shot.
+cameraState.copy(shot, placed);
+// 2. Extensions with `applyAfter: 'start'`, the Body, those with 'body', then the Aim.
+lens.update(shot, lensState, lensParams, dt);
+follow.update(shot, followState, followParams, target, dt);
+hardLookAt.update(shot, target.position);
+// 3. Keep that, so what comes next never feeds back into the next frame.
+cameraState.copy(placed, shot);
+// 4. Extensions with 'aim', every Noise, then the Extensions with 'finalize'.
+basicMultiChannelPerlin.update(shot, noiseState, noiseParams, dt);
+```
+
+A `VirtualCamera` also gives `placed` its own lens and `referenceUp` back in step 3, so a `lens` in step 2 does not compound, and sets `rotationDampingBypass` and `shotQuality` back at the start of a frame.
+
 ### With an ECS
 
-State is plain data, so it can live in components. A sketch with [Koota](https://github.com/pmndrs/koota):
+Each factory makes one component, and a system runs one piece. A sketch with [Koota](https://github.com/pmndrs/koota):
 
 ```ts
 import { createWorld, trait } from 'koota';
 import { cameraState, follow, targetPose } from '@pmndrs/klipp';
 
-const Camera = trait(() => cameraState.create());
-const Target = trait(() => targetPose.create());
-const Follow = trait(() => ({ state: follow.createState(), params: follow.createParams({ offset: [0, 3, 8] }) }));
+const Shot = trait(cameraState.create);
+const Target = trait(targetPose.create);
+const Follow = trait(() => follow.createParams({ offset: [0, 3, 8] }));
+const FollowState = trait(follow.createState);
 
 const world = createWorld();
-world.spawn(Camera, Target, Follow);
+world.spawn(Shot, Target, Follow, FollowState);
 
-function frame(dt: number) {
-  world.query(Camera, Target, Follow).updateEach(([camera, target, { state, params }]) => {
-    follow.update(camera, state, params, target, dt);
+function followTargets(dt: number) {
+  world.query(Shot, Target, Follow, FollowState).updateEach(([shot, target, params, state]) => {
+    follow.update(shot, state, params, target, dt);
   });
 }
 ```
+
+A camera spawned this way needs no setup call: its states are new, so its first frame snaps to the target. Call `follow.activate(state)` when it becomes the active camera again.
 
 ### What's available
 

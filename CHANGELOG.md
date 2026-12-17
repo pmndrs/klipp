@@ -15,6 +15,11 @@ All notable changes to `@pmndrs/klipp` are listed here. Versions follow [semver]
 - `basicMultiChannelPerlin.createState()` takes no arguments. The seed is a setting, `basicMultiChannelPerlin.createParams({ seed })`, `0` by default, so a state no longer holds the noise tables of its six channels: `createState(seed)` becomes `createState()` with `seed` in the params. `BasicMultiChannelPerlinNoise` still picks a random seed when it is given none, and its `seed` can now be changed after creation.
 - The same `seed` gives another shake than it did before. Every layer now reads one shared noise field, where each used to build tables of its own, about 175 KB a layer.
 
+### ✨ New Features
+
+- `inputAxis.create(settings)` makes an input axis as plain data, for the functions of `inputAxis`.
+- The namespaces of the core keep to one contract, listed in [Building on the core](https://pmndrs.github.io/klipp/docs/getting-started/building-on-the-core): factories that need no arguments, state and params as plain data, a new state that has not started, and nothing read but the arguments. A camera composed from them gives the shots of a `VirtualCamera` with the same pieces.
+
 ### 🐛 Bug Fixes
 
 - An axis no longer stays held, without recentering or following `easeTo`, when its `InputController` gets another mapping or `target` during a drag.

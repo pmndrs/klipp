@@ -76,6 +76,18 @@ options. Classes a layer doesn't change are used from core as they are (`LensExt
 read their defaults from the same factory. Hot paths don't allocate: reuse module-level scratch values
 instead.
 
+Every namespace with an `update` keeps to the piece contract, which `test/core/pieceContract.test.ts` runs on
+each one. A new piece goes into `test/core/pieces.ts`, or that test fails.
+
+- `x.createState()` takes no arguments, and `x.createParams()` works without any.
+- State and params are plain data that `structuredClone` can copy: no class instances, no functions.
+- A new state has not started: its first `update` is an activation, the same as after `x.activate(state)`.
+  `update` takes no `justActivated`.
+- `update` reads nothing but its arguments: no clock, no `Math.random`, no shared object. Module-level scratch
+  values hold nothing between calls.
+- A namespace loads no class (`test/core/layering.test.ts`). Its class may add what a namespace must not, like a
+  random default seed or the shared `impulseField`.
+
 ## Tests
 
 - `test/` mirrors `src/`. `test/core/` imports only `math`, like `src/core/`.
@@ -84,6 +96,8 @@ instead.
 - `test/golden/` compares every piece frame by frame to recorded fixtures. If a change there is intended,
   re-record on Node 24 with `pnpm vitest run test/golden --mode golden-record` and commit the fixtures
   separately.
+- `test/core/composition.test.ts` composes a camera from the namespaces alone and compares it to a `VirtualCamera`
+  with the same pieces. A change to the order `VirtualCamera` runs its pieces in goes there too.
 
 ## Project layout
 
