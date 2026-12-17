@@ -3,10 +3,11 @@ import type { CameraState } from '../cameraState';
 import type { DampingConstant } from '../damping/damping';
 import { applyAxisSettings } from '../input/applyAxisSettings';
 import type { InputAxisSettings } from '../input/axis';
+import { InputAxis } from '../input/InputAxis';
 import type { InputAxisOwner } from '../input/InputAxisOwner';
 
 import * as lens from './lens';
-import type { LensParams } from './lens';
+import type { LensParams, LensState } from './lens';
 
 export type LensOptions = Partial<LensParams> & {
   /** Settings of the `zoom` axis, the natural log of the magnification. */
@@ -30,8 +31,9 @@ export class LensExtension implements LensParams, InputAxisOwner {
   declare nearMaxSpeed: number;
   declare farMaxSpeed: number;
 
-  readonly state = lens.createState();
-  readonly zoom = this.state.zoom;
+  readonly zoom = new InputAxis();
+  /** What `lens` works on, with the axis above as its `zoom`. */
+  readonly state: LensState = { ...lens.createState(), zoom: this.zoom };
   readonly inputAxes = { zoom: this.zoom };
   readonly applyAfter = 'start';
 

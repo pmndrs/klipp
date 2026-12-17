@@ -4,9 +4,9 @@ import type { CameraState } from '../cameraState';
 import { withDefaults } from '../params';
 
 import * as damping from '../damping/damping';
+import * as inputAxis from '../input/axis';
 import type { DamperState, DampingConstant } from '../damping/damping';
-import type { InputAxisSettings } from '../input/axis';
-import { InputAxis } from '../input/InputAxis';
+import type { InputAxisData, InputAxisSettings } from '../input/axis';
 
 export type LensParams = {
   /** Overrides the camera's field of view, in degrees. `undefined` leaves the current value untouched. */
@@ -61,7 +61,7 @@ export const createAxisSettings = (): { zoom: InputAxisSettings } => ({
 });
 
 export type LensState = {
-  zoom: InputAxis;
+  zoom: InputAxisData;
   fovDamper: DamperState;
   orthographicSizeDamper: DamperState;
   nearDamper: DamperState;
@@ -76,7 +76,7 @@ export type LensState = {
 export function createState(): LensState {
   const { zoom } = createAxisSettings();
   return {
-    zoom: new InputAxis({ ...zoom, value: zoom.center }),
+    zoom: inputAxis.create({ ...zoom, value: zoom.center }),
     fovDamper: damping.createState(),
     orthographicSizeDamper: damping.createState(),
     nearDamper: damping.createState(),
@@ -193,7 +193,7 @@ export function update(out: CameraState, state: LensState, params: LensParams, d
     out.far = state.currentFar;
   }
 
-  const zooming = state.zoom.update(dt);
+  const zooming = inputAxis.update(state.zoom, dt);
   const zoom = state.zoom.value;
   if (zoom !== 0) {
     out.fov = zoomFov(out.fov, zoom);

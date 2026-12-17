@@ -1,14 +1,16 @@
 import type { VirtualCameraBase } from '../VirtualCameraBase';
 
-import * as damping from '../damping/damping';
-import type { DampingConstant } from '../damping/damping';
+import type { DamperState, DampingConstant } from '../damping/damping';
 
 import * as inputAxis from './axis';
 import type { InputAxisAutoMove, InputAxisData, InputAxisRecentering, InputAxisSettings } from './axis';
 
 export type InputAxisOptions = InputAxisSettings & { value?: number };
 
-/** Shapes an input value with range, wrapping, damping, recentering and `autoMove`. */
+/**
+ * Shapes an input value with range, wrapping, damping, recentering and `autoMove`. It is the data of
+ * `inputAxis.create` with methods on it, which also ask the camera's Klipp for a frame.
+ */
 export class InputAxis implements InputAxisData {
   declare value: number;
   declare center: number;
@@ -19,25 +21,23 @@ export class InputAxis implements InputAxisData {
   declare damping: DampingConstant;
   declare maxSpeed: number;
   declare autoNormalize: boolean;
-  held = false;
-  rawValue = 0;
-  idleTime = 0;
-  hadDelta = false;
-  readonly damper = damping.createState();
-  easing = false;
-  easeGoal = 0;
-  easeDamping: DampingConstant = 0;
-  recenterTriggered = false;
-  autoMoveDirection = 1;
-  autoMoveSpeed = 0;
-  holding = false;
+  declare held: boolean;
+  declare rawValue: number;
+  declare idleTime: number;
+  declare hadDelta: boolean;
+  declare readonly damper: DamperState;
+  declare easing: boolean;
+  declare easeGoal: number;
+  declare easeDamping: DampingConstant;
+  declare recenterTriggered: boolean;
+  declare autoMoveDirection: number;
+  declare autoMoveSpeed: number;
+  declare holding: boolean;
   /** The camera with the piece that has this axis, set by the camera. Changing the axis asks its Klipp for a frame. */
   camera: VirtualCameraBase | null = null;
 
   constructor(options?: InputAxisOptions) {
-    Object.assign(this, inputAxis.createParams(options));
-    this.rawValue = this.value;
-    damping.start(this.damper);
+    Object.assign(this, inputAxis.create(options));
   }
 
   applyDelta = (delta: number): void => {

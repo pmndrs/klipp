@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import * as panTilt from '../../../src/core/aim/panTilt';
 import * as cameraState from '../../../src/core/cameraState';
+import * as inputAxis from '../../../src/core/input/axis';
 import * as targetPose from '../../../src/core/targetPose';
 import { PanTiltAim } from '../../../src/core/aim/PanTiltAim';
 import { Klipp } from '../../../src/core/Klipp';
@@ -92,7 +93,7 @@ describe('PanTiltAim', () => {
       },
       (pose) => {
         const state = panTilt.createState();
-        state.pan.applyDelta(30);
+        inputAxis.applyDelta(state.pan, 30);
         return (out, dt) => panTilt.update(out, state, pose.rotation, dt);
       },
     );

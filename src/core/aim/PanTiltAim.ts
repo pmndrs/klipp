@@ -7,9 +7,11 @@ import type { VirtualCamera } from '../VirtualCamera';
 import type { DampingConstant } from '../damping/damping';
 import { applyAxisSettings } from '../input/applyAxisSettings';
 import type { EaseOptions, InputAxisSettings } from '../input/axis';
+import { InputAxis } from '../input/InputAxis';
 import type { InputAxisOwner } from '../input/InputAxisOwner';
 
 import * as panTilt from './panTilt';
+import type { PanTiltState } from './panTilt';
 
 export type PanTiltOptions = { pan?: InputAxisSettings; tilt?: InputAxisSettings };
 
@@ -19,9 +21,10 @@ const noOptions: EaseOptions = {};
 export class PanTiltAim<T = TargetPose | null> implements InputAxisOwner {
   /** `false` skips it, keeping its place in the camera. Enabled again, it starts over. */
   enabled = true;
-  readonly state = panTilt.createState();
-  readonly pan = this.state.pan;
-  readonly tilt = this.state.tilt;
+  readonly pan = new InputAxis();
+  readonly tilt = new InputAxis();
+  /** What `panTilt` works on, with the two axes above as its axes. */
+  readonly state: PanTiltState = { ...panTilt.createState(), pan: this.pan, tilt: this.tilt };
   readonly inputAxes = { pan: this.pan, tilt: this.tilt };
   /** The camera this Aim is on, set by the camera. */
   camera: VirtualCamera | null = null;

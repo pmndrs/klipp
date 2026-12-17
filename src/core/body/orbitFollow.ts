@@ -19,8 +19,7 @@ import type { TargetPose } from '../targetPose';
 import * as damping from '../damping/damping';
 import * as inputAxis from '../input/axis';
 import type { DamperState, DampingConstant } from '../damping/damping';
-import type { InputAxisSettings } from '../input/axis';
-import { InputAxis } from '../input/InputAxis';
+import type { InputAxisData, InputAxisSettings } from '../input/axis';
 
 import * as threeRing from './threeRing';
 import * as tracker from './tracker';
@@ -83,9 +82,9 @@ export const createParams = (settings?: Partial<OrbitFollowParams>): OrbitFollow
  * degrees, and `radial` as the natural log of the radius scale.
  */
 export type OrbitFollowState = {
-  horizontal: InputAxis;
-  vertical: InputAxis;
-  radial: InputAxis;
+  horizontal: InputAxisData;
+  vertical: InputAxisData;
+  radial: InputAxisData;
   radius: DamperState;
   threeRing: ThreeRingState;
   tracker: TrackerState;
@@ -112,9 +111,9 @@ export const createAxisSettings = (): {
 export function createState(): OrbitFollowState {
   const { horizontal, vertical, radial } = createAxisSettings();
   return {
-    horizontal: new InputAxis({ ...horizontal, value: horizontal.center }),
-    vertical: new InputAxis({ ...vertical, value: vertical.center }),
-    radial: new InputAxis({ ...radial, value: radial.center }),
+    horizontal: inputAxis.create({ ...horizontal, value: horizontal.center }),
+    vertical: inputAxis.create({ ...vertical, value: vertical.center }),
+    radial: inputAxis.create({ ...radial, value: radial.center }),
     radius: damping.createState(),
     threeRing: threeRing.createState(),
     tracker: tracker.createState(),
@@ -275,8 +274,8 @@ export function setFromRotation(
 function primeAxes(state: OrbitFollowState, params: OrbitFollowParams, target: TargetPose, position: Vec3): void {
   const axes = axesAlong(state, params, target, directionFrom(scratchWorld, state, params, target, position));
   if (!axes) return;
-  state.horizontal.setValue(axes[0]);
-  state.vertical.setValue(axes[1]);
+  inputAxis.setValue(state.horizontal, axes[0]);
+  inputAxis.setValue(state.vertical, axes[1]);
 }
 
 function elevationError(state: OrbitFollowState, params: OrbitFollowParams, t: number, elevation: number): number {
@@ -326,10 +325,10 @@ function updateBehind(state: OrbitFollowState, params: OrbitFollowParams, target
 const horizontalCenter = (state: OrbitFollowState, params: OrbitFollowParams): number =>
   recentersBehindTarget(state, params) ? state.behind + state.horizontal.center : state.horizontal.center;
 
-const isActive = (axis: InputAxis): boolean => axis.held || axis.hadDelta;
+const isActive = (axis: InputAxisData): boolean => axis.held || axis.hadDelta;
 
 // Counting as input restarts the axis' recentering wait.
-function shareInput(axis: InputAxis, other: InputAxis, otherActive: boolean): void {
+function shareInput(axis: InputAxisData, other: InputAxisData, otherActive: boolean): void {
   if (otherActive && other.recentering.time === axis.recentering.time) axis.hadDelta = true;
 }
 
@@ -382,8 +381,8 @@ export function update(
   }
   syncRecentering(state);
   const horizontalMoving = inputAxis.update(state.horizontal, dt, horizontalCenter(state, params));
-  const verticalMoving = state.vertical.update(dt);
-  const radialMoving = state.radial.update(dt);
+  const verticalMoving = inputAxis.update(state.vertical, dt);
+  const radialMoving = inputAxis.update(state.radial, dt);
   // The camera stays put without a target, so its radius waits too.
   if (!target) {
     // `forward` needs a radius before the first target too.
