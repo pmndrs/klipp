@@ -1,4 +1,4 @@
-import { BlendCurves, BlendHints as Hints, cameraState, type CameraState } from '@pmndrs/klipp';
+import { BlendCurves, BlendHints as Hints, cameraState, lerpCameraState, type CameraState } from '@pmndrs/klipp';
 import { Aim, Body, Klipp, VirtualCamera } from '@pmndrs/klipp/react';
 import { Line } from '@react-three/drei';
 import { button, useControls } from 'leva';
@@ -45,7 +45,7 @@ const scratchPathState = cameraState.create();
 function samplePath(hints: number): [number, number, number][] {
   const points: [number, number, number][] = [];
   for (let i = 0; i <= PATH_SAMPLES; i++) {
-    cameraState.lerp(scratchPathState, pathA, pathB, i / PATH_SAMPLES, hints);
+    lerpCameraState(scratchPathState, pathA, pathB, i / PATH_SAMPLES, hints);
     points.push([...scratchPathState.position]);
   }
   return points;
