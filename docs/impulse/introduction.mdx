@@ -35,8 +35,6 @@ function onExplosion(position: [number, number, number]) {
 
 Impulses and their `shake` play by the field's `clock`, the seconds of `performance.now()`. Point it at your game clock, so they pause and slow down with the game: `impulseField.clock = () => gameTime`.
 
-When using the core functions directly, pass the field state and time to `impulseListener.update(out, params, field, now)`. Create the field with `impulses.createFieldState()` or use an `ImpulseField`'s `state`. Use the same clock in seconds for `impulses.generate` and `impulseListener.update`.
-
 ## Listener settings
 
 | Setting | Description | Default |
