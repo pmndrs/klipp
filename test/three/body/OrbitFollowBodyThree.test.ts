@@ -14,7 +14,7 @@ function expectVec3Close(actual: Vec3, expected: Vec3) {
 
 function orbit(body: OrbitFollowBodyThree) {
   const out = cameraState.create();
-  body.update(out, 0.016, false);
+  body.update(out, 0.016);
   return out;
 }
 
@@ -47,7 +47,7 @@ describe('OrbitFollowBodyThree', () => {
     ref.current = new Object3D();
     ref.current.position.set(0, 0, -4);
     ref.current.updateMatrixWorld();
-    body.update(out, 0.016, false);
+    body.update(out, 0.016);
     expectVec3Close(out.position, [0, 0, 6]);
   });
 
@@ -86,7 +86,8 @@ describe('OrbitFollowBodyThree', () => {
 
   it('writes forward into a Vector3 or an array', () => {
     const body = new OrbitFollowBodyThree(new Object3D(), { horizontal: { center: -90 } });
-    body.update(cameraState.create(), 1 / 60, true);
+    body.activate();
+    body.update(cameraState.create(), 1 / 60);
     const vector = body.forward(new Vector3());
     expect(vector.x).toBeCloseTo(-1, 9);
     expect(vector.z).toBeCloseTo(0, 9);

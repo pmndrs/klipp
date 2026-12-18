@@ -1,6 +1,7 @@
 import { vec3, type Quat, type Vec3 } from 'math';
 
 import type { CameraState } from '../cameraState';
+import { pendingRotation } from '../piece';
 import type { TargetPose } from '../targetPose';
 import type { VirtualCamera } from '../VirtualCamera';
 
@@ -11,7 +12,6 @@ import { InputAxis } from '../input/InputAxis';
 import type { InputAxisOwner } from '../input/InputAxisOwner';
 
 import * as panTilt from './panTilt';
-import type { PanTiltState } from './panTilt';
 
 export type PanTiltOptions = { pan?: InputAxisSettings; tilt?: InputAxisSettings };
 
@@ -24,7 +24,7 @@ export class PanTiltAim<T = TargetPose | null> implements InputAxisOwner {
   readonly pan = new InputAxis();
   readonly tilt = new InputAxis();
   /** What `panTilt` works on, with the two axes above as its axes. */
-  readonly state: PanTiltState = { ...panTilt.createState(), pan: this.pan, tilt: this.tilt };
+  readonly state = { ...panTilt.createState(), pan: this.pan, tilt: this.tilt };
   readonly inputAxes = { pan: this.pan, tilt: this.tilt };
   /** The camera this Aim is on, set by the camera. */
   camera: VirtualCamera | null = null;
@@ -42,6 +42,9 @@ export class PanTiltAim<T = TargetPose | null> implements InputAxisOwner {
       this[name].setValue(this[name].center);
     }
   }
+
+  readonly pendingStart = pendingRotation(this.state, this.state.initialUp);
+  activate = (from?: Readonly<Partial<CameraState>>): void => panTilt.activate(this.state, from);
 
   update = (out: CameraState, dt: number): boolean => {
     const request = this.lookRequest;
@@ -71,11 +74,6 @@ export class PanTiltAim<T = TargetPose | null> implements InputAxisOwner {
   forward(out: Vec3, flatten = false): Vec3 {
     return panTilt.forward(out, this.state, flatten);
   }
-
-  /** Start facing `rotation`, with both axes settled there. */
-  primeFrom = (rotation: Quat, referenceUp: Vec3): void => {
-    panTilt.setFromRotation(this.state, this.targetRotation(), rotation, referenceUp);
-  };
 
   /** This frame's target pose, or `null` when there is none. Only its rotation is read. */
   protected readTarget(): TargetPose | null {

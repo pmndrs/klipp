@@ -12,12 +12,8 @@ describe('RotateWithFollowTargetAim', () => {
     expectSameAs(
       (pose) => new RotateWithFollowTargetAim(pose, damped),
       (pose) => {
-        const state = rotateWithFollowTarget.createState();
-        const params = rotateWithFollowTarget.createParams(damped);
-        return (out, dt, justActivated) => {
-          if (justActivated) rotateWithFollowTarget.activate(state);
-          rotateWithFollowTarget.update(out, state, params, pose.rotation, dt);
-        };
+        const store = rotateWithFollowTarget.create(damped);
+        return (out, dt) => rotateWithFollowTarget.update(out, store, pose.rotation, dt);
       },
     );
   });

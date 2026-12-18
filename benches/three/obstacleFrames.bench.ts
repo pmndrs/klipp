@@ -47,10 +47,10 @@ function cameraFrames(
     };
     extend(camera, obstacles);
     const out = cameraState.create();
-    for (let i = 0; i < 64; i++) camera.update(out, 1 / 60, false);
+    for (let i = 0; i < 64; i++) camera.update(out, 1 / 60);
     yield () => {
       obstacles.update?.();
-      camera.update(out, 1 / 60, false);
+      camera.update(out, 1 / 60);
       return out.shotQuality;
     };
   };

@@ -24,7 +24,7 @@ group('VirtualCamera.update @controller', () => {
     const out = cameraState.create();
     yield () => {
       step();
-      controller.update(out, 0.016, false);
+      controller.update(out, 0.016);
       return out.position[0];
     };
   });
@@ -66,7 +66,7 @@ group('VirtualCamera.update @controller', () => {
     const out = cameraState.create();
     yield () => {
       step();
-      controller.update(out, 0.016, false);
+      controller.update(out, 0.016);
       return out.position[0];
     };
   });

@@ -33,8 +33,13 @@ export class ImpulseListenerNoise implements ImpulseListenerParams {
     this.shake = options?.shake;
   }
 
+  activate = (): void => {
+    this.lastTime = NaN;
+    this.shake?.activate();
+  };
+
   /** Apply the current impulse effect and report whether events remain active and their clock moves. */
-  update = (out: CameraState, dt: number, justActivated: boolean): boolean => {
+  update = (out: CameraState, dt: number): boolean => {
     const { field } = this;
     const time = field.clock();
     const strength = impulseListener.update(out, this, field.state, time);
@@ -44,12 +49,12 @@ export class ImpulseListenerNoise implements ImpulseListenerParams {
       this.lastClock = field.clock;
       this.lastTime = NaN;
     }
-    const moving = justActivated || time !== this.lastTime;
+    const moving = time !== this.lastTime;
     if (this.shake) {
       // The shake runs on the field's clock, so it pauses and slows down with the impulses.
-      const shakeDt = justActivated || !(time >= this.lastTime) ? dt : time - this.lastTime;
+      const shakeDt = !(time >= this.lastTime) ? dt : time - this.lastTime;
       this.shake.amplitudeGain = strength;
-      this.shake.update(out, shakeDt, justActivated);
+      this.shake.update(out, shakeDt);
     }
     this.lastTime = time;
     return moving && field.hasEvents;

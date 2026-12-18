@@ -47,17 +47,17 @@ describe('LensExtension', () => {
 
   it('overrides only the fields that are set', () => {
     const out = cameraState.create();
-    new LensExtension().update(out, 0.1, false);
+    new LensExtension().update(out, 0.1);
     expect([out.fov, out.near, out.far]).toEqual([50, 0.1, 1000]);
 
-    new LensExtension({ fov: 75 }).update(out, 0.1, false);
+    new LensExtension({ fov: 75 }).update(out, 0.1);
     expect([out.fov, out.near, out.far]).toEqual([75, 0.1, 1000]);
 
-    new LensExtension({ fov: 60, near: 1, far: 500 }).update(out, 0.1, false);
+    new LensExtension({ fov: 60, near: 1, far: 500 }).update(out, 0.1);
     expect([out.fov, out.near, out.far]).toEqual([60, 1, 500]);
     expect(out.orthographicSize).toBe(1);
 
-    new LensExtension({ orthographicSize: 4 }).update(out, 0.1, false);
+    new LensExtension({ orthographicSize: 4 }).update(out, 0.1);
     expect([out.fov, out.orthographicSize]).toEqual([60, 4]);
   });
 
@@ -69,13 +69,13 @@ describe('LensExtension', () => {
       extension.zoom.setValue(Math.log(2));
       const out = cameraState.create();
       out.orthographicSize = 3;
-      extension.update(out, 0.1, false);
+      extension.update(out, 0.1);
       expect(halfHeight(out.fov)).toBeCloseTo(halfHeight(50) / 2, 12);
       expect(out.orthographicSize).toBeCloseTo(1.5, 12);
 
       extension.fov = 70;
       extension.orthographicSize = 4;
-      extension.update(out, 0.1, false);
+      extension.update(out, 0.1);
       expect(halfHeight(out.fov)).toBeCloseTo(halfHeight(70) / 2, 12);
       expect(out.orthographicSize).toBeCloseTo(2, 12);
     });
@@ -104,20 +104,20 @@ describe('LensExtension', () => {
     it('reports whether it is still moving while the axis eases', () => {
       const extension = new LensExtension({ zoom: { damping: 0.3 } });
       const out = cameraState.create();
-      expect(extension.update(out, 0.1, false)).toBe(false);
+      expect(extension.update(out, 0.1)).toBe(false);
 
       extension.zoom.applyDelta(1);
-      expect(extension.update(out, 0.1, false)).toBe(true);
-      for (let i = 0; i < 300; i++) extension.update(out, 0.1, false);
-      expect(extension.update(out, 0.1, false)).toBe(false);
+      expect(extension.update(out, 0.1)).toBe(true);
+      for (let i = 0; i < 300; i++) extension.update(out, 0.1);
+      expect(extension.update(out, 0.1)).toBe(false);
     });
 
-    it('primeFrom starts from the primed lens as seen through the zoom', () => {
+    it('activate starts from the inherited lens as seen through the zoom', () => {
       const extension = new LensExtension({ fov: 50, orthographicSize: 4, fovDamping: 1, orthographicSizeDamping: 1 });
       extension.zoom.setValue(Math.log(2));
-      extension.primeFrom({ fov: 60, orthographicSize: 2 });
+      extension.activate({ fov: 60, orthographicSize: 2 });
       const out = cameraState.create();
-      extension.update(out, 1e-9, true);
+      extension.update(out, 1e-9);
       expect(out.fov).toBeCloseTo(60, 6);
       expect(out.orthographicSize).toBeCloseTo(2, 6);
     });
@@ -127,18 +127,18 @@ describe('LensExtension', () => {
     it('is instant by default, and with damping snaps on the first update then eases', () => {
       const instant = new LensExtension({ fov: 50 });
       const instantOut = cameraState.create();
-      instant.update(instantOut, 0.1, false);
+      instant.update(instantOut, 0.1);
       instant.fov = 90;
-      instant.update(instantOut, 0.1, false);
+      instant.update(instantOut, 0.1);
       expect(instantOut.fov).toBe(90);
 
       const damped = new LensExtension({ fov: 50, fovDamping: 1 });
       const out = cameraState.create();
-      damped.update(out, 0.1, false);
+      damped.update(out, 0.1);
       expect(out.fov).toBe(50);
 
       damped.fov = 90;
-      damped.update(out, 0.1, false);
+      damped.update(out, 0.1);
       expect(out.fov).toBeGreaterThan(50);
       expect(out.fov).toBeLessThan(90);
     });
@@ -146,12 +146,12 @@ describe('LensExtension', () => {
     it('damps each field on its own', () => {
       const extension = new LensExtension({ fov: 50, orthographicSize: 2, near: 1, orthographicSizeDamping: 1 });
       const out = cameraState.create();
-      extension.update(out, 0.1, false);
+      extension.update(out, 0.1);
 
       extension.fov = 90;
       extension.orthographicSize = 8;
       extension.near = 5;
-      extension.update(out, 0.1, false);
+      extension.update(out, 0.1);
 
       expect([out.fov, out.near]).toEqual([90, 5]);
       expect(out.orthographicSize).toBeGreaterThan(2);
@@ -161,12 +161,12 @@ describe('LensExtension', () => {
     it('keeps its own progress when something else resets out.fov every frame', () => {
       const extension = new LensExtension({ fov: 50, fovDamping: 1 });
       const out = cameraState.create();
-      extension.update(out, 0.1, false);
+      extension.update(out, 0.1);
 
       extension.fov = 90;
       for (let i = 0; i < 5; i++) {
         out.fov = 35;
-        extension.update(out, 0.1, false);
+        extension.update(out, 0.1);
       }
 
       expect(out.fov).toBeGreaterThan(50);
@@ -186,9 +186,9 @@ describe('LensExtension', () => {
           [`${field}MaxSpeed`]: maxSpeed,
         });
         const out = cameraState.create();
-        extension.update(out, 0.1, false);
+        extension.update(out, 0.1);
         extension[field] = 1000;
-        extension.update(out, 0.1, false);
+        extension.update(out, 0.1);
         return out[field];
       };
 
@@ -200,18 +200,18 @@ describe('LensExtension', () => {
     it('reports whether it is still moving', () => {
       const extension = new LensExtension({ fov: 50, fovDamping: 0.3 });
       const out = cameraState.create();
-      extension.update(out, 0.1, false);
-      expect(extension.update(out, 0.1, false)).toBe(false);
+      extension.update(out, 0.1);
+      expect(extension.update(out, 0.1)).toBe(false);
 
       extension.fov = 90;
-      expect(extension.update(out, 0.1, false)).toBe(true);
-      for (let i = 0; i < 300; i++) extension.update(out, 0.1, false);
-      expect(extension.update(out, 0.1, false)).toBe(false);
+      expect(extension.update(out, 0.1)).toBe(true);
+      for (let i = 0; i < 300; i++) extension.update(out, 0.1);
+      expect(extension.update(out, 0.1)).toBe(false);
 
-      expect(new LensExtension().update(out, 0.1, false)).toBe(false);
+      expect(new LensExtension().update(out, 0.1)).toBe(false);
     });
 
-    it('primeFrom makes the next activation ease from the primed fields, once', () => {
+    it('eases once from the inherited fields', () => {
       const extension = new LensExtension({
         fov: 90,
         orthographicSize: 8,
@@ -221,9 +221,9 @@ describe('LensExtension', () => {
         nearDamping: 1,
       });
       const out = cameraState.create();
-      extension.primeFrom({ fov: 30, orthographicSize: 2 });
+      extension.activate({ fov: 30, orthographicSize: 2 });
 
-      extension.update(out, 0.1, true);
+      extension.update(out, 0.1);
       expect(out.fov).toBeGreaterThan(30);
       expect(out.fov).toBeLessThan(90);
       expect(out.orthographicSize).toBeGreaterThan(2);
@@ -231,18 +231,21 @@ describe('LensExtension', () => {
       expect(out.near).toBe(5);
 
       extension.fov = 20;
-      extension.update(out, 0.1, true);
+      extension.activate();
+      extension.update(out, 0.1);
       expect(out.fov).toBe(20);
     });
 
-    it('justActivated snaps to a changed value, where a plain update would ease', () => {
-      const run = (justActivated: boolean) => {
+    it('activation snaps to a changed value, where a plain update would ease', () => {
+      const run = (restart: boolean) => {
         const extension = new LensExtension({ fov: 50, fovDamping: 0.5 });
         const out = cameraState.create();
-        extension.update(out, 0.1, true);
-        extension.update(out, 0.1, false);
+        extension.activate();
+        extension.update(out, 0.1);
+        extension.update(out, 0.1);
         extension.fov = 100;
-        extension.update(out, 0.1, justActivated);
+        if (restart) extension.activate();
+        extension.update(out, 0.1);
         return out.fov;
       };
 
@@ -250,4 +253,18 @@ describe('LensExtension', () => {
       expect(run(false)).toBeLessThan(100);
     });
   });
+});
+
+it('a later partial start replaces every pending lens field', () => {
+  const lens = new LensExtension({ fov: 90, near: 1, fovDamping: 1, nearDamping: 1 });
+  const out = cameraState.create();
+  lens.activate({ fov: 30, near: 0.1 });
+  lens.activate({ near: 0.2 });
+  lens.update(out, 1 / 60);
+  expect(out.fov).toBe(90);
+  expect(out.near).toBeGreaterThan(0.2);
+  expect(out.near).toBeLessThan(0.21);
+  lens.activate();
+  lens.update(out, 1 / 60);
+  expect(out.near).toBe(1);
 });

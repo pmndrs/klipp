@@ -27,7 +27,7 @@ describe('VirtualCamera', () => {
   it('runs Body, Aim, Extension and Noise in that order, with dt, into the same state', () => {
     const controller = new VirtualCamera('a');
     const out = cameraState.create();
-    controller.update(out, 0.1, false); // nothing registered yet
+    controller.update(out, 0.1); // nothing registered yet
 
     controller.setBody({
       update: (state, dt) => {
@@ -49,7 +49,7 @@ describe('VirtualCamera', () => {
         state.fov += 1;
       },
     });
-    controller.update(out, 0.5, false);
+    controller.update(out, 0.5);
 
     expect(out.fov).toBe(121); // ((10 * 2) + 100) + 1
   });
@@ -64,7 +64,7 @@ describe('VirtualCamera', () => {
     camera.addExtension({ applyAfter: 'finalize', update: () => void order.push('evaluator') });
     camera.addExtension({ applyAfter: 'start', update: () => void order.push('lens') });
     camera.addNoise({ update: () => void order.push('noise') });
-    camera.update(cameraState.create(), 0.1, false);
+    camera.update(cameraState.create(), 0.1);
 
     expect(order).toEqual(['lens', 'body', 'confiner', 'aim', 'extension', 'noise', 'evaluator']);
   });
@@ -92,57 +92,224 @@ describe('VirtualCamera', () => {
     // An expression-bodied arrow returns the assigned number.
     const leaky = (out: CameraState, dt: number) => (out.position[0] = dt);
     camera.setBody({ update: leaky as unknown as CameraStateWriter });
-    expect(camera.update(cameraState.create(), 0.1, false)).toBe(false);
+    expect(camera.update(cameraState.create(), 0.1)).toBe(false);
   });
 
   it('reports still moving when the Body, the Aim, or any Extension or Noise does', () => {
     const bodyActive = new VirtualCamera('body');
     bodyActive.setBody({ update: () => true });
-    expect(bodyActive.update(cameraState.create(), 0.1, false)).toBe(true);
+    expect(bodyActive.update(cameraState.create(), 0.1)).toBe(true);
 
     const aimActive = new VirtualCamera('aim');
     aimActive.setAim({ update: () => true });
-    expect(aimActive.update(cameraState.create(), 0.1, false)).toBe(true);
+    expect(aimActive.update(cameraState.create(), 0.1)).toBe(true);
 
     const extensionActive = new VirtualCamera('extension');
     extensionActive.addExtension({ update: () => false });
     extensionActive.addExtension({ update: () => true }); // second one active - must not be short-circuited away
-    expect(extensionActive.update(cameraState.create(), 0.1, false)).toBe(true);
+    expect(extensionActive.update(cameraState.create(), 0.1)).toBe(true);
 
     const noiseActive = new VirtualCamera('noise');
     noiseActive.addNoise({ update: () => false });
     noiseActive.addNoise({ update: () => true }); // second one reports active - must not be short-circuited away
-    expect(noiseActive.update(cameraState.create(), 0.1, false)).toBe(true);
+    expect(noiseActive.update(cameraState.create(), 0.1)).toBe(true);
 
     const finalizeActive = new VirtualCamera('finalize');
     finalizeActive.addExtension({ applyAfter: 'finalize', update: () => true });
-    expect(finalizeActive.update(cameraState.create(), 0.1, false)).toBe(true);
+    expect(finalizeActive.update(cameraState.create(), 0.1)).toBe(true);
   });
 
-  describe('justActivated', () => {
-    it('is forwarded unchanged to every piece', () => {
+  describe('activation', () => {
+    it('starts every attached piece once before it runs', () => {
       const controller = new VirtualCamera('a');
-      const seen: boolean[] = [];
-      controller.setBody({ update: (_out, _dt, justActivated) => void seen.push(justActivated) });
-      controller.setAim({ update: (_out, _dt, justActivated) => void seen.push(justActivated) });
-      controller.addExtension({ update: (_out, _dt, justActivated) => void seen.push(justActivated) });
-      controller.addNoise({ update: (_out, _dt, justActivated) => void seen.push(justActivated) });
+      const events: string[] = [];
+      const piece = (name: string) => ({
+        activate: () => void events.push(`start ${name}`),
+        update: () => void events.push(name),
+      });
+      controller.setBody(piece('body'));
+      controller.setAim(piece('aim'));
+      controller.addExtension(piece('extension'));
+      controller.addNoise(piece('noise'));
 
-      controller.update(cameraState.create(), 0.1, true);
-      controller.update(cameraState.create(), 0.1, false);
+      controller.update(cameraState.create(), 0.1);
+      controller.update(cameraState.create(), 0.1);
 
-      expect(seen).toEqual([true, true, true, true, false, false, false, false]);
+      const order = ['body', 'aim', 'extension', 'noise'];
+      expect(events).toEqual([...order.map((name) => `start ${name}`), ...order, ...order]);
+    });
+
+    function recordRun() {
+      const events: string[] = [];
+      const piece: CameraPiece = {
+        activate: () => void events.push('start'),
+        update: () => void events.push('frame'),
+        deactivate: () => void events.push('end'),
+      };
+      return { piece, events };
+    }
+
+    it('pairs each enabled run with one cleanup, even when removed while disabled', () => {
+      const camera = new VirtualCamera('a');
+      const { piece, events } = recordRun();
+      piece.enabled = false;
+      camera.body = piece;
+      const tick = () => camera.update(camera.state, 1 / 60);
+      tick();
+      expect(events).toEqual([]);
+      piece.enabled = true;
+      tick();
+      piece.enabled = false;
+      tick();
+      tick();
+      piece.enabled = true;
+      tick();
+      piece.enabled = false;
+      tick();
+      camera.body = null;
+      expect(events).toEqual(['start', 'frame', 'end', 'start', 'frame', 'end']);
+    });
+
+    it('preserves the initial shot for a piece attached disabled', () => {
+      const initialState = cameraState.create();
+      initialState.position[0] = 45;
+      const camera = new VirtualCamera('a', { initialState });
+      const body = new FollowBody(targetPose.create(), { damping: 0.4 });
+      body.enabled = false;
+      camera.body = body;
+      camera.update(camera.state, 1 / 60);
+      initialState.position[0] = 0;
+      body.enabled = true;
+      camera.update(camera.state, 0);
+      expect(camera.state.position[0]).toBe(45);
+    });
+
+    it.each([true, false])('a direct start supersedes a disabled attachment, inherit = %s', (inherit) => {
+      const camera = new VirtualCamera('a', { initialState: { position: [45, 0, 10] } });
+      const body = new FollowBody(targetPose.create(), { damping: 0.4 });
+      body.enabled = false;
+      camera.body = body;
+      body.activate(inherit ? { position: [12, 0, 10] } : undefined);
+      body.enabled = true;
+      camera.update(camera.state, 0);
+      expect(camera.state.position[0]).toBe(inherit ? 12 : 0);
+    });
+
+    it('ends a replaced piece once, even if its old removal callback runs later', () => {
+      const camera = new VirtualCamera('a');
+      const { piece, events } = recordRun();
+      const remove = camera.setAim(piece);
+      camera.update(camera.state, 0);
+      camera.aim = { update: () => {} };
+      remove();
+      expect(events).toEqual(['start', 'frame', 'end']);
+    });
+
+    it.each(['standby', 'outgoing', 'rejoin'] as const)('keeps the run until release during %s', (mode) => {
+      const klipp = new Klipp({ defaultBlend: { curve: BlendCurves.linear, time: 1 } });
+      const camera = addCamera(klipp, 'a', { priority: 10, standbyUpdate: 'always' });
+      const other = addCamera(klipp, 'b', { priority: 5 });
+      const { piece, events } = recordRun();
+      camera.body = piece;
+      klipp.update(0);
+      if (mode === 'standby') other.priority = 15;
+      else camera.active = false;
+      klipp.update(0.25);
+      expect(events).toEqual(['start', 'frame', 'frame']);
+      if (mode === 'rejoin') camera.active = true;
+      for (let i = 0; i < 5; i++) klipp.update(0.25);
+      if (mode === 'outgoing') {
+        expect(events).toEqual(['start', ...Array(5).fill('frame'), 'end']);
+      } else {
+        expect(events).toEqual(['start', ...Array(7).fill('frame')]);
+      }
+      klipp.remove(camera);
+      camera.body = null;
+      expect(events.filter((e) => e === 'end')).toHaveLength(1);
+    });
+
+    it('starts one fresh run on re-registration', () => {
+      const klipp = new Klipp({ defaultBlend: { curve: BlendCurves.linear, time: 0 } });
+      const camera = addCamera(klipp, 'a', { priority: 10 });
+      addCamera(klipp, 'b', { priority: 1 });
+      const { piece, events } = recordRun();
+      camera.body = piece;
+      klipp.update(1 / 60);
+      camera.active = false;
+      klipp.update(1 / 60);
+      camera.active = true;
+      klipp.update(1 / 60);
+      klipp.remove(camera);
+      camera.body = null;
+      expect(events).toEqual(['start', 'frame', 'frame', 'end', 'start', 'frame', 'end']);
     });
   });
 
+  it('keeps a pending Aim start until the Body publishes a target this frame', () => {
+    const klipp = new Klipp();
+    const camera = addCamera(klipp, 'a');
+    const body = new FollowBody<targetPose.TargetPose | null>(targetPose.create());
+    const aim = new RotationComposerAim(null, { lookAt: 'body' });
+    camera.body = body;
+    camera.aim = aim;
+    klipp.update(1 / 60);
+    expect(camera.state.hasLookAtTarget).toBe(true);
+
+    aim.activate(camera.state);
+    body.target = null;
+    klipp.update(1 / 60);
+    expect(camera.state.hasTarget).toBe(false);
+    expect(camera.state.hasLookAtTarget).toBe(false);
+    expect(aim.state.hasInitialRotation).toBe(true);
+
+    body.target = targetPose.create();
+    klipp.update(1 / 60);
+    expect(aim.state.hasInitialRotation).toBe(false);
+    aim.enabled = false;
+    klipp.update(1 / 60);
+    expect(camera.state.hasTarget).toBe(true);
+    expect(camera.state.hasLookAtTarget).toBe(false);
+  });
+
+  it('keeps noise out of the next frame when updated directly', () => {
+    const camera = new VirtualCamera('a');
+    const out = cameraState.create();
+    camera.addNoise({
+      update: (shot) => {
+        shot.position[0] += 2;
+      },
+    });
+    camera.update(out, 1 / 60);
+    camera.update(out, 1 / 60);
+    expect(out.position[0]).toBe(2);
+  });
+
   describe('enabled', () => {
+    it('keeps an inherited start through a missing target and disabled frames', () => {
+      const klipp = new Klipp();
+      const camera = addCamera(klipp, 'a', { initialState: { position: [40, 0, 10] } });
+      const body = new FollowBody<targetPose.TargetPose | null>(null, { damping: 0.4 });
+      camera.body = body;
+      klipp.update(1 / 60);
+      expect(body.state.hasInitialPosition).toBe(true);
+      body.enabled = false;
+      klipp.update(1 / 60);
+      expect(body.state.hasInitialPosition).toBe(true);
+      body.target = targetPose.create();
+      body.enabled = true;
+      klipp.update(1 / 60);
+      expect(body.state.hasInitialPosition).toBe(false);
+      expect(camera.state.position[0]).toBeGreaterThan(39);
+      expect(camera.state.position[0]).toBeLessThan(40);
+    });
+
     it('skips a disabled piece and runs it in its own place once enabled, starting over', () => {
       const controller = new VirtualCamera('a');
       const seen: string[] = [];
       const piece = (name: string) => ({
         enabled: true,
-        update: (_out: CameraState, _dt: number, justActivated: boolean) =>
-          void seen.push(justActivated ? `${name}!` : name),
+        activate: () => void seen.push(`${name}!`),
+        update: () => void seen.push(name),
       });
       const body = piece('body');
       const aim = piece('aim');
@@ -156,22 +323,23 @@ describe('VirtualCamera', () => {
       controller.addExtension(deoccluder);
       controller.addNoise(shake);
       controller.addNoise(finalShake);
-      controller.update(cameraState.create(), 0.1, false);
+      controller.update(cameraState.create(), 0.1);
 
       body.enabled = false;
       offset.enabled = false;
       shake.enabled = false;
-      controller.update(cameraState.create(), 0.1, false);
+      controller.update(cameraState.create(), 0.1);
       body.enabled = true;
       offset.enabled = true;
       shake.enabled = true;
-      controller.update(cameraState.create(), 0.1, false);
-      controller.update(cameraState.create(), 0.1, false);
+      controller.update(cameraState.create(), 0.1);
+      controller.update(cameraState.create(), 0.1);
 
       expect(seen).toEqual([
+        ...['body!', 'aim!', 'offset!', 'deoccluder!', 'shake!', 'finalShake!'],
         ...['body', 'aim', 'offset', 'deoccluder', 'shake', 'finalShake'],
         ...['aim', 'deoccluder', 'finalShake'],
-        ...['body!', 'aim', 'offset!', 'deoccluder', 'shake!', 'finalShake'],
+        ...['body!', 'body', 'aim', 'offset!', 'offset', 'deoccluder', 'shake!', 'shake', 'finalShake'],
         ...['body', 'aim', 'offset', 'deoccluder', 'shake', 'finalShake'],
       ]);
     });
@@ -391,38 +559,38 @@ describe('VirtualCamera - pieces and registration', () => {
     const camera = addCamera(klipp, 'seeded', { initialState: { position: [0, 0, 100], quaternion: rotation } });
     const primeBody = vi.fn();
     const primeAim = vi.fn();
-    camera.body = { update: () => {}, primeFrom: primeBody } as CameraPiece;
-    camera.aim = { update: () => {}, primeFrom: primeAim } as CameraPiece;
+    camera.body = { update: () => {}, activate: primeBody } as CameraPiece;
+    camera.aim = { update: () => {}, activate: primeAim } as CameraPiece;
 
     expect(camera.state.fov).toBe(35);
-    expect(primeBody).toHaveBeenCalledWith([0, 0, 100]);
-    expect(primeAim).toHaveBeenCalledWith(rotation, [0, 1, 0]);
+    expect(primeBody).toHaveBeenCalledWith(expect.objectContaining({ position: [0, 0, 100] }));
+    expect(primeAim).toHaveBeenCalledWith(expect.objectContaining({ quaternion: rotation, referenceUp: [0, 1, 0] }));
   });
 
   it('primes an Extension added before its first frame from initialState', () => {
     const klipp = new Klipp();
     const camera = addCamera(klipp, 'a', { initialState: { fov: 30 } });
     const early = vi.fn();
-    camera.addExtension({ update: () => {}, primeFrom: early } as CameraPiece);
+    camera.addExtension({ update: () => {}, activate: early } as CameraPiece);
     klipp.update(0.1);
     const late = vi.fn();
-    camera.addExtension({ update: () => {}, primeFrom: late } as CameraPiece);
+    camera.addExtension({ update: () => {}, activate: late } as CameraPiece);
 
     expect(early).toHaveBeenCalledWith({ fov: 30 });
-    expect(late).not.toHaveBeenCalled();
+    expect(late).toHaveBeenCalledWith(undefined);
   });
 
   it('primes only pieces set before its first frame (real bug: a later Body skipped the next reactivation reset)', () => {
     const klipp = new Klipp();
     const camera = addCamera(klipp, 'a', { initialState: { position: [0, 0, 100] } });
     const early = vi.fn();
-    camera.body = { update: () => {}, primeFrom: early } as CameraPiece;
+    camera.body = { update: () => {}, activate: early } as CameraPiece;
     klipp.update(0.1);
     const late = vi.fn();
-    camera.body = { update: () => {}, primeFrom: late } as CameraPiece;
+    camera.body = { update: () => {}, activate: late } as CameraPiece;
 
     expect(early).toHaveBeenCalledOnce();
-    expect(late).not.toHaveBeenCalled();
+    expect(late).toHaveBeenCalledWith(undefined);
   });
 
   it('tells its pieces each time it becomes the active camera, before its next update', () => {
@@ -464,29 +632,32 @@ describe('VirtualCamera - pieces and registration', () => {
       const primeBody = vi.fn();
       const primeAim = vi.fn();
       const primeExtension = vi.fn();
-      const firstFrames: { position: number[]; justActivated: boolean }[] = [];
+      const firstFrames: number[][] = [];
       camera.body = {
-        update: (out, _dt, justActivated) => void firstFrames.push({ position: [...out.position], justActivated }),
-        primeFrom: primeBody,
+        update: (out) => void firstFrames.push([...out.position]),
+        activate: primeBody,
       } as CameraPiece;
-      camera.aim = { update: () => {}, primeFrom: primeAim } as CameraPiece;
-      camera.addExtension({ update: () => {}, primeFrom: primeExtension } as CameraPiece);
+      camera.aim = { update: () => {}, activate: primeAim } as CameraPiece;
+      camera.addExtension({ update: () => {}, activate: primeExtension } as CameraPiece);
       klipp.update(0.1);
       firstFrames.length = 0;
+      primeBody.mockClear();
 
       camera.priority = 20;
-      expect(primeBody).toHaveBeenLastCalledWith([3, 2, 1]);
-      expect(primeAim).toHaveBeenLastCalledWith(shotRotation, [0, 1, 0]);
+      expect(primeBody).toHaveBeenLastCalledWith(expect.objectContaining({ position: [3, 2, 1] }));
+      expect(primeAim).toHaveBeenLastCalledWith(
+        expect.objectContaining({ quaternion: shotRotation, referenceUp: [0, 1, 0] }),
+      );
       expect(primeExtension).toHaveBeenLastCalledWith(expect.objectContaining({ fov: 60 }));
       klipp.update(0.1);
-      expect(firstFrames[0]).toEqual({ position: [3, 2, 1], justActivated: true });
+      expect(firstFrames[0]).toEqual([3, 2, 1]);
 
       camera.priority = 0;
       klipp.update(0.1);
       shot.body = { update: (out) => void vec3.set(out.position, -4, 0, 0) };
       klipp.update(3);
       camera.priority = 20;
-      expect(primeBody).toHaveBeenLastCalledWith([-4, 0, 0]);
+      expect(primeBody).toHaveBeenLastCalledWith(expect.objectContaining({ position: [-4, 0, 0] }));
       expect(primeBody).toHaveBeenCalledTimes(2);
     });
 
@@ -506,6 +677,23 @@ describe('VirtualCamera - pieces and registration', () => {
       expect(camera.state.fov).toBeCloseTo(30, 2);
     });
 
+    it('defers a disabled custom piece and keeps the shot from selection', () => {
+      const { klipp } = setupShot();
+      const camera = addCamera(klipp, 'incoming', { hints: BlendHints.inheritPosition, initialState: { fov: 25 } });
+      const activate = vi.fn();
+      const onActivated = vi.fn();
+      const piece: CameraPiece = { enabled: false, activate, onActivated, update: () => {} };
+      camera.addExtension(piece);
+      camera.priority = 20;
+      klipp.update(5);
+      expect(activate).not.toHaveBeenCalled();
+      expect(onActivated).not.toHaveBeenCalled();
+      expect(klipp.shot.fov).toBe(25);
+      piece.enabled = true;
+      klipp.update(0);
+      expect(activate).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ fov: 60 }));
+    });
+
     it('keeps its own lens without a Lens Extension', () => {
       const { klipp } = setupShot();
       const camera = addCamera(klipp, 'incoming', { hints: BlendHints.inheritPosition, initialState: { fov: 40 } });
@@ -523,10 +711,10 @@ describe('VirtualCamera - pieces and registration', () => {
       klipp.update(1);
       const camera = addCamera(klipp, 'incoming', { hints: BlendHints.inheritPosition });
       const primeBody = vi.fn();
-      camera.body = { update: () => {}, primeFrom: primeBody } as CameraPiece;
+      camera.body = { update: () => {}, activate: primeBody } as CameraPiece;
 
       camera.priority = 30;
-      expect(primeBody).toHaveBeenCalledWith([...klipp.shot.position]);
+      expect(primeBody).toHaveBeenCalledWith(expect.objectContaining({ position: [...klipp.shot.position] }));
       expect(klipp.shot.position[0]).toBeGreaterThan(3);
       expect(klipp.shot.position[0]).toBeLessThan(13);
     });
@@ -535,10 +723,10 @@ describe('VirtualCamera - pieces and registration', () => {
       const { klipp } = setupShot();
       const camera = addCamera(klipp, 'incoming');
       const primeBody = vi.fn();
-      camera.body = { update: () => {}, primeFrom: primeBody } as CameraPiece;
+      camera.body = { update: () => {}, activate: primeBody } as CameraPiece;
       camera.priority = 20;
       klipp.update(0.1);
-      expect(primeBody).not.toHaveBeenCalled();
+      expect(primeBody).toHaveBeenCalledExactlyOnceWith(undefined);
       expect(camera.state.position).toEqual([0, 0, 0]);
     });
   });
@@ -546,7 +734,7 @@ describe('VirtualCamera - pieces and registration', () => {
   it('turning active back on starts it fresh, like a first activation', () => {
     const { klipp, camera } = setup();
     const activations: boolean[] = [];
-    camera.body = { update: (_out, _dt, justActivated) => void activations.push(justActivated) };
+    camera.body = { activate: () => void activations.push(true), update: () => void activations.push(false) };
     klipp.update(0.1);
     klipp.update(0.1);
     camera.active = false;
@@ -554,7 +742,7 @@ describe('VirtualCamera - pieces and registration', () => {
     camera.active = true;
     klipp.update(0.1);
 
-    expect(activations).toEqual([true, false, false, true]);
+    expect(activations).toEqual([true, false, false, false, true, false]);
   });
 
   it('keeps Noise out of the next frame of a damped Body and Aim (real bug: it built up frame after frame)', () => {

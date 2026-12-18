@@ -1,17 +1,12 @@
-import type { Vec3 } from 'math';
-
 import type { CameraState } from '../cameraState';
 import type { BodyPiece } from '../VirtualCamera';
 
-import type { SplineDollyLike } from '../aim/SplineDollyLookAtTargetsAim';
+import { isDollyReady } from '../body/isDollyReady';
 
 import * as splineRoll from './splineRoll';
 import type { SplineRollParams, SplineRollPoint } from './splineRoll';
 
 export type SplineRollOptions = Partial<SplineRollParams>;
-
-const isDolly = (body: BodyPiece | null): body is BodyPiece & SplineDollyLike & { splineOffset?: Vec3 } =>
-  body !== null && 'spline' in body && 'positionUnits' in body && 'state' in body;
 
 /**
  * Banks the path of the camera's Body, a `SplineDollyBody` or any `SplineDollyLike`: turns the camera's up around the
@@ -32,7 +27,7 @@ export class SplineRollExtension implements SplineRollParams {
 
   update = (out: CameraState): void => {
     const dolly = this.cameraBody;
-    if (!isDolly(dolly) || !dolly.spline) return;
+    if (!isDollyReady(dolly)) return;
     splineRoll.update(out, this, dolly.spline, dolly.positionUnits, dolly.state.distance, dolly.splineOffset ?? null);
   };
 }

@@ -15,7 +15,7 @@ describe('FollowZoomExtensionThree', () => {
     parent.updateMatrixWorld();
     const out = cameraState.create();
 
-    new FollowZoomExtensionThree(target, { width: 4, damping: 0 }).update(out, 0.1, true);
+    new FollowZoomExtensionThree(target, { width: 4, damping: 0 }).update(out, 0.1);
 
     expect(out.fov).toBeCloseTo((2 * Math.atan(0.2) * 180) / Math.PI, 10);
   });

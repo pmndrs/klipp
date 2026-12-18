@@ -1,6 +1,7 @@
 import type { Vec3 } from 'math';
 
 import type { CameraState } from '../cameraState';
+import { pendingPosition, pieceState } from '../piece';
 import type { TargetPose } from '../targetPose';
 
 import type { DampingConstant } from '../damping/damping';
@@ -31,6 +32,7 @@ export class PositionComposerBody<T = TargetPose | null> implements PositionComp
   declare lookaheadIgnoreY: boolean;
 
   readonly state = positionComposer.createState();
+  readonly [pieceState] = this.state;
   private lastTarget: T | undefined = undefined;
 
   constructor(target: T, options?: PositionComposerOptions) {
@@ -38,16 +40,16 @@ export class PositionComposerBody<T = TargetPose | null> implements PositionComp
     Object.assign(this, positionComposer.createParams(options));
   }
 
-  primeFrom = (): void => positionComposer.prime(this.state);
+  readonly pendingStart = pendingPosition(this.state);
+  activate = (from?: Readonly<Partial<CameraState>>): void => positionComposer.activate(this.state, from);
 
-  update = (out: CameraState, dt: number, justActivated: boolean): void => {
+  update = (out: CameraState, dt: number): void => {
     const pose = this.readTarget();
     if (pose) {
       if (this.target !== this.lastTarget) positionComposer.retarget(this.state);
       this.lastTarget = this.target;
     }
-    if (justActivated) positionComposer.activate(this.state);
-    positionComposer.update(out, this.state, this, pose, dt);
+    positionComposer.update(out, this, pose, dt);
   };
 
   /** This frame's target pose with its extent, or `null` when there is none. */

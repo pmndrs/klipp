@@ -12,7 +12,8 @@ function zoomed(distance: number, options: FollowZoomOptions) {
   vec3.set(target.position, 0, 0, -distance);
   const extension = new FollowZoomExtension(target, { damping: 0, ...options });
   const out = cameraState.create();
-  extension.update(out, 0.1, true);
+  extension.activate();
+  extension.update(out, 0.1);
   return { out, extension, target };
 }
 
@@ -33,7 +34,7 @@ describe('FollowZoomExtension', () => {
     expect(first).toBeCloseTo(degrees(2 * Math.atan(0.2)), 10);
 
     vec3.set(target.position, 0, 0, -20);
-    extension.update(out, 0.1, false);
+    extension.update(out, 0.1);
     expect(out.fov).toBeLessThan(first);
     expect(out.fov).toBeGreaterThan(degrees(2 * Math.atan(0.1)));
   });
@@ -51,14 +52,14 @@ describe('FollowZoomExtension', () => {
     expect(out.orthographicSize).toBeCloseTo(2, 10);
 
     extension.width = 8;
-    extension.update(out, 0.1, false);
+    extension.update(out, 0.1);
     expect(out.orthographicSize).toBeGreaterThan(2);
     expect(out.orthographicSize).toBeLessThan(4);
   });
 
   it('leaves the field of view alone without a target', () => {
     const out = cameraState.create();
-    new FollowZoomExtension(null).update(out, 0.1, true);
+    new FollowZoomExtension(null).update(out, 0.1);
     expect(out.fov).toBe(50);
   });
 

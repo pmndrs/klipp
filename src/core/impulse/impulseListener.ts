@@ -1,7 +1,8 @@
 import { vec3, type Vec3 } from 'math';
 
 import type { CameraState } from '../cameraState';
-import { withDefaults } from '../params';
+import { dataSchema } from '../dataSchema';
+import { defineSettings } from '../piece';
 
 import * as impulses from './impulses';
 import type { ImpulseFieldState } from './impulses';
@@ -15,9 +16,12 @@ export type ImpulseListenerParams = {
   cameraSpace: boolean;
 };
 
-/** Every setting from `settings`, or its default. */
-export const createParams = (settings?: Partial<ImpulseListenerParams>): ImpulseListenerParams =>
-  withDefaults({ channelMask: 1, gain: 1, cameraSpace: false }, settings);
+export const { create, createParams } = /* @__PURE__ */ defineSettings<ImpulseListenerParams>(() => ({
+  channelMask: 1,
+  gain: 1,
+  cameraSpace: false,
+}));
+export const schema = /* @__PURE__ */ dataSchema(create);
 
 const scratchOffset: Vec3 = [0, 0, 0];
 

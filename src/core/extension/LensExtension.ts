@@ -1,4 +1,5 @@
 import type { CameraState } from '../cameraState';
+import { pieceState, type PendingStart } from '../piece';
 
 import type { DampingConstant } from '../damping/damping';
 import { applyAxisSettings } from '../input/applyAxisSettings';
@@ -7,7 +8,7 @@ import { InputAxis } from '../input/InputAxis';
 import type { InputAxisOwner } from '../input/InputAxisOwner';
 
 import * as lens from './lens';
-import type { LensParams, LensState } from './lens';
+import type { LensParams } from './lens';
 
 export type LensOptions = Partial<LensParams> & {
   /** Settings of the `zoom` axis, the natural log of the magnification. */
@@ -33,7 +34,8 @@ export class LensExtension implements LensParams, InputAxisOwner {
 
   readonly zoom = new InputAxis();
   /** What `lens` works on, with the axis above as its `zoom`. */
-  readonly state: LensState = { ...lens.createState(), zoom: this.zoom };
+  readonly state = { ...lens.createState(), zoom: this.zoom };
+  readonly [pieceState] = this.state;
   readonly inputAxes = { zoom: this.zoom };
   readonly applyAfter = 'start';
 
@@ -43,10 +45,14 @@ export class LensExtension implements LensParams, InputAxisOwner {
     this.zoom.setValue(this.zoom.center);
   }
 
-  update = (out: CameraState, dt: number, justActivated: boolean): boolean => {
-    if (justActivated) lens.activate(this.state);
-    return lens.update(out, this.state, this, dt);
+  readonly pendingStart: PendingStart = {
+    capture: (from) => lens.activate(this.state, from),
+    read: () => this.state.initialLens,
   };
 
-  primeFrom = (initialState: Partial<CameraState>): void => lens.prime(this.state, initialState);
+  activate = (from?: Readonly<Partial<CameraState>>): void => lens.activate(this.state, from);
+
+  update = (out: CameraState, dt: number): boolean => {
+    return lens.update(out, this, dt);
+  };
 }

@@ -2,8 +2,9 @@ import { vec3, type Quat, type Vec3 } from 'math';
 
 import * as cameraSpace from '../cameraSpace';
 import type { CameraState } from '../cameraState';
+import { dataSchema } from '../dataSchema';
 import type { Obstacles } from '../Obstacles';
-import { withDefaults } from '../params';
+import { definePiece, type PieceInput } from '../piece';
 
 import { lookRotation } from '../aim/lookRotation';
 import type { DampingConstant } from '../damping/damping';
@@ -29,21 +30,6 @@ export type DeoccluderParams = {
   damping: DampingConstant;
 };
 
-/** Every setting from `settings`, or its default. */
-export const createParams = (settings?: Partial<DeoccluderParams>): DeoccluderParams =>
-  withDefaults(
-    {
-      cameraRadius: 0.4,
-      minimumDistanceFromTarget: 0.3,
-      distanceLimit: 0,
-      minimumOcclusionTime: 0,
-      smoothingTime: 0,
-      dampingWhenOccluded: 0.2,
-      damping: 0.4,
-    },
-    settings,
-  );
-
 export type DeoccluderState = ObstacleDistanceState & {
   /** Whether an obstacle stood between the target and the camera this frame. */
   occluded: boolean;
@@ -51,10 +37,29 @@ export type DeoccluderState = ObstacleDistanceState & {
   occludedTime: number;
 };
 
-export const createState = (): DeoccluderState => ({
-  ...obstacleDistance.createState(),
-  occluded: false,
-  occludedTime: 0,
+export type Deoccluder = DeoccluderParams & DeoccluderState;
+type Input = PieceInput<DeoccluderParams, DeoccluderState>;
+const piece = /* @__PURE__ */ definePiece<DeoccluderParams, DeoccluderState>(
+  () => ({
+    cameraRadius: 0.4,
+    minimumDistanceFromTarget: 0.3,
+    distanceLimit: 0,
+    minimumOcclusionTime: 0,
+    smoothingTime: 0,
+    dampingWhenOccluded: 0.2,
+    damping: 0.4,
+  }),
+  () => ({
+    ...obstacleDistance.createState(),
+    occluded: false,
+    occludedTime: 0,
+  }),
+);
+export const { create, createParams, createState, activate } = piece;
+export const schema = /* @__PURE__ */ dataSchema(create, {
+  dampingWhenOccluded: 'damping',
+  damping: 'damping',
+  heldTime: 'number',
 });
 
 /** Share of the shot quality left while an obstacle stands between the target and the camera. */
@@ -72,23 +77,13 @@ function forget(state: DeoccluderState): boolean {
   return false;
 }
 
-/** Begin a new activation: the next `update` starts with nothing in the way. */
-export function activate(state: DeoccluderState): void {
-  forget(state);
-}
-
 /**
  * Moves `out` toward its target until no obstacle stands between them, keeping the target where it was on screen, and
  * lowers its shot quality while an obstacle stands in the way. Without `obstacles` or a target it leaves `out` as is.
  * Returns `true` while the camera moves or a timer will move it.
  */
-export function update(
-  out: CameraState,
-  state: DeoccluderState,
-  params: DeoccluderParams,
-  obstacles: Obstacles | null,
-  dt: number,
-): boolean {
+export function update(out: CameraState, params: Input, obstacles: Obstacles | null, dt: number): boolean {
+  const state = piece.stateOf(params);
   state.occluded = false;
   const point = lineOfSight.target(out);
   if (!obstacles || !point) return forget(state);

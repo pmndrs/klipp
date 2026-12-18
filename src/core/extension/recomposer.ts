@@ -2,7 +2,8 @@ import { degreesToRadians, quat, type Quat } from 'math';
 
 import * as basis from '../basis';
 import type { CameraState } from '../cameraState';
-import { withDefaults } from '../params';
+import { dataSchema } from '../dataSchema';
+import { defineSettings } from '../piece';
 
 export type RecomposerParams = {
   /** Turns the camera around its own horizontal axis, in degrees: positive looks down, like `PanTilt`. */
@@ -15,9 +16,13 @@ export type RecomposerParams = {
   zoomScale: number;
 };
 
-/** Every setting from `settings`, or its default. */
-export const createParams = (settings?: Partial<RecomposerParams>): RecomposerParams =>
-  withDefaults({ tilt: 0, pan: 0, dutch: 0, zoomScale: 1 }, settings);
+export const { create, createParams } = /* @__PURE__ */ defineSettings<RecomposerParams>(() => ({
+  tilt: 0,
+  pan: 0,
+  dutch: 0,
+  zoomScale: 1,
+}));
+export const schema = /* @__PURE__ */ dataSchema(create);
 
 const MIN_ZOOM_SCALE = 0.01;
 const MAX_FOV = 179;

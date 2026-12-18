@@ -66,7 +66,6 @@ export class VirtualCameraBase<
   standbyUpdate: StandbyUpdate;
 
   protected readonly initialState: Partial<CameraState> | undefined;
-  protected hasRun = false;
 
   private _name: string;
   private _priority: number;
@@ -76,7 +75,7 @@ export class VirtualCameraBase<
   private seeded = false;
   private stopTracking: (() => void) | null = null;
   private unregister: (() => void) | null = null;
-  private justActivated = true;
+  [started] = false;
   private skippedTime = 0;
   private readonly screenWatchers = new Set<ScreenWatcher>();
   private stopWatchingScreen: (() => void) | null = null;
@@ -91,7 +90,7 @@ export class VirtualCameraBase<
     this._active = options.active ?? true;
     this.standbyUpdate = options.standbyUpdate ?? 'roundRobin';
     this.initialState = options.initialState;
-    // Also applied now, so pieces set before the camera is added can prime from it.
+    // Also applied now, so pieces set before the camera is added can start from it.
     this.state = cameraState.merge(cameraState.create(), options.initialState ?? {});
   }
 
@@ -267,10 +266,9 @@ export class VirtualCameraBase<
   /** Run `update` for one frame, if registered. Returns `true` while it is still moving. Called by the mixer. */
   [run](dt: number): boolean {
     if (!this.unregister) return false;
-    const stillInFlight = this.update(this.state, dt + this.skippedTime, this.justActivated);
+    const stillInFlight = this.update(this.state, dt + this.skippedTime);
     this.skippedTime = 0;
-    this.justActivated = false;
-    this.hasRun = true;
+    this[started] = true;
     return stillInFlight;
   }
 
@@ -280,19 +278,15 @@ export class VirtualCameraBase<
   }
 
   [startFresh](): void {
-    this.justActivated = true;
+    this[started] = false;
     this.skippedTime = 0;
-  }
-
-  get [started](): boolean {
-    return !this.justActivated;
   }
 
   /** Start from `shot`, the output of the mixer this camera just became active in. A group ignores it. */
   [inherit](_shot: CameraState): void {}
 
   /** Writes `out` for one frame. Returns `true` while it is still moving. */
-  update = (_out: CameraState, _dt: number, _justActivated: boolean): boolean => false;
+  update = (_out: CameraState, _dt: number): boolean => false;
 
   // The root's initialCameraState is known only once there is a Klipp at the top.
   private seed(): void {
@@ -323,8 +317,8 @@ export class VirtualCameraBase<
       if (this.unregister) {
         mixer[rejoin](this);
       } else {
-        this.unregister = mixer[register](this.registration());
         this[startFresh]();
+        this.unregister = mixer[register](this.registration());
       }
     } else if (this.unregister && !mixer?.[leave](this)) {
       this.release();

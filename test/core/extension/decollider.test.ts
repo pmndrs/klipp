@@ -41,8 +41,7 @@ function shot(out: CameraState, position: Vec3): CameraState {
 
 function setup(settings: DecolliderSettings = {}) {
   const out = cameraState.create();
-  const state = decollider.createState();
-  const params = decollider.createParams({
+  const state = decollider.create({
     cameraRadius: 0.2,
     ...settings,
     decollision: { damping: 0, ...settings.decollision },
@@ -52,12 +51,12 @@ function setup(settings: DecolliderSettings = {}) {
     obstacles: Obstacles | null,
     terrain: Obstacles | null,
     position: Vec3 = [0, 0, 10],
-    justActivated = false,
+    restart = false,
   ) => {
-    if (justActivated) decollider.activate(state);
-    return decollider.update(shot(out, position), state, params, obstacles, terrain, 0.1);
+    if (restart) decollider.activate(state);
+    return decollider.update(shot(out, position), state, obstacles, terrain, 0.1);
   };
-  return { out, state, params, frame };
+  return { out, state, frame };
 }
 
 const onScreen = (out: CameraState): Vec3 =>
@@ -160,13 +159,13 @@ describe('decollider.update', () => {
   });
 
   it('keeps looking the same way when it pushes the camera past the point the Aim looks at', () => {
-    const { out, state, params } = setup();
+    const { out, state } = setup();
     out.hasTarget = true;
     const frame = (position: Vec3, lookAt: Vec3) => {
       shot(out, position);
       vec3.copy(out.lookAtTarget, lookAt);
       lookRotation(out.quaternion, out.position, out.lookAtTarget, out.referenceUp, quat.identity(out.quaternion));
-      decollider.update(out, state, params, walls(2), null, 0.1);
+      decollider.update(out, state, walls(2), null, 0.1);
     };
     frame([0, 0, 1.5], [0, 0, 0]);
     frame([0, 0, 10], [0, 0, 6]);

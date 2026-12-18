@@ -5,7 +5,8 @@ import * as basis from '../basis';
 import * as cameraSpace from '../cameraSpace';
 import * as targetExtent from '../targetExtent';
 import type { CameraState } from '../cameraState';
-import { withDefaults } from '../params';
+import { dataSchema } from '../dataSchema';
+import { definePiece, type PieceInput } from '../piece';
 import type { TargetExtent } from '../targetExtent';
 
 import * as damping from '../damping/damping';
@@ -61,28 +62,6 @@ export type GroupFramingParams = {
   framingMode: GroupFramingMode;
 };
 
-/** Every setting from `settings`, or its default. */
-export const createParams = (settings?: Partial<GroupFramingParams>): GroupFramingParams =>
-  withDefaults(
-    {
-      positionMode: 'groupCenter',
-      padding: 0,
-      aspect: 1,
-      freeHeight: 1,
-      orthographic: false,
-      damping: 0,
-      maxSpeed: Infinity,
-      screenPosition: [0, 0],
-      fitMode: 'ceiling',
-      minDistance: 0,
-      maxDistance: Infinity,
-      minOrthographicSize: 0,
-      maxOrthographicSize: Infinity,
-      framingMode: 'horizontalAndVertical',
-    },
-    settings,
-  );
-
 export type GroupFramingState = {
   distanceDamper: DamperState;
   orthographicSizeDamper: DamperState;
@@ -93,15 +72,45 @@ export type GroupFramingState = {
   currentScreenPosition: [number, number];
 };
 
-export const createState = (): GroupFramingState => ({
-  distanceDamper: damping.createState(),
-  orthographicSizeDamper: damping.createState(),
-  screenPositionXDamper: damping.createState(),
-  screenPositionYDamper: damping.createState(),
-  currentDistance: 0,
-  currentOrthographicSize: 0,
-  currentScreenPosition: [0, 0],
-});
+export type GroupFraming = GroupFramingParams & GroupFramingState;
+type Input = PieceInput<GroupFramingParams, GroupFramingState>;
+const piece = /* @__PURE__ */ definePiece<GroupFramingParams, GroupFramingState>(
+  () => ({
+    positionMode: 'groupCenter',
+    padding: 0,
+    aspect: 1,
+    freeHeight: 1,
+    orthographic: false,
+    damping: 0,
+    maxSpeed: Infinity,
+    screenPosition: [0, 0],
+    fitMode: 'ceiling',
+    minDistance: 0,
+    maxDistance: Infinity,
+    minOrthographicSize: 0,
+    maxOrthographicSize: Infinity,
+    framingMode: 'horizontalAndVertical',
+  }),
+  () => ({
+    distanceDamper: damping.createState(),
+    orthographicSizeDamper: damping.createState(),
+    screenPositionXDamper: damping.createState(),
+    screenPositionYDamper: damping.createState(),
+    currentDistance: 0,
+    currentOrthographicSize: 0,
+    currentScreenPosition: [0, 0],
+  }),
+);
+export const { create, createParams, createState, activate } = piece;
+export const schema = /* @__PURE__ */ dataSchema(
+  create,
+  { damping: 'damping', maxSpeed: 'number', maxDistance: 'number', maxOrthographicSize: 'number' },
+  {
+    positionMode: ['groupCenter', 'groupAverage'],
+    fitMode: ['ceiling', 'rigid'],
+    framingMode: ['horizontal', 'vertical', 'horizontalAndVertical'],
+  },
+);
 
 const scratchBox: Box3 = box3.create();
 const scratchCorner: Vec3 = [0, 0, 0];
@@ -184,25 +193,12 @@ function dampFit(damper: DamperState, current: number, target: number, params: G
   return damping.damp(damper, target, params.damping, dt, params.maxSpeed).value;
 }
 
-/** Begin a new activation: the next `update` snaps to its framing. */
-export function activate(state: GroupFramingState): void {
-  damping.reset(state.distanceDamper);
-  damping.reset(state.orthographicSizeDamper);
-  damping.reset(state.screenPositionXDamper);
-  damping.reset(state.screenPositionYDamper);
-}
-
 /**
  * Keeps the group in the frame by moving `out` along its view axis, or by its `orthographicSize` for an orthographic
  * camera, easing `viewOffset` to `screenPosition`. A lens with no view leaves `out` as is. Returns true while moving.
  */
-export function update(
-  out: CameraState,
-  state: GroupFramingState,
-  params: GroupFramingParams,
-  members: readonly GroupMember[],
-  dt: number,
-): boolean {
+export function update(out: CameraState, params: Input, members: readonly GroupMember[], dt: number): boolean {
+  const state = piece.stateOf(params);
   const boundsRadius = computeBounds(scratchGroupPosition, members, params.positionMode);
   if (boundsRadius < 0 || (boundsRadius === 0 && params.padding <= 0)) return false;
   if (!cameraSpace.hasView(out, params.orthographic)) return false;

@@ -52,13 +52,12 @@ function shot(out: CameraState, z = 10): CameraState {
 
 function setup(settings: Partial<DeoccluderParams> = {}) {
   const out = cameraState.create();
-  const state = deoccluder.createState();
-  const params = deoccluder.createParams({ cameraRadius: 0.2, damping: 0, dampingWhenOccluded: 0, ...settings });
-  const frame = (obstacles: Obstacles | null, z = 10, justActivated = false) => {
-    if (justActivated) deoccluder.activate(state);
-    return deoccluder.update(shot(out, z), state, params, obstacles, 0.1);
+  const state = deoccluder.create({ cameraRadius: 0.2, damping: 0, dampingWhenOccluded: 0, ...settings });
+  const frame = (obstacles: Obstacles | null, z = 10, restart = false) => {
+    if (restart) deoccluder.activate(state);
+    return deoccluder.update(shot(out, z), state, obstacles, 0.1);
   };
-  return { out, state, params, frame };
+  return { out, state, frame };
 }
 
 describe('deoccluder.update', () => {
@@ -101,17 +100,17 @@ describe('deoccluder.update', () => {
 
     const lost = setup();
     shot(lost.out).hasLookAtTarget = false;
-    deoccluder.update(lost.out, lost.state, lost.params, walls(5), 0.1);
+    deoccluder.update(lost.out, lost.state, walls(5), 0.1);
     expect(lost.out.position[2]).toBe(10);
   });
 
   it("uses the Body's target without an Aim's, but not one the camera stands on", () => {
-    const { out, state, params } = setup();
+    const { out, state } = setup();
     const body = (target: Vec3) => {
       shot(out).hasLookAtTarget = false;
       vec3.copy(out.target, target);
       out.hasTarget = true;
-      deoccluder.update(out, state, params, walls(5), 0.1);
+      deoccluder.update(out, state, walls(5), 0.1);
     };
     body([0, 0, 0]);
     expect(out.position[2]).toBeCloseTo(4.8, 2);
@@ -140,11 +139,11 @@ describe('deoccluder.update', () => {
   });
 
   it('looks for obstacles only distanceLimit past the nearest point', () => {
-    const { out, frame, params } = setup({ distanceLimit: 3 });
+    const { out, frame, state } = setup({ distanceLimit: 3 });
     frame(walls(8));
     expect(out.position[2]).toBe(10);
 
-    params.distanceLimit = 9;
+    state.distanceLimit = 9;
     frame(walls(8));
     expect(out.position[2]).toBeCloseTo(7.8, 2);
   });
@@ -156,11 +155,11 @@ describe('deoccluder.update', () => {
   });
 
   it('keeps the target where it was on screen', () => {
-    const { out, state, params } = setup();
+    const { out, state } = setup();
     const turned = shot(out);
     quat.setAxisAngle(turned.quaternion, [0, 1, 0], 0.2);
     const before = vec3.normalize([0, 0, 0], cameraSpace.fromWorld(scratch, out.position, out.quaternion, [0, 0, 0]));
-    deoccluder.update(out, state, params, walls(5), 0.1);
+    deoccluder.update(out, state, walls(5), 0.1);
     const after = vec3.normalize([0, 0, 0], cameraSpace.fromWorld(scratch, out.position, out.quaternion, [0, 0, 0]));
     for (let i = 0; i < 3; i++) expect(after[i]).toBeCloseTo(before[i], 9);
     expect(vec3.length(out.position)).toBeCloseTo(4.8, 2);
@@ -238,10 +237,10 @@ describe('deoccluder.update', () => {
   });
 
   it('keeps a long occlusion when minimumOcclusionTime grows past how long it has lasted so far', () => {
-    const { out, params, frame } = setup({ minimumOcclusionTime: 0.25 });
+    const { out, state, frame } = setup({ minimumOcclusionTime: 0.25 });
     frame(walls(12));
     for (let i = 0; i < 10; i++) frame(walls(5));
-    params.minimumOcclusionTime = 0.5;
+    state.minimumOcclusionTime = 0.5;
     frame(walls(5));
     expect(out.position[2]).toBeCloseTo(4.8, 2);
   });

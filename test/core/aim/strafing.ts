@@ -5,7 +5,7 @@ import { OrbitFollowBody } from '../../../src/core/body/OrbitFollowBody';
 import type { CameraState } from '../../../src/core/cameraState';
 import type { TargetPose } from '../../../src/core/targetPose';
 
-type Step = (out: CameraState, dt: number, justActivated: boolean) => void;
+type Step = (out: CameraState, dt: number) => void;
 
 /** Strafes `pose` sideways under a damped Body and returns the camera's largest turn from its first frame. */
 export function maxTurnWhileStrafing(
@@ -18,8 +18,8 @@ export function maxTurnWhileStrafing(
   let maxTurn = 0;
   for (let i = 0; i < 60; i++) {
     vec3.set(pose.position, i * 0.1, 0, 0);
-    body.update(out, 1 / 60, i === 0);
-    aim(out, 1 / 60, i === 0);
+    body.update(out, 1 / 60);
+    aim(out, 1 / 60);
     if (i === 0) quat.copy(first, out.quaternion);
     maxTurn = Math.max(maxTurn, quat.getAngle(first, out.quaternion));
   }

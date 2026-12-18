@@ -1,5 +1,6 @@
 import type { CameraState } from '../cameraState';
 import type { Obstacles } from '../Obstacles';
+import { pieceState } from '../piece';
 import type { VirtualCamera } from '../VirtualCamera';
 
 import type { DampingConstant } from '../damping/damping';
@@ -27,6 +28,7 @@ export class DeoccluderExtension implements DeoccluderParams {
   /** Obstacles of its own, in place of the camera's `klipp.obstacles`. */
   obstacles: Obstacles | null;
   readonly state = deoccluder.createState();
+  readonly [pieceState] = this.state;
   readonly applyAfter = 'aim';
   /** The camera the extension is on, set by the camera. */
   camera: VirtualCamera | null = null;
@@ -36,8 +38,9 @@ export class DeoccluderExtension implements DeoccluderParams {
     Object.assign(this, deoccluder.createParams(options));
   }
 
-  update = (out: CameraState, dt: number, justActivated: boolean): boolean => {
-    if (justActivated) deoccluder.activate(this.state);
-    return deoccluder.update(out, this.state, this, this.obstacles ?? this.camera?.klipp?.obstacles ?? null, dt);
+  activate = (from?: Readonly<Partial<CameraState>>): void => deoccluder.activate(this.state, from);
+
+  update = (out: CameraState, dt: number): boolean => {
+    return deoccluder.update(out, this, this.obstacles ?? this.camera?.klipp?.obstacles ?? null, dt);
   };
 }

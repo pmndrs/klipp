@@ -44,7 +44,7 @@ const roll = (out: CameraState) => new Vector3(1, 0, 0).applyQuaternion(rotation
 
 /** Runs one update on a throwaway state, so the next update damps instead of snapping. */
 function warmUp(aim: RotationComposerAimThree): RotationComposerAimThree {
-  aim.update(cameraState.create(), 0.016, false);
+  aim.update(cameraState.create(), 0.016);
   return aim;
 }
 
@@ -56,7 +56,7 @@ describe('RotationComposerAimThree', () => {
     const up = new Vector3(1, 1, 0).normalize();
     up.toArray(out.referenceUp);
 
-    new RotationComposerAimThree(target).update(out, 0.1, false);
+    new RotationComposerAimThree(target).update(out, 0.1);
 
     const expected = new Quaternion().setFromRotationMatrix(new Matrix4().lookAt(new Vector3(1, 1, 0), target, up));
     expect(rotationOf(out).angleTo(expected)).toBeLessThan(1e-9);
@@ -72,7 +72,7 @@ describe('RotationComposerAimThree', () => {
     for (const distance of [5, 20, 100]) {
       const target = new Vector3(2, 1, -distance);
       aim.target = target;
-      aim.update(out, 0.1, false);
+      aim.update(out, 0.1);
       const projected = projectToScreen(out, 1.5, target);
       expect(projected.x).toBeCloseTo(0.3, 5);
       expect(projected.y).toBeCloseTo(0.2, 5);
@@ -82,7 +82,7 @@ describe('RotationComposerAimThree', () => {
   it('keeps the horizon level with the target off center', () => {
     const target = new Vector3(2, -3, -10);
     const out = cameraState.create();
-    new RotationComposerAimThree(target, { screenPosition: [0.5, 0.5], aspect: 16 / 9 }).update(out, 0.1, false);
+    new RotationComposerAimThree(target, { screenPosition: [0.5, 0.5], aspect: 16 / 9 }).update(out, 0.1);
 
     expect(roll(out)).toBeCloseTo(0, 10);
     const projected = projectToScreen(out, 16 / 9, target);
@@ -101,14 +101,14 @@ describe('RotationComposerAimThree', () => {
 
   it('leaves out untouched without a target', () => {
     const out = cameraState.create();
-    new RotationComposerAimThree(null, { screenPosition: [0.5, 0.5] }).update(out, 0.1, false);
+    new RotationComposerAimThree(null, { screenPosition: [0.5, 0.5] }).update(out, 0.1);
     expect(out.quaternion).toEqual([0, 0, 0, 1]);
   });
 
   describe('lookAtTarget', () => {
     it('publishes the raw target, unaffected by screenPosition', () => {
       const out = cameraState.create();
-      new RotationComposerAimThree(new Vector3(5, 2, -30), { screenPosition: [0.3, 0.2] }).update(out, 0.1, false);
+      new RotationComposerAimThree(new Vector3(5, 2, -30), { screenPosition: [0.3, 0.2] }).update(out, 0.1);
       expect(out.hasLookAtTarget).toBe(true);
       expect(out.lookAtTarget).toEqual([5, 2, -30]);
     });
@@ -122,15 +122,16 @@ describe('RotationComposerAimThree', () => {
       });
       const out = cameraState.create();
       vec3.set(out.position, -6, 3, 7);
-      aim.update(out, 1 / 60, true);
-      for (let i = 0; i < 10; i++) aim.update(out, 1 / 60, false);
+      aim.activate();
+      aim.update(out, 1 / 60);
+      for (let i = 0; i < 10; i++) aim.update(out, 1 / 60);
       const settled = vec3.clone(out.lookAtTarget);
 
       aim.target = new Vector3(6, 5, 1);
-      aim.update(out, 1 / 60, false);
+      aim.update(out, 1 / 60);
       expect(vec3.distance(out.lookAtTarget, settled)).toBeLessThan(0.5);
 
-      for (let i = 0; i < 240; i++) aim.update(out, 1 / 60, false);
+      for (let i = 0; i < 240; i++) aim.update(out, 1 / 60);
       expect(vec3.distance(out.lookAtTarget, [6, 5, 1])).toBeLessThan(1e-6);
     });
 
@@ -142,13 +143,14 @@ describe('RotationComposerAimThree', () => {
         damping: 0.4,
       });
       const out = cameraState.create();
-      aim.update(out, 1 / 60, true);
+      aim.activate();
+      aim.update(out, 1 / 60);
 
       aim.target = new Vector3(0, 0, -400);
-      aim.update(out, 1 / 60, false);
+      aim.update(out, 1 / 60);
       expect(Math.abs(out.lookAtTarget[2] + 200)).toBeLessThan(2);
 
-      for (let i = 0; i < 240; i++) aim.update(out, 1 / 60, false);
+      for (let i = 0; i < 240; i++) aim.update(out, 1 / 60);
       expect(out.lookAtTarget[2]).toBeCloseTo(-400, 6);
     });
   });
@@ -172,12 +174,13 @@ describe('RotationComposerAimThree', () => {
         });
         const out = orthographicOut(0);
         out.fov = 0;
-        aim.update(out, 0.1, true);
+        aim.activate();
+        aim.update(out, 0.1);
         expect(out.quaternion).toEqual([0, 0, 0, 1]);
 
         out.orthographicSize = 4;
         out.fov = 50;
-        aim.update(out, 0.1, false);
+        aim.update(out, 0.1);
         const project = orthographic ? projectToScreenOrthographic : projectToScreen;
         expect(project(out, 1, target).x).toBeCloseTo(0.5, 6);
       }
@@ -189,7 +192,6 @@ describe('RotationComposerAimThree', () => {
       new RotationComposerAimThree(target, { screenPosition: [0.5, -0.3], aspect: 1.5, orthographic: true }).update(
         out,
         0.1,
-        false,
       );
 
       const projected = projectToScreenOrthographic(out, 1.5, target);
@@ -206,10 +208,11 @@ describe('RotationComposerAimThree', () => {
         radius: 0.2,
       });
       const out = orthographicOut(2);
-      aim.update(out, 0.1, true);
+      aim.activate();
+      aim.update(out, 0.1);
 
       target.x = 0.7;
-      aim.update(out, 0.1, false);
+      aim.update(out, 0.1);
 
       expect(projectToScreenOrthographic(out, 1, target).x).toBeCloseTo(0.15, 6);
     });
@@ -223,10 +226,11 @@ describe('RotationComposerAimThree', () => {
         orthographic: true,
       });
       const out = orthographicOut(2);
-      aim.update(out, 0.1, true);
+      aim.activate();
+      aim.update(out, 0.1);
 
       target.x = 1.5;
-      aim.update(out, 0.1, false);
+      aim.update(out, 0.1);
 
       expect(projectToScreenOrthographic(out, 1, target).x).toBeCloseTo(0.2, 6);
     });
@@ -246,7 +250,7 @@ describe('RotationComposerAimThree', () => {
         damping: 0,
         hardLimit: [0, 0],
         targetOffset: [1, 0, 0],
-      }).update(out, 0.1, false);
+      }).update(out, 0.1);
 
       const point = target.position.clone().add(new Vector3(1, 0, 0).applyQuaternion(target.quaternion));
       expect(projectToScreen(out, 1, point).x).toBeCloseTo(0, 5);
@@ -256,11 +260,11 @@ describe('RotationComposerAimThree', () => {
       const target = new Object3D();
       const read = vi.spyOn(target, 'getWorldQuaternion');
       const aim = new RotationComposerAimThree(target);
-      aim.update(cameraState.create(), 0.1, false);
+      aim.update(cameraState.create(), 0.1);
       expect(read).not.toHaveBeenCalled();
 
       aim.targetOffset[1] = 1;
-      aim.update(cameraState.create(), 0.1, false);
+      aim.update(cameraState.create(), 0.1);
       expect(read).toHaveBeenCalled();
     });
 
@@ -273,7 +277,7 @@ describe('RotationComposerAimThree', () => {
         damping: 0,
         hardLimit: [0, 0],
         targetOffset: [2, 3, 0],
-      }).update(out, 0.1, false);
+      }).update(out, 0.1);
       const projected = projectToScreen(out, 1, new Vector3(2, 3, -20));
       expect(projected.x).toBeCloseTo(0, 5);
       expect(projected.y).toBeCloseTo(0, 5);
@@ -292,9 +296,10 @@ describe('RotationComposerAimThree', () => {
       const out = cameraState.create();
 
       // the first frame centers the target whatever the dead zone, so let it pass on a camera of its own
-      aim.update(cameraState.create(), 0.1, true);
+      aim.activate();
+      aim.update(cameraState.create(), 0.1);
       target.set(1, 1, -20);
-      aim.update(out, 0.1, false);
+      aim.update(out, 0.1);
 
       expect(out.quaternion).toEqual([0, 0, 0, 1]);
     });
@@ -310,12 +315,13 @@ describe('RotationComposerAimThree', () => {
       const out = cameraState.create();
 
       // the first frame centers the target whatever the dead zone, so let it pass on a camera of its own
-      aim.update(cameraState.create(), 0.1, true);
-      aim.update(out, 0.1, false);
+      aim.activate();
+      aim.update(cameraState.create(), 0.1);
+      aim.update(out, 0.1);
       expect(projectToScreen(out, 1, target).x).toBeCloseTo(0.1, 4);
 
       const atEdge = vec4.clone(out.quaternion);
-      aim.update(out, 0.1, false); // the edge itself counts as inside
+      aim.update(out, 0.1); // the edge itself counts as inside
       expect(out.quaternion).toEqual(atEdge);
     });
 
@@ -326,10 +332,10 @@ describe('RotationComposerAimThree', () => {
       );
       const out = cameraState.create();
 
-      aim.update(out, 0.016, false);
+      aim.update(out, 0.016);
       expect(projectToScreen(out, 1, target).x).toBeGreaterThan(0.2);
 
-      for (let i = 0; i < 300; i++) aim.update(out, 0.016, false);
+      for (let i = 0; i < 300; i++) aim.update(out, 0.016);
       expect(projectToScreen(out, 1, target).x).toBeCloseTo(0.1, 2);
     });
 
@@ -344,16 +350,16 @@ describe('RotationComposerAimThree', () => {
       const out = cameraState.create();
       for (let i = 0; i < 40; i++) {
         target.x += 0.3;
-        aim.update(out, 0.016, false);
+        aim.update(out, 0.016);
       }
-      for (let i = 0; i < 300; i++) aim.update(out, 0.016, false);
+      for (let i = 0; i < 300; i++) aim.update(out, 0.016);
 
       const yaw = () => new Euler().setFromQuaternion(rotationOf(out), 'YXZ').y;
       let previous = yaw();
       let direction = 0;
       for (let i = 0; i < 60; i++) {
         target.x -= 0.3;
-        aim.update(out, 0.016, false);
+        aim.update(out, 0.016);
         const delta = yaw() - previous;
         if (Math.abs(delta) > 1e-9) {
           if (direction === 0) direction = Math.sign(delta);
@@ -368,14 +374,14 @@ describe('RotationComposerAimThree', () => {
   it('maxSpeed caps how fast damping closes the gap', () => {
     const target = new Vector3(0, 0, 20); // behind the camera, a near half turn
     const instant = cameraState.create();
-    new RotationComposerAimThree(target).update(instant, 0.05, false);
+    new RotationComposerAimThree(target).update(instant, 0.05);
     const gap = (maxSpeed: number) => {
       const aim = warmUp(
         new RotationComposerAimThree(target, { screenPosition: [0, 0], aspect: 1, deadZone: [0, 0], damping: 1 }),
       );
       aim.maxSpeed = maxSpeed;
       const out = cameraState.create();
-      aim.update(out, 0.05, false);
+      aim.update(out, 0.05);
       return rotationOf(out).angleTo(rotationOf(instant));
     };
 
@@ -386,11 +392,12 @@ describe('RotationComposerAimThree', () => {
     const target = new Vector3(-10, -6, -10);
     const aim = new RotationComposerAimThree(target, { aspect: 16 / 9, damping: 0.5 });
     const out = cameraState.create();
-    aim.update(out, 1 / 60, true);
+    aim.activate();
+    aim.update(out, 1 / 60);
     target.set(10, 6, -10);
 
     for (let i = 0; i < 240; i++) {
-      aim.update(out, 1 / 60, false);
+      aim.update(out, 1 / 60);
       expect(roll(out)).toBeCloseTo(0, 9);
     }
     expect(projectToScreen(out, 16 / 9, target).x).toBeCloseTo(0, 5);
@@ -398,15 +405,15 @@ describe('RotationComposerAimThree', () => {
 
   it('eases a rolled camera it starts from back to a level horizon', () => {
     const aim = new RotationComposerAimThree(new Vector3(0, 0, -10), { aspect: 1, damping: 0.5 });
-    aim.primeFrom();
     const out = cameraState.create();
     quat.setAxisAngle(out.quaternion, [0, 0, 1], Math.PI / 9);
 
-    aim.update(out, 1 / 60, true);
+    aim.activate(out);
+    aim.update(out, 1 / 60);
     let previous = roll(out);
     expect(previous).toBeGreaterThan(0.3);
     for (let i = 0; i < 180; i++) {
-      aim.update(out, 1 / 60, false);
+      aim.update(out, 1 / 60);
       expect(roll(out)).toBeLessThanOrEqual(previous);
       previous = roll(out);
     }
@@ -418,10 +425,10 @@ describe('RotationComposerAimThree', () => {
     function nudgeFromCenter(target: Object3D | Vector3, aim: RotationComposerAimThree) {
       const out = cameraState.create();
       out.fov = 90;
-      aim.update(out, 0.1, false);
+      aim.update(out, 0.1);
       const position = target instanceof Vector3 ? target : target.position;
       position.set(1.5, 0, -10);
-      aim.update(out, 0.1, false);
+      aim.update(out, 0.1);
       return projectToScreen(out, 1, position.clone()).x;
     }
 
@@ -503,11 +510,12 @@ describe('RotationComposerAimThree', () => {
         }
       };
       const settle = () => {
-        for (let i = 0; i < 30; i++) aim.update(out, 0.1, false);
+        for (let i = 0; i < 30; i++) aim.update(out, 0.1);
       };
       // the first frame centers the target whatever the dead zone, so the mesh moves off center after it
       mesh.position.set(0, 0, -10);
-      aim.update(out, 0.1, true);
+      aim.activate();
+      aim.update(out, 0.1);
       mesh.position.set(4, 0, -10);
       settle();
       const original = rotationOf(out);
@@ -536,12 +544,12 @@ describe('RotationComposerAimThree', () => {
       });
       const out = cameraState.create();
       out.fov = 90;
-      aim.update(out, 0.1, false);
+      aim.update(out, 0.1);
 
       target.set(0.3, 0, -10);
-      aim.update(out, 0.1, false);
+      aim.update(out, 0.1);
       const first = rotationOf(out);
-      aim.update(out, 0.1, false);
+      aim.update(out, 0.1);
 
       expect(rotationOf(out).angleTo(first)).toBeLessThan(1e-6);
       expect(projectToScreen(out, 1, target).x).toBeCloseTo(0, 4);
@@ -560,12 +568,12 @@ describe('RotationComposerAimThree', () => {
       });
       const out = cameraState.create();
       out.fov = 90;
-      aim.update(out, 0.1, false);
+      aim.update(out, 0.1);
 
       target.set(3, 0, -10);
-      aim.update(out, 0.1, false);
+      aim.update(out, 0.1);
       const first = rotationOf(out);
-      aim.update(out, 0.1, false);
+      aim.update(out, 0.1);
 
       expect(rotationOf(out).angleTo(first)).toBeLessThan(1e-6);
       expect(projectToScreen(out, 1, target).x).toBeCloseTo(0, 3);
@@ -586,7 +594,7 @@ describe('RotationComposerAimThree', () => {
       );
       const out = cameraState.create();
 
-      aim.update(out, 0.1, false);
+      aim.update(out, 0.1);
 
       expect(projectToScreen(out, 1, target).x).toBeCloseTo(0.15, 4);
     });
@@ -603,7 +611,7 @@ describe('RotationComposerAimThree', () => {
       const out = cameraState.create();
 
       target.set(1, 1, -20);
-      aim.update(out, 0.1, false);
+      aim.update(out, 0.1);
 
       expect(out.quaternion).not.toEqual([0, 0, 0, 1]);
     });
@@ -618,16 +626,16 @@ describe('RotationComposerAimThree', () => {
           deadZone: [0.2, 0.2],
           damping: 0.3,
           hardLimit,
-        }).update(out, 0.016, false);
+        }).update(out, 0.016);
         return out.quaternion;
       };
       expect(run([1000, 1000])).toEqual(run([0, 0]));
     });
   });
 
-  describe('justActivated', () => {
+  describe('activation', () => {
     it('snaps to a new target from a stale rotation, where a plain update would ease', () => {
-      const run = (justActivated: boolean) => {
+      const run = (restart: boolean) => {
         const aim = new RotationComposerAimThree(new Vector3(10, 0, -10), {
           screenPosition: [0, 0],
           aspect: 1,
@@ -635,10 +643,12 @@ describe('RotationComposerAimThree', () => {
           damping: 0.5,
         });
         const out = cameraState.create();
-        aim.update(out, 0.016, true);
-        aim.update(out, 0.016, false);
+        aim.activate();
+        aim.update(out, 0.016);
+        aim.update(out, 0.016);
         aim.target = new Vector3(30, -8, -5);
-        aim.update(out, 0.016, justActivated);
+        if (restart) aim.activate();
+        aim.update(out, 0.016);
         return projectToScreen(out, 1, aim.target);
       };
 
@@ -657,10 +667,12 @@ describe('RotationComposerAimThree', () => {
         damping: 0,
       });
       const out = cameraState.create();
-      aim.update(out, 0.016, true);
+      aim.activate();
+      aim.update(out, 0.016);
 
       aim.target = new Vector3(0.5, 0, -10);
-      aim.update(out, 0.016, true);
+      aim.activate();
+      aim.update(out, 0.016);
 
       expect(projectToScreen(out, 1, aim.target).x).toBeCloseTo(0, 5);
     });
@@ -671,23 +683,25 @@ describe('RotationComposerAimThree', () => {
     ref.current!.position.set(10, 0, -10);
     const aim = new RotationComposerAimThree(ref, { deadZone: [0.9, 0.9], damping: 0.5 });
     const out = cameraState.create();
-    aim.update(out, 0.016, true);
+    aim.activate();
+    aim.update(out, 0.016);
     ref.current!.position.set(15, 0, -10);
-    for (let i = 0; i < 5; i++) aim.update(out, 0.016, false);
+    for (let i = 0; i < 5; i++) aim.update(out, 0.016);
 
     ref.current = null;
-    aim.update(out, 0.016, true);
+    aim.activate();
+    aim.update(out, 0.016);
     ref.current = new Object3D();
     ref.current.position.set(-30, -8, -5);
-    aim.update(out, 0.016, false);
+    aim.update(out, 0.016);
 
     const screen = projectToScreen(out, 1, ref.current.position);
     expect(screen.x).toBeCloseTo(0, 5);
     expect(screen.y).toBeCloseTo(0, 5);
   });
 
-  describe('primeFrom', () => {
-    it('makes the next activation ease from the primed rotation, once', () => {
+  describe('activate', () => {
+    it('eases once from the inherited rotation', () => {
       const target = new Vector3(10, 0, -10);
       const aim = new RotationComposerAimThree(target, {
         screenPosition: [0, 0],
@@ -696,30 +710,32 @@ describe('RotationComposerAimThree', () => {
         damping: 0.5,
       });
       const out = cameraState.create();
-      aim.primeFrom();
+      aim.activate(out);
 
-      aim.update(out, 0.016, true);
+      aim.update(out, 0.016);
       const eased = projectToScreen(out, 1, target);
       expect(out.quaternion).not.toEqual([0, 0, 0, 1]);
       expect(Math.abs(eased.x) + Math.abs(eased.y)).toBeGreaterThan(0.01);
 
       aim.target = new Vector3(30, -8, -5);
-      aim.update(out, 0.016, true); // a later activation snaps as usual
+      aim.activate();
+      aim.update(out, 0.016); // a later activation snaps as usual
       expect(projectToScreen(out, 1, aim.target).x).toBeCloseTo(0, 5);
     });
 
-    it('is used up even when the target is not resolved yet on that activation', () => {
+    it('discards an inherited start when restarted before a target resolves', () => {
       const aim = new RotationComposerAimThree(
         { current: null },
         { screenPosition: [0, 0], aspect: 1, deadZone: [0, 0], damping: 0.5 },
       );
       const out = cameraState.create();
-      aim.primeFrom();
-      aim.update(out, 0.016, true);
+      aim.activate(out);
+      aim.update(out, 0.016);
       expect(out.quaternion).toEqual([0, 0, 0, 1]);
 
       aim.target = new Vector3(10, 0, -10);
-      aim.update(out, 0.016, true);
+      aim.activate();
+      aim.update(out, 0.016);
       expect(projectToScreen(out, 1, aim.target).x).toBeCloseTo(0, 5);
     });
   });
@@ -734,7 +750,8 @@ describe('RotationComposerAimThree', () => {
       aim.lookaheadSmoothing = 10;
       setup(aim);
       const out = cameraState.create();
-      aim.update(out, dt, true);
+      aim.activate();
+      aim.update(out, dt);
       return { target, aim, out };
     }
 
@@ -742,12 +759,12 @@ describe('RotationComposerAimThree', () => {
       const { target, aim, out } = moving(() => {});
       for (let i = 0; i < 120; i++) {
         target.x += 10 * dt;
-        aim.update(out, dt, false);
+        aim.update(out, dt);
       }
       expect(out.lookAtTarget[0] - target.x).toBeCloseTo(5, 1);
 
       aim.lookaheadTime = 0;
-      aim.update(out, dt, false);
+      aim.update(out, dt);
       expect(out.lookAtTarget[0]).toBeCloseTo(target.x, 4);
     });
 
@@ -755,12 +772,12 @@ describe('RotationComposerAimThree', () => {
       const { target, aim, out } = moving((aim) => (aim.lookaheadTime = 0));
       for (let i = 0; i < 60; i++) {
         target.x += 10 * dt;
-        aim.update(out, dt, false);
+        aim.update(out, dt);
       }
       aim.lookaheadTime = 0.5;
       for (let i = 0; i < 2; i++) {
         target.x += 10 * dt;
-        aim.update(out, dt, false);
+        aim.update(out, dt);
       }
       expect(out.lookAtTarget[0] - target.x).toBeCloseTo(5, 1);
     });
@@ -769,18 +786,19 @@ describe('RotationComposerAimThree', () => {
       const { target, aim, out } = moving(() => {});
       for (let i = 0; i < 60; i++) {
         target.x += 10 * dt;
-        aim.update(out, dt, false);
+        aim.update(out, dt);
       }
-      aim.update(out, dt, true);
+      aim.activate();
+      aim.update(out, dt);
       expect(out.lookAtTarget[0]).toBeCloseTo(target.x, 4);
 
       for (let i = 0; i < 60; i++) {
         target.x += 10 * dt;
-        aim.update(out, dt, false);
+        aim.update(out, dt);
       }
       const other = new Vector3(100, 0, -20);
       aim.target = other;
-      aim.update(out, dt, false);
+      aim.update(out, dt);
       // the published point runs through its own damper, so a big jump leaves a tiny residual even undamped
       expect(vec3.distance(out.lookAtTarget, other.toArray())).toBeLessThan(0.01);
     });
@@ -789,7 +807,7 @@ describe('RotationComposerAimThree', () => {
       const { target, aim, out } = moving((aim) => (aim.lookaheadIgnoreY = true));
       for (let i = 0; i < 120; i++) {
         target.y += 10 * dt;
-        aim.update(out, dt, false);
+        aim.update(out, dt);
       }
       expect(out.lookAtTarget[1]).toBeCloseTo(target.y, 4);
     });

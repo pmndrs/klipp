@@ -9,12 +9,11 @@ const DT = 256 / FRAMES;
 
 /** The x, y and z a layer with `seed` adds to a camera at the origin, frame by frame. */
 function shake(seed: number): [number[], number[], number[]] {
-  const params = basicMultiChannelPerlin.createParams({ positionAmplitude: [1, 1, 1], seed });
-  const state = basicMultiChannelPerlin.createState();
+  const layer = basicMultiChannelPerlin.create({ positionAmplitude: [1, 1, 1], seed });
   const axes: [number[], number[], number[]] = [[], [], []];
   for (let frame = 0; frame < FRAMES; frame++) {
     const out = cameraState.create();
-    basicMultiChannelPerlin.update(out, state, params, DT);
+    basicMultiChannelPerlin.update(out, layer, DT);
     for (let axis = 0; axis < 3; axis++) axes[axis].push(out.position[axis]);
   }
   return axes;
@@ -68,13 +67,12 @@ describe('basicMultiChannelPerlin', () => {
   });
 
   it('follows a seed that changes, since the seed is a setting and not part of the state', () => {
-    const params = basicMultiChannelPerlin.createParams({ positionAmplitude: [1, 1, 1], seed: 7 });
-    const state = basicMultiChannelPerlin.createState();
-    for (let frame = 0; frame < 10; frame++) basicMultiChannelPerlin.update(cameraState.create(), state, params, DT);
+    const layer = basicMultiChannelPerlin.create({ positionAmplitude: [1, 1, 1], seed: 7 });
+    for (let frame = 0; frame < 10; frame++) basicMultiChannelPerlin.update(cameraState.create(), layer, DT);
 
-    params.seed = 31;
+    layer.seed = 31;
     const out = cameraState.create();
-    basicMultiChannelPerlin.update(out, state, params, DT);
+    basicMultiChannelPerlin.update(out, layer, DT);
     expect(out.position).toEqual([shake(31)[0][10], shake(31)[1][10], shake(31)[2][10]]);
   });
 });

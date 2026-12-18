@@ -13,7 +13,8 @@ import {
 
 import * as basis from '../basis';
 import type { CameraState } from '../cameraState';
-import { withDefaults } from '../params';
+import { dataSchema } from '../dataSchema';
+import { definePiece, positionStart, type PositionStart, type PieceInput } from '../piece';
 import type { TargetPose } from '../targetPose';
 
 import * as damping from '../damping/damping';
@@ -23,7 +24,7 @@ import type { InputAxisData, InputAxisSettings } from '../input/axis';
 
 import * as threeRing from './threeRing';
 import * as tracker from './tracker';
-import type { BindingMode } from './BindingMode';
+import { bindingModes, type BindingMode } from './BindingMode';
 import { safeFromToRotation } from './safeFromToRotation';
 import type { Orbits, ThreeRingState } from './threeRing';
 import type { TrackerState } from './tracker';
@@ -55,44 +56,20 @@ export type OrbitStyle = 'sphere' | 'threeRing';
 
 export type RecenteringTarget = 'axisCenter' | 'trackingTarget';
 
-/** Every setting from `settings`, or its default. */
-export const createParams = (settings?: Partial<OrbitFollowParams>): OrbitFollowParams =>
-  withDefaults(
-    {
-      orbitStyle: 'sphere',
-      radius: 10,
-      orbits: {
-        top: { height: 10, radius: 10 },
-        center: { height: 0, radius: 10 },
-        bottom: { height: -10, radius: 10 },
-      },
-      splineCurvature: 0,
-      targetOffset: [0, 0, 0],
-      bindingMode: 'worldSpace',
-      damping: 0,
-      rotationDamping: 0,
-      maxSpeed: Infinity,
-      recenteringTarget: 'trackingTarget',
-    },
-    settings,
-  );
-
 /**
  * `horizontal` (around the target, wraps ±180°) and `vertical` (elevation, or from the bottom to the top ring) in
  * degrees, and `radial` as the natural log of the radius scale.
  */
-export type OrbitFollowState = {
+export type OrbitFollowState = PositionStart & {
   horizontal: InputAxisData;
   vertical: InputAxisData;
   radial: InputAxisData;
-  radius: DamperState;
+  radiusDamper: DamperState;
   threeRing: ThreeRingState;
   tracker: TrackerState;
   /** Binding frame of the last `update`. */
   orientation: Quat;
-  /** Position set by `prime`, applied once a target is available. */
-  primePosition: Vec3;
-  primed: boolean;
+
   /** `horizontal` right behind the target, from the last update that saw its rotation. */
   behind: number;
 };
@@ -108,34 +85,68 @@ export const createAxisSettings = (): {
   radial: { center: 0, range: [Math.log(0.5), Math.log(2)] },
 });
 
-export function createState(): OrbitFollowState {
-  const { horizontal, vertical, radial } = createAxisSettings();
-  return {
-    horizontal: inputAxis.create({ ...horizontal, value: horizontal.center }),
-    vertical: inputAxis.create({ ...vertical, value: vertical.center }),
-    radial: inputAxis.create({ ...radial, value: radial.center }),
-    radius: damping.createState(),
-    threeRing: threeRing.createState(),
-    tracker: tracker.createState(),
-    orientation: [0, 0, 0, 1],
-    primePosition: [0, 0, 0],
-    primed: false,
-    behind: 0,
-  };
-}
+export type OrbitFollow = OrbitFollowParams & OrbitFollowState;
+type Input = PieceInput<OrbitFollowParams, OrbitFollowState>;
+const piece = /* @__PURE__ */ definePiece<OrbitFollowParams, OrbitFollowState>(
+  () => ({
+    orbitStyle: 'sphere',
+    radius: 10,
+    orbits: {
+      top: { height: 10, radius: 10 },
+      center: { height: 0, radius: 10 },
+      bottom: { height: -10, radius: 10 },
+    },
+    splineCurvature: 0,
+    targetOffset: [0, 0, 0],
+    bindingMode: 'worldSpace',
+    damping: 0,
+    rotationDamping: 0,
+    maxSpeed: Infinity,
+    recenteringTarget: 'trackingTarget',
+  }),
+  () => {
+    const { horizontal, vertical, radial } = createAxisSettings();
+    return {
+      ...positionStart.create(),
+      horizontal: inputAxis.create({ ...horizontal, value: horizontal.center }),
+      vertical: inputAxis.create({ ...vertical, value: vertical.center }),
+      radial: inputAxis.create({ ...radial, value: radial.center }),
+      radiusDamper: damping.createState(),
+      threeRing: threeRing.createState(),
+      tracker: tracker.createState(),
+      orientation: [0, 0, 0, 1],
+      behind: 0,
+    };
+  },
+  {
+    capture: positionStart.capture,
+    keep: [...positionStart.keep, 'horizontal', 'vertical', 'radial'],
+    onReset(state) {
+      state.horizontal.idleTime = 0;
+      state.vertical.idleTime = 0;
+      state.radial.idleTime = 0;
+    },
+  },
+);
+export const { create, createParams, createState, activate } = piece;
+export const schema = /* @__PURE__ */ dataSchema(
+  create,
+  { damping: 'damping', rotationDamping: 'damping', maxSpeed: 'number' },
+  {
+    bindingMode: bindingModes,
+    orbitStyle: ['sphere', 'threeRing'],
+    recenteringTarget: ['axisCenter', 'trackingTarget'],
+  },
+);
 
 const recentersBehindTarget = (state: OrbitFollowState, params: OrbitFollowParams): boolean =>
   params.recenteringTarget === 'trackingTarget' &&
   ((state.horizontal.recentering.enabled && !state.horizontal.autoMove.enabled) || state.horizontal.recenterTriggered);
 
 /** Whether `update` will read `target.rotation` this frame. */
-export const needsTargetRotation = (state: OrbitFollowState, params: OrbitFollowParams): boolean =>
-  tracker.needsTargetRotation(state.tracker, params.bindingMode) || recentersBehindTarget(state, params);
-
-/** Start the next update from `position`'s direction around the target. `radial` keeps its value. */
-export function prime(state: OrbitFollowState, position: Vec3): void {
-  vec3.copy(state.primePosition, position);
-  state.primed = true;
+export function needsTargetRotation(params: Input): boolean {
+  const state = piece.stateOf(params);
+  return tracker.needsTargetRotation(state.tracker, params.bindingMode) || recentersBehindTarget(state, params);
 }
 
 const poleLimit = 90 - 1e-3;
@@ -169,26 +180,22 @@ function orbitOffset(
     scratchEuler[0] = -degreesToRadians(clamp(vertical, -poleLimit, poleLimit));
     scratchEuler[1] = -degreesToRadians(horizontal);
     quat.fromEuler(scratchRotation, scratchEuler);
-    vec3.set(out, 0, 0, state.radius.value * scale);
+    vec3.set(out, 0, 0, state.radiusDamper.value * scale);
   }
   return vec3.transformQuat(out, out, scratchRotation);
 }
 
 /** Where the camera would be at these axis values, around the tracked point and in the frame of the last `update`. */
-export function point(
-  out: Vec3,
-  state: OrbitFollowState,
-  params: OrbitFollowParams,
-  horizontal: number,
-  vertical: number,
-): Vec3 {
+export function point(out: Vec3, params: Input, horizontal: number, vertical: number): Vec3 {
+  const state = piece.stateOf(params);
   orbitOffset(out, state, params, horizontal, vertical);
   vec3.transformQuat(out, out, state.orientation);
   return vec3.add(out, out, state.tracker.trackedPoint);
 }
 
 /** Camera forward from the axis values alone. `flatten` keeps it level with `referenceUp`. */
-export function forward(out: Vec3, state: OrbitFollowState, params: OrbitFollowParams, flatten = false): Vec3 {
+export function forward(out: Vec3, params: Input, flatten = false): Vec3 {
+  const state = piece.stateOf(params);
   if (!flatten) orbitOffset(out, state, params, state.horizontal.value, state.vertical.value);
   if (!flatten && vec3.squaredLength(out) > 1e-12) vec3.normalize(out, vec3.negate(out, out));
   else {
@@ -199,32 +206,23 @@ export function forward(out: Vec3, state: OrbitFollowState, params: OrbitFollowP
 }
 
 /** The orbit's center for `target`: its position plus `targetOffset` in the binding frame. */
-export function center(out: Vec3, state: OrbitFollowState, params: OrbitFollowParams, target: TargetPose): Vec3 {
-  tracker.referenceOrientation(scratchOrientation, state.tracker, params.bindingMode, target);
+export function center(out: Vec3, params: Input, target: TargetPose): Vec3 {
+  const state = piece.stateOf(params);
+  tracker.inspectOrientation(scratchOrientation, state.tracker, params.bindingMode, target);
   return vec3.add(out, target.position, vec3.transformQuat(out, params.targetOffset, scratchOrientation));
 }
 
-function directionFrom(
-  out: Vec3,
-  state: OrbitFollowState,
-  params: OrbitFollowParams,
-  target: TargetPose,
-  position: Vec3,
-) {
-  return vec3.subtract(out, position, center(out, state, params, target));
+function directionFrom(out: Vec3, params: Input, target: TargetPose, position: Vec3) {
+  return vec3.subtract(out, position, center(out, params, target));
 }
 
 /**
  * The `horizontal` and `vertical` values that put the camera along world `direction` from the orbit's center, or `null`
  * for a zero direction. The next call reuses the returned pair.
  */
-export function axesAlong(
-  state: OrbitFollowState,
-  params: OrbitFollowParams,
-  target: TargetPose,
-  direction: Vec3,
-): [number, number] | null {
-  tracker.referenceOrientation(scratchOrientation, state.tracker, params.bindingMode, target);
+export function axesAlong(params: Input, target: TargetPose, direction: Vec3): [number, number] | null {
+  const state = piece.stateOf(params);
+  tracker.inspectOrientation(scratchOrientation, state.tracker, params.bindingMode, target);
   vec3.transformQuat(scratchDirection, direction, quat.conjugate(scratchInverse, scratchOrientation));
   const x = scratchDirection[0];
   const y = scratchDirection[1];
@@ -249,30 +247,20 @@ function easeAxesTo(state: OrbitFollowState, axes: [number, number] | null, time
  * Moves `horizontal` and `vertical` toward `position`'s direction around the target, right away or eased with `time`.
  * `radial` keeps its value.
  */
-export function setFromPosition(
-  state: OrbitFollowState,
-  params: OrbitFollowParams,
-  target: TargetPose,
-  position: Vec3,
-  time: DampingConstant = 0,
-): void {
-  const direction = directionFrom(scratchWorld, state, params, target, position);
-  easeAxesTo(state, axesAlong(state, params, target, direction), time);
+export function setFromPosition(params: Input, target: TargetPose, position: Vec3, time: DampingConstant = 0): void {
+  const state = piece.stateOf(params);
+  const direction = directionFrom(scratchWorld, params, target, position);
+  easeAxesTo(state, axesAlong(params, target, direction), time);
 }
 
 /** Moves `horizontal` and `vertical` so the camera looks along `rotation`'s forward at the target. */
-export function setFromRotation(
-  state: OrbitFollowState,
-  params: OrbitFollowParams,
-  target: TargetPose,
-  rotation: Quat,
-  time: DampingConstant = 0,
-): void {
-  easeAxesTo(state, axesAlong(state, params, target, vec3.transformQuat(scratchWorld, basis.back, rotation)), time);
+export function setFromRotation(params: Input, target: TargetPose, rotation: Quat, time: DampingConstant = 0): void {
+  const state = piece.stateOf(params);
+  easeAxesTo(state, axesAlong(params, target, vec3.transformQuat(scratchWorld, basis.back, rotation)), time);
 }
 
-function primeAxes(state: OrbitFollowState, params: OrbitFollowParams, target: TargetPose, position: Vec3): void {
-  const axes = axesAlong(state, params, target, directionFrom(scratchWorld, state, params, target, position));
+function primeAxes(state: OrbitFollowState, params: Input, target: TargetPose, position: Vec3): void {
+  const axes = axesAlong(params, target, directionFrom(scratchWorld, params, target, position));
   if (!axes) return;
   inputAxis.setValue(state.horizontal, axes[0]);
   inputAxis.setValue(state.vertical, axes[1]);
@@ -345,15 +333,6 @@ function syncRecentering({ horizontal, vertical, radial }: OrbitFollowState): vo
   shareInput(radial, vertical, v);
 }
 
-/** Begin a new activation: the next `update` snaps to the target, and recentering waits its full time again. */
-export function activate(state: OrbitFollowState): void {
-  tracker.reset(state.tracker);
-  damping.reset(state.radius);
-  state.horizontal.idleTime = 0;
-  state.vertical.idleTime = 0;
-  state.radial.idleTime = 0;
-}
-
 /** Take the rotation `lockToTargetOnAssign` holds from the target again, for when it switches to a different object. */
 export function retarget(state: OrbitFollowState): void {
   state.tracker.assigned = false;
@@ -365,12 +344,12 @@ export function retarget(state: OrbitFollowState): void {
  */
 export function update(
   out: CameraState,
-  state: OrbitFollowState,
-  params: OrbitFollowParams,
+  params: Input,
   target: TargetPose | null,
   dt: number,
   up: Vec3 = basis.up,
 ): boolean {
+  const state = piece.stateOf(params);
   quat.identity(out.rotationDampingBypass);
   vec3.normalize(state.tracker.up, up);
   if (target && recentersBehindTarget(state, params)) updateBehind(state, params, target);
@@ -386,15 +365,13 @@ export function update(
   // The camera stays put without a target, so its radius waits too.
   if (!target) {
     // `forward` needs a radius before the first target too.
-    if (!state.radius.hasUpdated) state.radius.value = params.radius;
+    if (!state.radiusDamper.hasUpdated) state.radiusDamper.value = params.radius;
     return horizontalMoving || verticalMoving || radialMoving;
   }
-  const radius = damping.damp(state.radius, params.radius, state.radial.damping, dt).value;
+  const radius = damping.damp(state.radiusDamper, params.radius, state.radial.damping, dt).value;
   const moving = horizontalMoving || verticalMoving || radialMoving || radius !== params.radius;
-  if (state.primed) {
-    state.primed = false;
-    primeAxes(state, params, target, state.primePosition);
-  }
+  const from = positionStart.take(state);
+  if (from) primeAxes(state, params, target, from);
 
   orbitOffset(scratchOffset, state, params, state.horizontal.value, state.vertical.value);
 

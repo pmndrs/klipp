@@ -14,16 +14,14 @@ describe('GroupFramingExtension', () => {
     });
     const options = { positionMode: 'groupAverage' as const, damping: 0.3, aspect: 800 / 600 };
     const extension = new GroupFramingExtension(members, options);
-    const state = groupFraming.createState();
-    const params = groupFraming.createParams(options);
+    const state = groupFraming.create(options);
     const a = cameraState.create();
     const b = cameraState.create();
 
     for (let i = 0; i < 20; i++) {
       members[1].position[0] = 2 + i * 0.5;
-      extension.update(a, 1 / 60, i === 0);
-      if (i === 0) groupFraming.activate(state);
-      groupFraming.update(b, state, params, members, 1 / 60);
+      extension.update(a, 1 / 60);
+      groupFraming.update(b, state, members, 1 / 60);
       expect(a).toEqual(b);
     }
     expect(a.position[2]).toBeGreaterThan(0);

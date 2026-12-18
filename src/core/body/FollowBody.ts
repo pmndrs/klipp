@@ -1,6 +1,7 @@
 import type { Vec3 } from 'math';
 
 import type { CameraState } from '../cameraState';
+import { pendingPosition, pieceState } from '../piece';
 import type { TargetPose } from '../targetPose';
 
 import type { DampingConstant } from '../damping/damping';
@@ -23,6 +24,7 @@ export class FollowBody<T = TargetPose | null> implements FollowParams {
   declare maxSpeed: number;
 
   readonly state = follow.createState();
+  readonly [pieceState] = this.state;
   private lastTarget: T | undefined = undefined;
 
   constructor(target: T, options?: FollowOptions) {
@@ -30,16 +32,16 @@ export class FollowBody<T = TargetPose | null> implements FollowParams {
     Object.assign(this, follow.createParams(options));
   }
 
-  update = (out: CameraState, dt: number, justActivated: boolean): void => {
-    if (justActivated || this.target !== this.lastTarget) {
+  readonly pendingStart = pendingPosition(this.state);
+  activate = (from?: Readonly<Partial<CameraState>>): void => follow.activate(this.state, from);
+
+  update = (out: CameraState, dt: number): void => {
+    if (this.target !== this.lastTarget) {
       this.lastTarget = this.target;
       follow.retarget(this.state);
     }
-    if (justActivated) follow.activate(this.state);
-    follow.update(out, this.state, this, this.readTarget(), dt, out.referenceUp);
+    follow.update(out, this, this.readTarget(), dt, out.referenceUp);
   };
-
-  primeFrom = (position: Vec3): void => follow.prime(this.state, position);
 
   /** This frame's target pose, or `null` when there is none. */
   protected readTarget(): TargetPose | null {

@@ -1,7 +1,8 @@
-import { degreesToRadians, type Quat } from 'math';
+import { degreesToRadians, quat, type Quat } from 'math';
 
 import type { CameraState } from '../cameraState';
-import { withDefaults } from '../params';
+import { dataSchema } from '../dataSchema';
+import { definePiece, rotationStart, type RotationStart, type PieceInput } from '../piece';
 
 import * as damping from '../damping/damping';
 import type { DamperState, DampingConstant } from '../damping/damping';
@@ -13,26 +14,27 @@ export type RotateWithFollowTargetParams = {
   maxSpeed: number;
 };
 
-/** Every setting from `settings`, or its default. */
-export const createParams = (settings?: Partial<RotateWithFollowTargetParams>): RotateWithFollowTargetParams =>
-  withDefaults({ damping: 0, maxSpeed: Infinity }, settings);
+export type RotateWithFollowTargetState = RotationStart & { damper: DamperState };
 
-export type RotateWithFollowTargetState = { damper: DamperState; primed: boolean };
-
-export const createState = (): RotateWithFollowTargetState => ({
-  damper: damping.createState(),
-  primed: false,
-});
+export type RotateWithFollowTarget = RotateWithFollowTargetParams & RotateWithFollowTargetState;
+type Input = PieceInput<RotateWithFollowTargetParams, RotateWithFollowTargetState>;
+const piece = /* @__PURE__ */ definePiece<RotateWithFollowTargetParams, RotateWithFollowTargetState>(
+  () => ({ damping: 0, maxSpeed: Infinity }),
+  () => ({ ...rotationStart.create(), damper: damping.createState() }),
+  rotationStart,
+);
+export const { create, createParams, createState, activate } = piece;
+export const schema = /* @__PURE__ */ dataSchema(create, { damping: 'damping', maxSpeed: 'number' });
 
 /** Turns `out` toward `targetRotation`, optionally damped. A `null` rotation leaves `out` as is. */
-export function update(
-  out: CameraState,
-  state: RotateWithFollowTargetState,
-  params: RotateWithFollowTargetParams,
-  targetRotation: Quat | null,
-  dt: number,
-): void {
+export function update(out: CameraState, params: Input, targetRotation: Quat | null, dt: number): void {
+  const state = piece.stateOf(params);
   if (!targetRotation) return;
+  const from = rotationStart.take(state);
+  if (from) {
+    quat.copy(out.quaternion, from);
+    damping.start(state.damper);
+  }
   damping.dampQuaternion(
     out.quaternion,
     state.damper,
@@ -41,16 +43,4 @@ export function update(
     dt,
     degreesToRadians(params.maxSpeed),
   );
-}
-
-/** Begin a new activation: the next `update` snaps to the target's rotation, unless `prime` came first. */
-export function activate(state: RotateWithFollowTargetState): void {
-  if (state.primed) state.primed = false;
-  else damping.reset(state.damper);
-}
-
-/** Start the next activation from the camera's rotation instead of snapping to the target. */
-export function prime(state: RotateWithFollowTargetState): void {
-  damping.start(state.damper);
-  state.primed = true;
 }

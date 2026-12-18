@@ -18,7 +18,7 @@ import { slottedTargets, TargetRegistry, targetSlot, type TargetSlot } from '../
 
 import { createWorld, dtAt, orbitCamera, type World } from '../../golden/world';
 
-type Update = (out: CameraState, dt: number, justActivated: boolean) => unknown;
+type Update = (out: CameraState, dt: number) => unknown;
 type Stage = { update: Update; useSlots: (slotOf: (target: Object3D) => TargetSlot) => void };
 
 /** A world with a scaled box mesh under the moving target, so size and world-scale paths run too. */
@@ -47,7 +47,7 @@ function runBothWays(makeStages: (world: World & { mesh: Mesh }) => Stage[], orb
       world.step(frame, dt);
       registry.refresh();
       if (orbit) orbitCamera(state, world.clock.time);
-      for (const stage of stages) stage.update(state, dt, frame === 0);
+      for (const stage of stages) stage.update(state, dt);
       history.push([...state.position, ...state.quaternion, state.fov, ...state.target, ...state.lookAtTarget]);
     }
     histories.push(history);

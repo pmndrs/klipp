@@ -2,7 +2,8 @@ import { clamp, deltaAngle, lerp, quat, smoothstep, vec3, type Quat, type Vec3 }
 
 import * as spline from '../spline';
 import type { CameraState } from '../cameraState';
-import { withDefaults } from '../params';
+import { dataSchema } from '../dataSchema';
+import { definePiece } from '../piece';
 import type { Spline, SplinePositionUnits } from '../spline';
 
 import { lookRotation } from './lookRotation';
@@ -23,7 +24,10 @@ export type SplineDollyLookAtTargetsParams<T = Vec3> = {
 /** Every setting from `settings`, or its default. */
 export const createParams = <T = Vec3>(
   settings?: Partial<SplineDollyLookAtTargetsParams<NoInfer<T>>>,
-): SplineDollyLookAtTargetsParams<T> => withDefaults({ targets: [], easing: 0 }, settings);
+): SplineDollyLookAtTargetsParams<T> => ({
+  targets: settings?.targets ?? [],
+  easing: settings?.easing ?? 0,
+});
 
 export type SplineDollyLookAtTargetsState = {
   /** The point looked at in the last update. */
@@ -34,12 +38,18 @@ export type SplineDollyLookAtTargetsState = {
   pan: number;
 };
 
-export const createState = (): SplineDollyLookAtTargetsState => ({
-  lookAt: [0, 0, 0],
-  behind: -1,
-  ahead: -1,
-  pan: NaN,
-});
+export type SplineDollyLookAtTargets = SplineDollyLookAtTargetsParams & SplineDollyLookAtTargetsState;
+const piece = /* @__PURE__ */ definePiece<SplineDollyLookAtTargetsParams, SplineDollyLookAtTargetsState>(
+  createParams,
+  () => ({
+    lookAt: [0, 0, 0],
+    behind: -1,
+    ahead: -1,
+    pan: NaN,
+  }),
+);
+export const { create, createState, activate } = piece;
+export const schema = /* @__PURE__ */ dataSchema(create, { pan: 'number' });
 
 const scratchTangent: Vec3 = [0, 0, 0];
 const scratchFromDirection: Vec3 = [0, 0, 0];
@@ -52,31 +62,26 @@ const scratchPan: Quat = [0, 0, 0, 1];
 /** The share of the way between two targets the view holds on each of them, at full `easing`. */
 const holdShare = 1 / 3;
 
-/** Begin a new activation: the next `update` turns straight to where it looks. */
-export function activate(state: SplineDollyLookAtTargetsState): void {
-  state.pan = NaN;
-}
-
 /** Rotates `out` toward the targets around `distance` along `path`, or along the path without any. */
 export function update(
   out: CameraState,
-  state: SplineDollyLookAtTargetsState,
-  params: SplineDollyLookAtTargetsParams,
+  store: SplineDollyLookAtTargets,
   path: Spline,
   units: SplinePositionUnits,
   distance: number,
 ): void {
-  if (params.targets.length === 0) {
+  if (path.knots.length === 0) return;
+  if (store.targets.length === 0) {
     out.hasLookAtTarget = false;
     spline.tangentAt(scratchTangent, path, distance);
     if (vec3.squaredLength(scratchTangent) === 0) return;
-    vec3.add(state.lookAt, out.position, scratchTangent);
-    lookRotation(out.quaternion, out.position, state.lookAt, out.referenceUp, out.quaternion);
+    vec3.add(store.lookAt, out.position, scratchTangent);
+    lookRotation(out.quaternion, out.position, store.lookAt, out.referenceUp, out.quaternion);
     return;
   }
-  lookPoint(state, out, params, path, units, distance);
-  lookRotation(out.quaternion, out.position, state.lookAt, out.referenceUp, out.quaternion);
-  vec3.copy(out.lookAtTarget, state.lookAt);
+  lookPoint(store, out, store, path, units, distance);
+  lookRotation(out.quaternion, out.position, store.lookAt, out.referenceUp, out.quaternion);
+  vec3.copy(out.lookAtTarget, store.lookAt);
   out.hasLookAtTarget = true;
 }
 

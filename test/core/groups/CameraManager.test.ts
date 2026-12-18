@@ -137,9 +137,9 @@ describe('CameraManager', () => {
   it('starts its children fresh when turned back on', () => {
     const klipp = new Klipp();
     const group = new PickedCamera('group');
-    const justActivated: boolean[] = [];
+    const events: string[] = [];
     const child = new VirtualCamera('a');
-    child.setBody({ update: (_out, _dt, fresh) => void justActivated.push(fresh) });
+    child.setBody({ activate: () => void events.push('start'), update: () => void events.push('frame') });
     group.children.add(child);
     klipp.add(group);
     group.pick = 'a';
@@ -151,7 +151,7 @@ describe('CameraManager', () => {
     group.active = true;
     klipp.update(0.1);
 
-    expect(justActivated).toEqual([true, false, false, true]);
+    expect(events).toEqual(['start', 'frame', 'frame', 'frame', 'start', 'frame']);
   });
 
   it('blends away from a child turned off on screen, which keeps running until the blend ends', () => {

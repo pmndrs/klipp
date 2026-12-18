@@ -2,8 +2,9 @@ import { clamp, vec3, type Vec3 } from 'math';
 
 import * as cameraSpace from '../cameraSpace';
 import type { CameraState } from '../cameraState';
+import { dataSchema } from '../dataSchema';
 import type { Obstacles } from '../Obstacles';
-import { withDefaults } from '../params';
+import { definePiece, type PieceInput } from '../piece';
 
 import * as lineOfSight from './lineOfSight';
 
@@ -28,23 +29,6 @@ export type ShotQualityEvaluatorParams = {
   orthographic: boolean;
 };
 
-/** Every setting from `settings`, or its default. */
-export const createParams = (settings?: Partial<ShotQualityEvaluatorParams>): ShotQualityEvaluatorParams =>
-  withDefaults(
-    {
-      minimumDistanceFromTarget: 0.2,
-      cameraRadius: 0,
-      optimalDistance: 0,
-      nearLimit: 5,
-      farLimit: 30,
-      maxQualityBoost: 0.2,
-      aspect: 1,
-      freeHeight: 1,
-      orthographic: false,
-    },
-    settings,
-  );
-
 export type ShotQualityEvaluatorState = {
   /** Whether an obstacle hid the target in view this frame. */
   occluded: boolean;
@@ -52,7 +36,24 @@ export type ShotQualityEvaluatorState = {
   offScreen: boolean;
 };
 
-export const createState = (): ShotQualityEvaluatorState => ({ occluded: false, offScreen: false });
+export type ShotQualityEvaluator = ShotQualityEvaluatorParams & ShotQualityEvaluatorState;
+type Input = PieceInput<ShotQualityEvaluatorParams, ShotQualityEvaluatorState>;
+const piece = /* @__PURE__ */ definePiece<ShotQualityEvaluatorParams, ShotQualityEvaluatorState>(
+  () => ({
+    minimumDistanceFromTarget: 0.2,
+    cameraRadius: 0,
+    optimalDistance: 0,
+    nearLimit: 5,
+    farLimit: 30,
+    maxQualityBoost: 0.2,
+    aspect: 1,
+    freeHeight: 1,
+    orthographic: false,
+  }),
+  () => ({ occluded: false, offScreen: false }),
+);
+export const { create, createParams, createState, activate } = piece;
+export const schema = /* @__PURE__ */ dataSchema(create);
 
 /** Share of the shot quality left when the camera doesn't see its target. */
 const UNSEEN_SHOT_QUALITY = 0.2;
@@ -79,12 +80,8 @@ function inView(out: CameraState, point: Vec3, params: ShotQualityEvaluatorParam
  * Scales the shot quality of `out` down when the camera doesn't see its target, behind `obstacles` or out of view, and
  * up near `optimalDistance`. Without a target it leaves `out` as is.
  */
-export function update(
-  out: CameraState,
-  state: ShotQualityEvaluatorState,
-  params: ShotQualityEvaluatorParams,
-  obstacles: Obstacles | null,
-): void {
+export function update(out: CameraState, params: Input, obstacles: Obstacles | null): void {
+  const state = piece.stateOf(params);
   state.occluded = false;
   state.offScreen = false;
   const point = lineOfSight.target(out);

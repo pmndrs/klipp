@@ -1,7 +1,8 @@
 import { degreesToRadians, radiansToDegrees } from 'math';
 
 import type { CameraState } from '../cameraState';
-import { withDefaults } from '../params';
+import { dataSchema } from '../dataSchema';
+import { definePiece, type PieceInput } from '../piece';
 
 import * as damping from '../damping/damping';
 import * as inputAxis from '../input/axis';
@@ -35,32 +36,13 @@ export type LensParams = {
   farMaxSpeed: number;
 };
 
-/** Every setting from `settings`, or its default. */
-export const createParams = (settings?: Partial<LensParams>): LensParams =>
-  withDefaults(
-    {
-      fov: undefined,
-      orthographicSize: undefined,
-      near: undefined,
-      far: undefined,
-      fovDamping: 0,
-      orthographicSizeDamping: 0,
-      nearDamping: 0,
-      farDamping: 0,
-      fovMaxSpeed: Infinity,
-      orthographicSizeMaxSpeed: Infinity,
-      nearMaxSpeed: Infinity,
-      farMaxSpeed: Infinity,
-    },
-    settings,
-  );
-
 /** Default settings of `zoom`, the natural log of the magnification: from `1×` at `0` to `10×`. */
 export const createAxisSettings = (): { zoom: InputAxisSettings } => ({
   zoom: { center: 0, range: [0, Math.log(10)] },
 });
 
 export type LensState = {
+  initialLens: LensSource;
   zoom: InputAxisData;
   fovDamper: DamperState;
   orthographicSizeDamper: DamperState;
@@ -70,64 +52,91 @@ export type LensState = {
   currentOrthographicSize: number;
   currentNear: number;
   currentFar: number;
-  primed: boolean;
 };
 
-export function createState(): LensState {
-  const { zoom } = createAxisSettings();
-  return {
-    zoom: inputAxis.create({ ...zoom, value: zoom.center }),
-    fovDamper: damping.createState(),
-    orthographicSizeDamper: damping.createState(),
-    nearDamper: damping.createState(),
-    farDamper: damping.createState(),
-    currentFov: 0,
-    currentOrthographicSize: 0,
-    currentNear: 0,
-    currentFar: 0,
-    primed: false,
-  };
-}
+export type Lens = LensParams & LensState;
+type Input = PieceInput<LensParams, LensState>;
+type LensSource = Partial<Pick<CameraState, 'fov' | 'orthographicSize' | 'near' | 'far'>>;
+const piece = /* @__PURE__ */ definePiece<LensParams, LensState>(
+  () => ({
+    fov: undefined,
+    orthographicSize: undefined,
+    near: undefined,
+    far: undefined,
+    fovDamping: 0,
+    orthographicSizeDamping: 0,
+    nearDamping: 0,
+    farDamping: 0,
+    fovMaxSpeed: Infinity,
+    orthographicSizeMaxSpeed: Infinity,
+    nearMaxSpeed: Infinity,
+    farMaxSpeed: Infinity,
+  }),
+  () => {
+    const { zoom } = createAxisSettings();
+    return {
+      initialLens: { fov: undefined, orthographicSize: undefined, near: undefined, far: undefined },
+      zoom: inputAxis.create({ ...zoom, value: zoom.center }),
+      fovDamper: damping.createState(),
+      orthographicSizeDamper: damping.createState(),
+      nearDamper: damping.createState(),
+      farDamper: damping.createState(),
+      currentFov: 0,
+      currentOrthographicSize: 0,
+      currentNear: 0,
+      currentFar: 0,
+    };
+  },
+  {
+    keep: ['zoom', 'initialLens'],
+    capture(state, from) {
+      const initial = state.initialLens;
+      initial.fov = from?.fov;
+      initial.orthographicSize = from?.orthographicSize;
+      initial.near = from?.near;
+      initial.far = from?.far;
+    },
+  },
+);
+export const { create, createParams, createState, activate } = piece;
+export const schema = /* @__PURE__ */ dataSchema(create, {
+  fovDamping: 'damping',
+  orthographicSizeDamping: 'damping',
+  nearDamping: 'damping',
+  farDamping: 'damping',
+  fovMaxSpeed: 'number',
+  orthographicSizeMaxSpeed: 'number',
+  nearMaxSpeed: 'number',
+  farMaxSpeed: 'number',
+});
 
 /** `fov`, in degrees, magnified `e^zoom` times. */
 const zoomFov = (fov: number, zoom: number): number =>
   radiansToDegrees(2 * Math.atan(Math.tan(degreesToRadians(fov) / 2) * Math.exp(-zoom)));
 
-/** Begin a new activation: the next `update` snaps to its settings, unless `prime` came first. */
-export function activate(state: LensState): void {
-  if (state.primed) {
-    state.primed = false;
-    return;
-  }
-  damping.reset(state.fovDamper);
-  damping.reset(state.orthographicSizeDamper);
-  damping.reset(state.nearDamper);
-  damping.reset(state.farDamper);
-}
-
 /** Start the next activation from the lens fields `initial` sets, as seen through the current `zoom`. */
-export function prime(
-  state: LensState,
-  initial: Partial<Pick<CameraState, 'fov' | 'orthographicSize' | 'near' | 'far'>>,
-): void {
+function inheritLens(state: LensState, initial: LensSource): void {
   const zoom = state.zoom.value;
   if (initial.fov !== undefined) {
     state.currentFov = zoomFov(initial.fov, -zoom);
     damping.start(state.fovDamper);
+    initial.fov = undefined;
   }
   if (initial.orthographicSize !== undefined) {
     state.currentOrthographicSize = initial.orthographicSize * Math.exp(zoom);
     damping.start(state.orthographicSizeDamper);
+    initial.orthographicSize = undefined;
   }
   if (initial.near !== undefined) {
     state.currentNear = initial.near;
     damping.start(state.nearDamper);
+    initial.near = undefined;
   }
   if (initial.far !== undefined) {
     state.currentFar = initial.far;
     damping.start(state.farDamper);
+    initial.far = undefined;
   }
-  state.primed = true;
 }
 
 function dampLensField(
@@ -147,7 +156,9 @@ function dampLensField(
  * Overrides the lens fields that are set in `params`, each with its own damping, then magnifies the view by `zoom`.
  * Returns true while still moving.
  */
-export function update(out: CameraState, state: LensState, params: LensParams, dt: number): boolean {
+export function update(out: CameraState, params: Input, dt: number): boolean {
+  const state = piece.stateOf(params);
+  inheritLens(state, state.initialLens);
   if (params.fov !== undefined) {
     state.currentFov = dampLensField(
       state.fovDamper,

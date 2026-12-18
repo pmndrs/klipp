@@ -1,7 +1,8 @@
 import { clamp, degreesToRadians, radiansToDegrees, vec3, type Vec3 } from 'math';
 
 import type { CameraState } from '../cameraState';
-import { withDefaults } from '../params';
+import { dataSchema } from '../dataSchema';
+import { definePiece, type PieceInput } from '../piece';
 
 import * as damping from '../damping/damping';
 import type { DamperState, DampingConstant } from '../damping/damping';
@@ -21,17 +22,20 @@ export type FollowZoomParams = {
   orthographic: boolean;
 };
 
-/** Every setting from `settings`, or its default. */
-export const createParams = (settings?: Partial<FollowZoomParams>): FollowZoomParams =>
-  withDefaults({ width: 2, damping: 1, fovRange: [3, 60], aspect: 1, freeHeight: 1, orthographic: false }, settings);
-
 export type FollowZoomState = {
   damper: DamperState;
   /** The field of view it set last frame. */
   fov: number;
 };
 
-export const createState = (): FollowZoomState => ({ damper: damping.createState(), fov: 0 });
+export type FollowZoom = FollowZoomParams & FollowZoomState;
+type Input = PieceInput<FollowZoomParams, FollowZoomState>;
+const piece = /* @__PURE__ */ definePiece<FollowZoomParams, FollowZoomState>(
+  () => ({ width: 2, damping: 1, fovRange: [3, 60], aspect: 1, freeHeight: 1, orthographic: false }),
+  () => ({ damper: damping.createState(), fov: 0 }),
+);
+export const { create, createParams, createState, activate } = piece;
+export const schema = /* @__PURE__ */ dataSchema(create, { damping: 'damping' });
 
 const MIN_DISTANCE = 1e-4;
 
@@ -39,22 +43,12 @@ const MIN_DISTANCE = 1e-4;
 const widthAt = (distance: number, fov: number, widthPerHeight: number): number =>
   2 * distance * Math.tan(degreesToRadians(fov) / 2) * widthPerHeight;
 
-/** Begin a new activation: the next `update` that has a target snaps to its zoom. */
-export function activate(state: FollowZoomState): void {
-  damping.reset(state.damper);
-}
-
 /**
  * Sets `out.fov` so the shot is `params.width` wide at `target`, or `out.orthographicSize` for an orthographic
  * camera. A `null` target leaves it as is.
  */
-export function update(
-  out: CameraState,
-  state: FollowZoomState,
-  params: FollowZoomParams,
-  target: Vec3 | null,
-  dt: number,
-): void {
+export function update(out: CameraState, params: Input, target: Vec3 | null, dt: number): void {
+  const state = piece.stateOf(params);
   if (!target) return;
 
   // The free part's width over the whole view's height, which `fov` and `orthographicSize` span.

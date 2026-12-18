@@ -28,7 +28,7 @@ group('Noise/Extension.update @noise', () => {
     });
     const out = cameraState.create();
     yield () => {
-      perlin.update(out, 0.016, false);
+      perlin.update(out, 0.016);
       return out.position[0];
     };
   });
@@ -68,7 +68,7 @@ group('Noise/Extension.update @noise', () => {
     vec3.set(out.position, 0, 2, 15);
     yield () => {
       step();
-      zoom.update(out, 0.016, false);
+      zoom.update(out, 0.016);
       return out.fov;
     };
   });
@@ -79,7 +79,7 @@ group('Noise/Extension.update @noise', () => {
     const clock = makeClock();
     yield () => {
       lens.zoom.applyDelta(Math.sin((clock[0] += 0.016) * 3) * 0.01);
-      lens.update(out, 0.016, false);
+      lens.update(out, 0.016);
       return out.fov;
     };
   });
@@ -103,7 +103,7 @@ group('Noise/Extension.update @noise', () => {
     });
     const out = cameraState.create();
     yield () => {
-      extension.update(out, 0.016, false);
+      extension.update(out, 0.016);
       return out.position[2];
     };
   });
@@ -125,7 +125,7 @@ group('Noise/Extension.update @noise', () => {
     yield () => {
       // A camera starts every frame from its own up, so the roll never turns it twice.
       vec3.set(out.referenceUp, 0, 1, 0);
-      dolly.update(out, 0.016, false);
+      dolly.update(out, 0.016);
       roll.update(out);
       return out.referenceUp[0];
     };
@@ -147,7 +147,7 @@ group('Noise/Extension.update @noise', () => {
     yield () => {
       // A camera starts every frame from its own up, so the roll never turns it twice.
       vec3.set(out.referenceUp, 0, 1, 0);
-      dolly.update(out, 0.016, false);
+      dolly.update(out, 0.016);
       roll.update(out);
       return out.referenceUp[0];
     };

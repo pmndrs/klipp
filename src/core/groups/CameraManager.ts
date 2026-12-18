@@ -1,7 +1,7 @@
 import * as cameraState from '../cameraState';
 import { CameraMixer } from '../CameraMixer';
 import type { CameraState } from '../cameraState';
-import { advance, attachTo, owner, root, rootChanged, runCameras, setActive, startFresh } from '../internal';
+import { advance, attachTo, owner, root, rootChanged, runCameras, setActive, started, startFresh } from '../internal';
 import type { Klipp } from '../Klipp';
 import type { KlippParams } from '../klippState';
 import { VirtualCameraBase, type VirtualCameraOptions } from '../VirtualCameraBase';
@@ -83,14 +83,14 @@ export abstract class CameraManager extends VirtualCameraBase {
   }
 
   /** Heads to the child `chooseCamera` names and runs the children. Returns `true` while one of them moves. */
-  protected runChildren(dt: number, _justActivated: boolean): boolean {
+  protected runChildren(dt: number): boolean {
     this.children[setActive](this.chooseCamera(dt));
     return this.children[runCameras](dt);
   }
 
-  override update = (out: CameraState, dt: number, justActivated: boolean): boolean => {
-    if (justActivated) this.children[startFresh]();
-    const stillInFlight = this.runChildren(dt, justActivated);
+  override update = (out: CameraState, dt: number): boolean => {
+    if (!this[started]) this.children[startFresh]();
+    const stillInFlight = this.runChildren(dt);
     this.writeShot(out, this.children[advance](dt));
     return stillInFlight || this.children.isBlending;
   };

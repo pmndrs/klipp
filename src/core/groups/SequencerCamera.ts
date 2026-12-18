@@ -64,10 +64,8 @@ export class SequencerCamera extends CameraManager implements SequencerParams {
   }
 
   // A hold still counting needs frames, but only on screen: activation starts the sequence over.
-  protected override runChildren(dt: number, justActivated: boolean): boolean {
-    return (
-      super.runChildren(dt, justActivated) || (sequencer.isPlaying(this.sequence, this) && this.isActiveOnScreen())
-    );
+  protected override runChildren(dt: number): boolean {
+    return super.runChildren(dt) || (sequencer.isPlaying(this.sequence, this) && this.isActiveOnScreen());
   }
 
   protected chooseCamera(dt: number): string | null {

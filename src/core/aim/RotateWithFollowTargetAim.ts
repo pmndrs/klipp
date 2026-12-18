@@ -1,4 +1,5 @@
 import type { CameraState } from '../cameraState';
+import { pendingRotation, pieceState } from '../piece';
 import type { TargetPose } from '../targetPose';
 
 import type { DampingConstant } from '../damping/damping';
@@ -17,20 +18,21 @@ export class RotateWithFollowTargetAim<T = TargetPose | null> implements RotateW
   declare maxSpeed: number;
 
   readonly state = rotateWithFollowTarget.createState();
+  readonly [pieceState] = this.state;
 
   constructor(target: T, options?: RotateWithFollowTargetOptions) {
     this.target = target;
     Object.assign(this, rotateWithFollowTarget.createParams(options));
   }
 
-  update = (out: CameraState, dt: number, justActivated: boolean): void => {
+  readonly pendingStart = pendingRotation(this.state);
+  activate = (from?: Readonly<Partial<CameraState>>): void => rotateWithFollowTarget.activate(this.state, from);
+
+  update = (out: CameraState, dt: number): void => {
     const pose = this.readTarget();
     const rotation = pose?.hasRotation ? pose.rotation : null;
-    if (justActivated) rotateWithFollowTarget.activate(this.state);
-    rotateWithFollowTarget.update(out, this.state, this, rotation, dt);
+    rotateWithFollowTarget.update(out, this, rotation, dt);
   };
-
-  primeFrom = (): void => rotateWithFollowTarget.prime(this.state);
 
   /** This frame's target pose, or `null` when there is none. Only its rotation is read. */
   protected readTarget(): TargetPose | null {

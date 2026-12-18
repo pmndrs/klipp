@@ -38,20 +38,36 @@ describe('OrbitFollowBody', () => {
     first.hasRotation = true;
     const body = new OrbitFollowBody(first, { bindingMode: 'lockToTargetOnAssign' });
     const out = cameraState.create();
-    body.update(out, 0.016, false);
+    body.update(out, 0.016);
     expectVec3(out.position, [0, 0, 10]);
 
     const second = targetPose.create();
     second.hasRotation = true;
     quat.copy(second.rotation, yaw(90));
     body.target = second;
-    body.update(out, 0.016, false);
+    body.update(out, 0.016);
     expectVec3(out.position, vec3.transformQuat(vec3.create(), [0, 0, 10], yaw(90)));
 
     quat.identity(second.rotation);
-    body.update(out, 0.016, false);
+    body.update(out, 0.016);
     expectVec3(out.position, vec3.transformQuat(vec3.create(), [0, 0, 10], yaw(90)));
-    body.update(out, 0.016, true);
+    body.activate();
+    body.update(out, 0.016);
+    expectVec3(out.position, [0, 0, 10]);
+  });
+
+  it('uses the new binding for a position request made before the next update', () => {
+    const first = targetPose.create();
+    const second = targetPose.create();
+    second.hasRotation = true;
+    quat.copy(second.rotation, yaw(90));
+    const body = new OrbitFollowBody(first, { bindingMode: 'lockToTargetOnAssign' });
+    const out = cameraState.create();
+    body.update(out, 1 / 60);
+    body.target = second;
+    body.setFromPosition([0, 0, 10]);
+    expect(body.state.tracker.assigned).toBe(false);
+    body.update(out, 1 / 60);
     expectVec3(out.position, [0, 0, 10]);
   });
 
@@ -73,14 +89,14 @@ describe('OrbitFollowBody', () => {
     const body = new OrbitFollowBody(targetPose.create());
     const out = cameraState.create();
     body.setFromPosition([-10, 10, 0], { damping: 0.3 });
-    body.update(out, 0.016, false);
+    body.update(out, 0.016);
     expect(body.horizontal.value).toBeGreaterThan(0);
     expect(body.horizontal.value).toBeLessThan(90);
 
     body.radial.applyDelta(0.1);
-    body.update(out, 0.016, false);
+    body.update(out, 0.016);
     const { value } = body.horizontal;
-    for (let i = 0; i < 10; i++) body.update(out, 0.016, false);
+    for (let i = 0; i < 10; i++) body.update(out, 0.016);
     expect(body.horizontal.value).toBe(value);
   });
 
@@ -91,9 +107,10 @@ describe('OrbitFollowBody', () => {
       target.hasRotation = true;
       const body = new OrbitFollowBody(target, { horizontal: { recentering: { enabled, wait: 0, time: 0.1 } } });
       const out = cameraState.create();
-      body.update(out, 0.016, true);
+      body.activate();
+      body.update(out, 0.016);
       body.horizontal.triggerRecentering();
-      for (let i = 0; i < 300; i++) body.update(out, 0.016, false);
+      for (let i = 0; i < 300; i++) body.update(out, 0.016);
       return body.horizontal.value;
     };
     expect(settled(false)).toBeCloseTo(settled(true), 6);
@@ -104,14 +121,15 @@ describe('OrbitFollowBody', () => {
     const target = targetPose.create();
     const body = new OrbitFollowBody<targetPose.TargetPose | null>(target, { radius: 1, radial: { damping: 0.2 } });
     const out = cameraState.create();
-    body.update(out, 0.016, true);
+    body.activate();
+    body.update(out, 0.016);
 
     body.target = null;
     body.radius = 3;
-    for (let i = 0; i < 60; i++) body.update(out, 0.016, false);
+    for (let i = 0; i < 60; i++) body.update(out, 0.016);
     body.target = target;
     body.radius = 1;
-    body.update(out, 0.016, false);
+    body.update(out, 0.016);
 
     expect(vec3.length(out.position)).toBeCloseTo(1, 6);
   });
@@ -119,11 +137,12 @@ describe('OrbitFollowBody', () => {
   it('starts at the radius it has when its first target arrives', () => {
     const body = new OrbitFollowBody<targetPose.TargetPose | null>(null, { radius: 1, radial: { damping: 0.2 } });
     const out = cameraState.create();
-    body.update(out, 0.016, true);
+    body.activate();
+    body.update(out, 0.016);
     body.radius = 3;
-    body.update(out, 0.016, false);
+    body.update(out, 0.016);
     body.target = targetPose.create();
-    body.update(out, 0.016, false);
+    body.update(out, 0.016);
 
     expect(vec3.length(out.position)).toBeCloseTo(3, 6);
   });
@@ -131,7 +150,8 @@ describe('OrbitFollowBody', () => {
   describe('forward', () => {
     it('gives the direction of both axes before the first target', () => {
       const body = new OrbitFollowBody<targetPose.TargetPose | null>(null, { vertical: { center: 45 } });
-      body.update(cameraState.create(), 0.016, true);
+      body.activate();
+      body.update(cameraState.create(), 0.016);
       expectVec3(body.forward(vec3.create()), [0, -Math.SQRT1_2, -Math.SQRT1_2]);
     });
 
@@ -149,7 +169,8 @@ describe('OrbitFollowBody', () => {
       ]) {
         const body = new OrbitFollowBody(pose, { ...options, horizontal: { center: 40 }, vertical: { center: 25 } });
         const out = cameraState.create();
-        body.update(out, 1 / 60, true);
+        body.activate();
+        body.update(out, 1 / 60);
         expectVec3(body.forward(vec3.create()), toTarget(out));
       }
     });
@@ -158,18 +179,20 @@ describe('OrbitFollowBody', () => {
       const pose = targetPose.create();
       const body = new OrbitFollowBody(pose, { damping: 0.5, horizontal: { center: 30 } });
       const out = cameraState.create();
-      body.update(out, 1 / 60, true);
+      body.activate();
+      body.update(out, 1 / 60);
       const first = body.forward(vec3.create());
       for (let i = 1; i < 30; i++) {
         vec3.set(pose.position, i * 0.2, 0, 0);
-        body.update(out, 1 / 60, false);
+        body.update(out, 1 / 60);
         expectVec3(body.forward(vec3.create()), first);
       }
     });
 
     it('flatten keeps the horizontal heading, level with the ground, also at a pole', () => {
       const body = new OrbitFollowBody(targetPose.create(), { horizontal: { center: -90 }, vertical: { center: 40 } });
-      body.update(cameraState.create(), 1 / 60, true);
+      body.activate();
+      body.update(cameraState.create(), 1 / 60);
       expectVec3(body.forward(vec3.create(), true), [-1, 0, 0]);
       body.vertical.setValue(90);
       expectVec3(body.forward(vec3.create(), true), [-1, 0, 0]);

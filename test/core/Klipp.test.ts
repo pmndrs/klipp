@@ -1071,15 +1071,24 @@ describe('Klipp - whileOnScreen', () => {
   });
 });
 
-describe('Klipp - standbyUpdate', () => {
-  /** A camera whose Body records the `dt` and `justActivated` of every run. */
-  function recording(klipp: Klipp, name: string, options: VirtualCameraOptions) {
-    const runs: { dt: number; justActivated: boolean }[] = [];
-    const camera = addCamera(klipp, name, options);
-    camera.body = { update: (_out, dt, justActivated) => void runs.push({ dt, justActivated }) };
-    return { camera, runs, dts: () => runs.map((r) => Number(r.dt.toFixed(6))) };
-  }
+/** Records frame time and whether this is the first frame of a run. */
+function recording(klipp: Klipp, name: string, options: VirtualCameraOptions) {
+  const runs: { dt: number; started: boolean }[] = [];
+  const camera = addCamera(klipp, name, options);
+  let started = false;
+  camera.body = {
+    activate: () => {
+      started = true;
+    },
+    update: (_out, dt) => {
+      runs.push({ dt, started });
+      started = false;
+    },
+  };
+  return { camera, runs, dts: () => runs.map((r) => Number(r.dt.toFixed(6))) };
+}
 
+describe('Klipp - standbyUpdate', () => {
   it('defaults to "roundRobin"', () => {
     expect(addCamera(new Klipp(), 'a').standbyUpdate).toBe('roundRobin');
   });
@@ -1105,7 +1114,7 @@ describe('Klipp - standbyUpdate', () => {
     off.camera.priority = 20;
     klipp.update(0.1);
     expect(off.dts()).toEqual([0.4]);
-    expect(off.runs[0].justActivated).toBe(true);
+    expect(off.runs[0].started).toBe(true);
   });
 
   it('"roundRobin" runs one standby camera per frame, in turn, with the time since its last run', () => {
@@ -1166,14 +1175,6 @@ describe('Klipp - standbyUpdate', () => {
 });
 
 describe('Klipp - turning a camera off', () => {
-  /** A camera whose Body records the `dt` and `justActivated` of every run. */
-  function recording(klipp: Klipp, name: string, options: VirtualCameraOptions) {
-    const runs: { dt: number; justActivated: boolean }[] = [];
-    const camera = addCamera(klipp, name, options);
-    camera.body = { update: (_out, dt, justActivated) => void runs.push({ dt, justActivated }) };
-    return { camera, runs };
-  }
-
   it('runs a camera turned off on screen until the blend away from it ends, then lets it go', () => {
     const klipp = new Klipp({ defaultBlend: { curve: BlendCurves.linear, time: 0.3 } });
     const main = recording(klipp, 'main', { priority: 10, standbyUpdate: 'never' });
@@ -1199,7 +1200,7 @@ describe('Klipp - turning a camera off', () => {
     main.camera.active = true;
     klipp.update(0.1);
     expect(klipp.activeCameraName).toBe('main');
-    expect(main.runs.map((run) => run.justActivated)).toEqual([true, false, false]);
+    expect(main.runs.map((run) => run.started)).toEqual([true, false, false]);
   });
 
   it('blends to a camera turned on right after the one on screen is turned off', () => {

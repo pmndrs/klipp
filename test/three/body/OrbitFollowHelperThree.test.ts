@@ -18,7 +18,7 @@ describe('OrbitFollowHelperThree', () => {
   it('draws a circle and an arc on the sphere around the target', () => {
     const target = new Vector3(1, 2, 3);
     const body = new OrbitFollowBodyThree(target, { radius: 4 });
-    body.update(cameraState.create(), 0.016, false);
+    body.update(cameraState.create(), 0.016);
     const helper = new OrbitFollowHelperThree();
     helper.sync(body);
 
@@ -29,7 +29,7 @@ describe('OrbitFollowHelperThree', () => {
 
   it('adds the three rings for threeRing', () => {
     const body = new OrbitFollowBodyThree(new Vector3(), { orbitStyle: 'threeRing' });
-    body.update(cameraState.create(), 0.016, false);
+    body.update(cameraState.create(), 0.016);
     const helper = new OrbitFollowHelperThree();
     helper.sync(body);
 
@@ -41,7 +41,7 @@ describe('OrbitFollowHelperThree', () => {
 
   it('colors the horizontal circle, the vertical arc and the rings apart', () => {
     const body = new OrbitFollowBodyThree(new Vector3(), { orbitStyle: 'threeRing' });
-    body.update(cameraState.create(), 0.016, false);
+    body.update(cameraState.create(), 0.016);
     const helper = new OrbitFollowHelperThree();
     helper.sync(body);
 
@@ -60,9 +60,9 @@ describe('OrbitFollowHelperThree', () => {
     const body = new OrbitFollowBodyThree(target, { radius: 4 });
     const helper = new OrbitFollowHelperThree();
     const out = cameraState.create();
-    body.update(out, 0.016, false);
+    body.update(out, 0.016);
     target.set(10, 0, 0);
-    body.update(out, 0.016, false);
+    body.update(out, 0.016);
     helper.sync(body);
     for (const point of drawn(helper)) expect(point.distanceTo(target)).toBeCloseTo(4, 4);
   });

@@ -56,31 +56,26 @@ Name your classes after the core one with a suffix, like `FollowBodyThree`. For 
 
 ## Data and functions
 
-Under its class, every piece is plain data and functions on [`math`](https://github.com/pmndrs/math), in a namespace named after it. For `FollowBody`, that's `follow`:
-
-- `follow.createParams(settings)` makes its settings, a `FollowParams`.
-- `follow.createState()` makes its memory between frames, a `FollowState`.
-- `follow.update(out, state, params, ...)` runs one frame and writes into a `CameraState`.
-
-Call the functions directly for full control, for example from an ECS or a simulation:
+Each piece has a namespace of functions that work on plain data. For `FollowBody`, call `follow.create()` once per camera. The resulting store holds both its settings and its memory between frames.
 
 ```ts
-import { cameraState, follow, targetPose, hardLookAt } from '@pmndrs/klipp';
+import { cameraState, follow, hardLookAt, targetPose } from '@pmndrs/klipp';
 
 const camera = cameraState.create();
-const state = follow.createState();
-const params = follow.createParams({ offset: [0, 3, 8], damping: 0.5 });
+const body = follow.create({ offset: [0, 3, 8], damping: 0.5 });
 const player = targetPose.create();
 
 function frame(dt: number) {
-  follow.update(camera, state, params, player, dt);
+  follow.update(camera, body, player, dt);
   hardLookAt.update(camera, player.position);
 }
 ```
 
-In a scene with another [up](/api/klipp#up), pass it as the last argument of a Body's `update` and of `klippState.tick`, like `follow.update(camera, state, params, player, dt, [0, 0, 1])`.
+The first frame with a target snaps to it. Change a setting like `body.damping` in place to keep the current motion. When switching targets, call `follow.retarget(body)` to capture the new target's orientation while keeping the damping.
 
-A new state has not started yet, so its first `update` snaps to the target with nothing to smooth from. Call `follow.activate(state)` before the `update` of the frame a camera turns back on, so that it starts the same way again. Every piece with memory has an `activate`.
+Call `follow.activate(body)` to start over or `follow.activate(body, previousShot)` to ease from a copy of the shot's position. Only the latest start applies. It waits for a target, even if you reuse `previousShot` in the meantime.
+
+In a scene with another [up](/api/klipp#up), pass it as the last argument of a Body's `update` and of `klippState.tick`, like `follow.update(camera, body, player, dt, [0, 0, 1])`.
 
 Choosing the camera and blending work the same way. `klippState.tick` returns the shot and pushes transitions to `state.events`:
 
@@ -100,55 +95,65 @@ function frame(dt: number) {
 
 ### What every piece keeps to
 
-The namespaces keep to one contract, so that anything can hold a camera: a class, an ECS, a worker, a save file.
-
-- **Factories take nothing they need.** `x.createState()` has no arguments and `x.createParams()` works without any, so each can be the default of a component or a store.
-- **State and params are plain data.** No class instances, functions or shared references: `structuredClone` copies them, and a copy of a state goes on the way the original would.
-- **A new state has not started.** Its first `update` is an activation. `x.activate(state)` starts it again, and is the only call that does.
-- **Nothing comes from outside the arguments.** No clock, random number or shared object is read: the same frames give the same shot, and the time and the impulse field of `impulseListener.update` are arguments. A seed is a setting.
-- **A namespace loads no class**, and no code for a job it does not do. `cameraState` comes without the blending code.
+- `create()` works without arguments. Each call produces independent defaults, including vectors and axes.
+- `schema` describes the fields of `create()` using [Standard JSON Schema](https://standardschema.dev/json-schema).
+- `activate(store, from?)` starts a new run for a piece with memory. It clears smoothing history and preserves settings and controls.
+- A frame reads its inputs from the arguments. For example, `impulseListener.update` takes the impulse field and time. The noise seed is a setting.
 
 Klipp's tests hold every piece to these, and compare a camera composed from the namespaces to a `VirtualCamera` with the same pieces, frame for frame. That camera also shows the order a frame runs in:
 
 ```ts
 // 1. Start from where the Body and Aim left the camera last frame, not from the last shot.
 cameraState.copy(shot, placed);
+shot.hasTarget = false;
+shot.hasLookAtTarget = false;
 // 2. Extensions with `applyAfter: 'start'`, the Body, those with 'body', then the Aim.
-lens.update(shot, lensState, lensParams, dt);
-follow.update(shot, followState, followParams, target, dt);
+lens.update(shot, lensStore, dt);
+follow.update(shot, body, target, dt);
 hardLookAt.update(shot, target.position);
 // 3. Keep that, so what comes next never feeds back into the next frame.
 cameraState.copy(placed, shot);
 // 4. Extensions with 'aim', every Noise, then the Extensions with 'finalize'.
-basicMultiChannelPerlin.update(shot, noiseState, noiseParams, dt);
+basicMultiChannelPerlin.update(shot, noise, dt);
 ```
 
 A `VirtualCamera` also gives `placed` its own lens and `referenceUp` back in step 3, so a `lens` in step 2 does not compound, and sets `rotationDampingBypass` and `shotQuality` back at the start of a frame.
 
 ### With an ECS
 
-Each factory makes one component, and a system runs one piece. A sketch with [Koota](https://github.com/pmndrs/koota):
+With [Koota](https://github.com/pmndrs/koota), put a single `FollowCamera` trait on the camera and point it at the subject with an exclusive relation. The camera owns the shot and the subject owns its pose. The Koota canary accepts `follow.schema` directly.
 
 ```ts
-import { createWorld, trait } from 'koota';
+import { createWorld, Not, relation, Self, trait } from 'koota';
 import { cameraState, follow, targetPose } from '@pmndrs/klipp';
 
 const Shot = trait(cameraState.create);
-const Target = trait(targetPose.create);
-const Follow = trait(() => follow.createParams({ offset: [0, 3, 8] }));
-const FollowState = trait(follow.createState);
+const Pose = trait(targetPose.create);
+const FollowCamera = trait(follow.schema);
+const Follows = relation({ exclusive: true });
+const Disabled = trait();
 
 const world = createWorld();
-world.spawn(Shot, Target, Follow, FollowState);
+const player = world.spawn(Pose);
+const body = follow.create({ damping: 0.4 });
+const camera = world.spawn(Shot, FollowCamera(body), Follows(player));
 
-function followTargets(dt: number) {
-  world.query(Shot, Target, Follow, FollowState).updateEach(([shot, target, params, state]) => {
-    follow.update(shot, state, params, target, dt);
+const cameras = world.query(Self, Shot, FollowCamera, Not(Disabled));
+
+function frame(dt: number) {
+  cameras.each((entity, shot, row) => {
+    shot.hasTarget = false;
+    const pose = entity.targetFor(Follows)?.get(Pose) ?? null;
+    follow.update(shot, row, pose, dt);
   });
 }
 ```
 
-A camera spawned this way needs no setup call: its states are new, so its first frame snaps to the target. Call `follow.activate(state)` when it becomes the active camera again.
+Call `follow.create()` once per camera so each owns its vectors and tracker. Write through a live query row. For example, `follow.activate(world.query(FollowCamera).get(camera), previousShot)` starts the camera from a copy of the previous position.
+
+The query above pauses disabled cameras. To start fresh on re-enable, call `follow.activate(row)` unless `row.hasInitialPosition` is still waiting for a pose. Call `follow.retarget(row)` when the relation changes.
+
+The complete system in `examples/koota/FollowCamera.ts` uses a queryable `FollowRunning` tag, handles deferred changes and excludes disabled cameras from selection.
 
 ### What's available
 

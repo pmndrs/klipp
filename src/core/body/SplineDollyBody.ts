@@ -1,6 +1,7 @@
 import type { Vec3 } from 'math';
 
 import type { CameraState } from '../cameraState';
+import { pendingPosition, pieceState } from '../piece';
 import type { Spline, SplinePositionUnits } from '../spline';
 import type { TargetPose } from '../targetPose';
 
@@ -27,25 +28,30 @@ export class SplineDollyBody<T = TargetPose | null> implements SplineDollyParams
   declare automaticDolly: SplineAutomaticDolly | null;
 
   readonly state = splineDolly.createState();
+  readonly [pieceState] = this.state;
 
   constructor({ target, ...options }: SplineDollyOptions<T> = {}) {
     this.target = (target ?? null) as T;
     Object.assign(this, splineDolly.createParams(options));
   }
 
-  update = (out: CameraState, dt: number, justActivated: boolean): boolean => {
-    if (justActivated) splineDolly.activate(this.state);
-    return splineDolly.update(out, this.state, this, this.readTarget()?.position ?? null, dt, out.referenceUp);
-  };
+  get ready(): boolean {
+    return this.state.damper.hasUpdated;
+  }
 
-  primeFrom = (position: Vec3): void => splineDolly.prime(this.state, this, position);
+  readonly pendingStart = pendingPosition(this.state);
+  activate = (from?: Readonly<Partial<CameraState>>): void => splineDolly.activate(this.state, from);
+
+  update = (out: CameraState, dt: number): boolean => {
+    return splineDolly.update(out, this, this.readTarget()?.position ?? null, dt, out.referenceUp);
+  };
 
   /** How far the damped camera still has to go to where it heads, in `positionUnits`; `0` once it's there. */
   remaining(): number {
-    return splineDolly.remaining(this.state, this);
+    return splineDolly.remaining(this);
   }
 
-  onActivated = (): void => splineDolly.startOver(this.state, this);
+  onActivated = (): void => splineDolly.startOver(this);
 
   /** This frame's target pose, or `null` when there is none. */
   protected readTarget(): TargetPose | null {

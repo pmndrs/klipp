@@ -1,6 +1,7 @@
 import type { Quat, Vec3 } from 'math';
 
 import type { CameraState } from '../cameraState';
+import { pendingPosition, pieceState } from '../piece';
 import type { TargetPose } from '../targetPose';
 import type { VirtualCamera } from '../VirtualCamera';
 
@@ -12,7 +13,7 @@ import type { InputAxisOwner } from '../input/InputAxisOwner';
 
 import * as orbitFollow from './orbitFollow';
 import type { BindingMode } from './BindingMode';
-import type { OrbitFollowParams, OrbitFollowState, OrbitStyle, RecenteringTarget } from './orbitFollow';
+import type { OrbitFollowParams, OrbitStyle, RecenteringTarget } from './orbitFollow';
 import type { Orbits } from './threeRing';
 
 const noOptions: EaseOptions = {};
@@ -46,12 +47,13 @@ export class OrbitFollowBody<T = TargetPose | null> implements OrbitFollowParams
   readonly vertical = new InputAxis();
   readonly radial = new InputAxis();
   /** What `orbitFollow` works on, with the three axes above as its axes. */
-  readonly state: OrbitFollowState = {
+  readonly state = {
     ...orbitFollow.createState(),
     horizontal: this.horizontal,
     vertical: this.vertical,
     radial: this.radial,
   };
+  readonly [pieceState] = this.state;
   readonly inputAxes = { horizontal: this.horizontal, vertical: this.vertical, radial: this.radial };
   /** The camera this Body is on, set by the camera. */
   camera: VirtualCamera | null = null;
@@ -67,35 +69,38 @@ export class OrbitFollowBody<T = TargetPose | null> implements OrbitFollowParams
     }
   }
 
-  update = (out: CameraState, dt: number, justActivated: boolean): boolean => {
-    if (justActivated || this.target !== this.lastTarget) {
+  readonly pendingStart = pendingPosition(this.state);
+  activate = (from?: Readonly<Partial<CameraState>>): void => orbitFollow.activate(this.state, from);
+
+  private resolveTarget(): TargetPose | null {
+    if (this.target !== this.lastTarget) {
       this.lastTarget = this.target;
       orbitFollow.retarget(this.state);
     }
-    if (justActivated) orbitFollow.activate(this.state);
-    return orbitFollow.update(out, this.state, this, this.readTarget(), dt, out.referenceUp);
-  };
+    return this.readTarget();
+  }
 
-  /** Start from `position`'s direction around the target, keeping the zoom. */
-  primeFrom = (position: Vec3): void => orbitFollow.prime(this.state, position);
+  update = (out: CameraState, dt: number): boolean => {
+    return orbitFollow.update(out, this, this.resolveTarget(), dt, out.referenceUp);
+  };
 
   /** Moves the camera toward `position`'s direction around the target, keeping the zoom. */
   setFromPosition(position: Vec3, { damping = 0 }: EaseOptions = noOptions): void {
-    const pose = this.readTarget();
-    if (pose) orbitFollow.setFromPosition(this.state, this, pose, position, damping);
+    const pose = this.resolveTarget();
+    if (pose) orbitFollow.setFromPosition(this, pose, position, damping);
     this.camera?.klipp?.requestFrame();
   }
 
   /** Moves the camera around the target until it looks along `rotation`'s forward, keeping the zoom. */
   setFromRotation(rotation: Quat, { damping = 0 }: EaseOptions = noOptions): void {
-    const pose = this.readTarget();
-    if (pose) orbitFollow.setFromRotation(this.state, this, pose, rotation, damping);
+    const pose = this.resolveTarget();
+    if (pose) orbitFollow.setFromRotation(this, pose, rotation, damping);
     this.camera?.klipp?.requestFrame();
   }
 
   /** Camera forward from the axes alone, unaffected by damping and Noise. `flatten` keeps it level. */
   forward(out: Vec3, flatten = false): Vec3 {
-    return orbitFollow.forward(out, this.state, this, flatten);
+    return orbitFollow.forward(out, this, flatten);
   }
 
   /** This frame's target pose, or `null` when there is none. */

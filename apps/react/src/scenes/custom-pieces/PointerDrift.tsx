@@ -37,12 +37,11 @@ function pointerDrift(
   let y = 0;
 
   return {
-    update: (out, dt, justActivated) => {
-      if (justActivated) {
-        xDamper.reset();
-        yDamper.reset();
-      }
-
+    activate: () => {
+      xDamper.reset();
+      yDamper.reset();
+    },
+    update: (out, dt) => {
       const targetX = pointer.x * amount;
       const targetY = pointer.y * amount;
       x = xDamper.update(x, targetX, damping, dt);

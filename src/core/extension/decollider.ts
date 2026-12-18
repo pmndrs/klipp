@@ -2,8 +2,10 @@ import { clamp, vec3, type Quat, type Vec3 } from 'math';
 
 import * as cameraSpace from '../cameraSpace';
 import type { CameraState } from '../cameraState';
+import { dataSchema } from '../dataSchema';
 import type { Obstacles } from '../Obstacles';
 import { withDefaults } from '../params';
+import { definePiece, type PieceInput } from '../piece';
 
 import * as damping from '../damping/damping';
 import { lookRotation } from '../aim/lookRotation';
@@ -47,20 +49,6 @@ export type DecolliderSettings = Partial<Pick<DecolliderParams, 'cameraRadius'>>
   terrainResolution?: Partial<DecolliderTerrainResolution>;
 };
 
-/** Every setting from `settings`, or its default. */
-export const createParams = ({
-  cameraRadius = 0.4,
-  decollision,
-  terrainResolution,
-}: DecolliderSettings = {}): DecolliderParams => ({
-  cameraRadius,
-  decollision: withDefaults(
-    { enabled: true, minimumDistanceFromTarget: 0, damping: 0.5, smoothingTime: 0 },
-    decollision,
-  ),
-  terrainResolution: withDefaults({ enabled: true, maximumRaycast: 10, damping: 0.5 }, terrainResolution),
-});
-
 export type DecolliderState = ObstacleDistanceState & {
   /** Whether the camera ran into an obstacle that still stands between it and its target. */
   colliding: boolean;
@@ -73,7 +61,9 @@ export type DecolliderState = ObstacleDistanceState & {
   liftDamper: DamperState;
 };
 
-export const createState = (): DecolliderState => ({
+export type Decollider = DecolliderParams & DecolliderState;
+type Input = PieceInput<DecolliderParams, DecolliderState>;
+const createMemory = (): DecolliderState => ({
   ...obstacleDistance.createState(),
   colliding: false,
   previous: [0, 0, 0],
@@ -81,6 +71,31 @@ export const createState = (): DecolliderState => ({
   heightBeforeLift: 0,
   liftDamper: damping.createState(),
 });
+
+const piece = /* @__PURE__ */ definePiece<DecolliderParams, DecolliderState>(
+  () => ({
+    cameraRadius: 0.4,
+    decollision: { enabled: true, minimumDistanceFromTarget: 0, damping: 0.5, smoothingTime: 0 },
+    terrainResolution: { enabled: true, maximumRaycast: 10, damping: 0.5 },
+  }),
+  createMemory,
+);
+export const { createState, activate } = piece;
+
+export function createParams(settings: DecolliderSettings = {}): DecolliderParams {
+  const defaults = piece.createParams();
+  return {
+    cameraRadius: settings.cameraRadius ?? defaults.cameraRadius,
+    decollision: withDefaults(defaults.decollision, settings.decollision),
+    terrainResolution: withDefaults(defaults.terrainResolution, settings.terrainResolution),
+  };
+}
+
+export function create(settings?: DecolliderSettings) {
+  return Object.assign(createParams(settings), createState());
+}
+
+export const schema = /* @__PURE__ */ dataSchema(create, { heldTime: 'number' });
 
 const scratchUp: Vec3 = [0, 0, 0];
 const scratchAbove: Vec3 = [0, 0, 0];
@@ -92,13 +107,6 @@ const scratchLook: Quat = [0, 0, 0, 1];
 const scratchStart: Vec3 = [0, 0, 0];
 const scratchMoved: Vec3 = [0, 0, 0];
 const scratchFramed: Vec3 = [0, 0, 0];
-
-function forget(state: DecolliderState): void {
-  obstacleDistance.reset(state);
-  state.colliding = false;
-  state.lift = 0;
-  damping.reset(state.liftDamper);
-}
 
 /** How far to lift `position` along `referenceUp` to stand `radius` above the ground, looking from `height` above. */
 function groundLift(terrain: Obstacles, position: Vec3, point: Vec3 | null, radius: number, height: number): number {
@@ -159,23 +167,18 @@ function anchorOf(out: CameraState): Vec3 | null {
   return out.hasLookAtTarget ? out.lookAtTarget : null;
 }
 
-/** Begin a new activation: the next `update` starts clear of everything. */
-export function activate(state: DecolliderState): void {
-  forget(state);
-}
-
 /**
  * Lifts `out` above the `terrain` and keeps it out of `obstacles`, on the side of the target it hangs from, keeping
  * the target it looks at where it was on screen. Returns `true` while the camera moves.
  */
 export function update(
   out: CameraState,
-  state: DecolliderState,
-  params: DecolliderParams,
+  params: Input,
   obstacles: Obstacles | null,
   terrain: Obstacles | null,
   dt: number,
 ): boolean {
+  const state = piece.stateOf(params);
   const held = state.colliding;
   state.colliding = false;
   const { decollision, terrainResolution } = params;

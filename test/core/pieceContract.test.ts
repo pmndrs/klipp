@@ -8,24 +8,24 @@ import * as cameraState from '../../src/core/cameraState';
 import * as core from '../../src/core/index';
 import type { CameraState } from '../../src/core/cameraState';
 
-import { frameAt, notPieces, pieces, type Piece } from './pieces';
+import { aims, bodies, frameAt, notPieces, pieces, type Piece } from './pieces';
 
 const FRAMES = 60;
 
-type Run = { out: CameraState; state: unknown; params: unknown };
+type Run = { out: CameraState; data: object };
 
-function start(piece: Piece): Run {
-  const params = piece.createParams?.();
-  piece.settings?.(params);
-  return { out: cameraState.create(), state: piece.createState?.(), params };
+function start(piece: Piece, data = piece.create()): Run {
+  piece.settings?.(data);
+  return { out: cameraState.create(), data };
 }
 
 function step(piece: Piece, run: Run, index: number, variant = 0): unknown {
-  return piece.step(run.out, run.state, run.params, frameAt(index, variant));
+  const frame = frameAt(index, variant);
+  piece.place?.(run.out, frame);
+  return piece.step(run.out, run.data, frame);
 }
 
-/** What a frame left behind: the shot, the memory, and what `update` returned. */
-const snapshot = (run: Run, returned: unknown) => structuredClone({ out: run.out, state: run.state, returned });
+const snapshot = (run: Run, returned: unknown) => structuredClone({ ...run, returned });
 
 function play(piece: Piece, run: Run, from: number, to: number, variant = 0): unknown[] {
   const frames = [];
@@ -33,7 +33,7 @@ function play(piece: Piece, run: Run, from: number, to: number, variant = 0): un
   return frames;
 }
 
-const withState = pieces.filter((piece) => piece.createState);
+const withState = pieces.filter((piece) => piece.activate);
 const named = (list: Piece[]) => list.map((piece) => [piece.name, piece] as const);
 
 describe('the piece contract', () => {
@@ -46,11 +46,69 @@ describe('the piece contract', () => {
     expect(missing).toEqual([]);
   });
 
-  it.each(named(pieces))('%s: its state and params are plain data', (_name, piece) => {
-    const state = piece.createState?.();
-    const params = piece.createParams?.();
-    expect(structuredClone(state)).toEqual(state);
-    expect(structuredClone(params)).toEqual(params);
+  for (const [group, field] of [
+    [bodies, 'quaternion'],
+    [aims, 'position'],
+  ] as const) {
+    it.each(named(group))(`%s: leaves the camera's ${field} alone`, (_name, piece) => {
+      const { out, data } = start(piece);
+      out.position = [3, 1, 5];
+      out.quaternion = [0, 1, 0, 0];
+      for (let i = 0; i < 3; i++) {
+        const frame = frameAt(i);
+        piece.place?.(out, frame);
+        const before = [...out[field]];
+        piece.step(out, data, frame);
+        expect(out[field]).toEqual(before);
+      }
+    });
+  }
+
+  it.each(named(pieces))('%s: both JSON Schema descriptions match the factory output', (_name, piece) => {
+    const row = piece.create();
+    const { jsonSchema } = piece.schema['~standard'];
+    for (const target of ['draft-2020-12', 'draft-07']) {
+      const input = jsonSchema.input({ target });
+      const output = jsonSchema.output({ target });
+      for (const schema of [input, output]) {
+        expect(JSON.parse(JSON.stringify(schema))).toStrictEqual(schema);
+        expect(schema.type).toBe('object');
+        expect(Object.keys(schema.properties as object)).toEqual(Object.keys(row));
+      }
+      for (const [key, value] of Object.entries(row)) {
+        if (value === undefined) {
+          expect(output.required).not.toContain(key);
+          continue;
+        }
+        expect(output.required).toContain(key);
+        if (typeof value === 'object' || (typeof value === 'number' && !Number.isFinite(value))) {
+          expect(input.required).toContain(key);
+        } else if (!(input.required as string[]).includes(key)) {
+          expect(output.properties).toHaveProperty([key, 'default'], value);
+        }
+      }
+    }
+  });
+
+  it.each(named(pieces))('%s: creates independent plain data without a scheduling protocol', (_name, piece) => {
+    const row = piece.create();
+    const other = piece.create();
+    expect(structuredClone(row)).toStrictEqual(row);
+    expect(other).toStrictEqual(row);
+    expect(row).not.toHaveProperty('phase');
+    expect(row).not.toHaveProperty('source');
+    for (const [key, value] of Object.entries(row)) {
+      if (value && typeof value === 'object') expect(Reflect.get(other, key)).not.toBe(value);
+    }
+  });
+
+  it.each(named(withState))('%s: leaves fields owned by the host alone', (_name, piece) => {
+    const run = start(piece);
+    const host = { phase: 'paused', source: [1, 2, 3] };
+    Object.assign(run.data, structuredClone(host));
+    piece.activate!(run.data);
+    step(piece, run, 0);
+    expect(run.data).toMatchObject(host);
   });
 
   it.each(named(pieces))('%s: the same frames give the same shot', (_name, piece) => {
@@ -72,17 +130,39 @@ describe('the piece contract', () => {
   it.each(named(withState))('%s: a copy of its state goes on the same way', (_name, piece) => {
     const original = start(piece);
     play(piece, original, 0, FRAMES / 2);
-    const copy: Run = { ...structuredClone({ out: original.out, state: original.state }), params: original.params };
+    const copy = structuredClone(original);
     expect(play(piece, copy, FRAMES / 2, FRAMES)).toEqual(play(piece, original, FRAMES / 2, FRAMES));
   });
 
-  const activated = pieces.filter((piece) => piece.activate);
+  it.each(named(withState))(
+    '%s: restarting a warm solver matches a fresh run with the same controls',
+    (name, piece) => {
+      const warm = start(piece);
+      play(piece, warm, 0, 15);
+      const fresh = start(piece);
+      const keep: Record<string, string[]> = {
+        orbitFollow: ['horizontal', 'vertical', 'radial'],
+        panTilt: ['pan', 'tilt'],
+        lens: ['zoom'],
+        basicMultiChannelPerlin: ['positionPhase', 'rotationPhase'],
+      };
+      for (const field of keep[name] ?? []) {
+        const value = structuredClone(Reflect.get(warm.data, field));
+        if (name === 'orbitFollow') value.idleTime = 0;
+        Reflect.set(fresh.data, field, value);
+      }
+      piece.activate!(warm.data);
+      expect(warm.data).toEqual(fresh.data);
+      warm.out = structuredClone(fresh.out);
+      expect(play(piece, warm, 15, 30, 1)).toEqual(play(piece, fresh, 15, 30, 1));
+    },
+  );
 
-  it.each(named(activated))('%s: a new state is one that was just activated', (_name, piece) => {
+  it.each(named(withState))('%s: a new state is one that was just activated', (_name, piece) => {
     const fresh = start(piece);
     const started = start(piece);
-    piece.activate!(started.state);
-    expect(started.state).toEqual(fresh.state);
+    piece.activate!(started.data);
+    expect(started.data).toEqual(fresh.data);
     expect(play(piece, started, 0, FRAMES)).toEqual(play(piece, fresh, 0, FRAMES));
   });
 });

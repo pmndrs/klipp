@@ -18,9 +18,10 @@ const seeded = (position: Vec3, rotation?: Vec3, seed = 3, frequencyGain = 1, am
   });
 
 /** Size of the position offset one update adds to a fresh camera at the origin. */
-function offset(noise: BasicMultiChannelPerlinNoise, dt: number, justActivated = false) {
+function offset(noise: BasicMultiChannelPerlinNoise, dt: number, restart = false) {
   const out = cameraState.create();
-  noise.update(out, dt, justActivated);
+  if (restart) noise.activate();
+  noise.update(out, dt);
   return vec3.length(out.position);
 }
 
@@ -33,7 +34,7 @@ describe('BasicMultiChannelPerlinNoise', () => {
     silenced.amplitudeGain = 0;
     for (const noise of [new BasicMultiChannelPerlinNoise(), silenced]) {
       const out = cameraState.create();
-      for (let i = 0; i < 10; i++) noise.update(out, 0.1, false);
+      for (let i = 0; i < 10; i++) noise.update(out, 0.1);
       expect(out.position).toEqual([0, 0, 0]);
       expect(out.quaternion).toEqual([0, 0, 0, 1]);
     }
@@ -46,7 +47,7 @@ describe('BasicMultiChannelPerlinNoise', () => {
 
     for (let i = 0; i < 200; i++) {
       vec3.set(out.position, 0, 0, 0);
-      noise.update(out, 0.05, false);
+      noise.update(out, 0.05);
       moved ||= vec3.length(out.position) > 1e-6;
       expect(Math.abs(out.position[0])).toBeLessThanOrEqual(3);
       expect(Math.abs(out.position[1])).toBeLessThanOrEqual(4.5);
@@ -60,8 +61,8 @@ describe('BasicMultiChannelPerlinNoise', () => {
     const yawed = cameraState.create();
     quat.setAxisAngle(yawed.quaternion, [0, 1, 0], Math.PI / 2);
 
-    seeded([1, 0, 0], undefined, 7).update(identity, 0.5, false);
-    seeded([1, 0, 0], undefined, 7).update(yawed, 0.5, false);
+    seeded([1, 0, 0], undefined, 7).update(identity, 0.5);
+    seeded([1, 0, 0], undefined, 7).update(yawed, 0.5);
 
     expect(Math.abs(identity.position[0])).toBeGreaterThan(1e-4);
     expect(yawed.position[0]).toBeCloseTo(0, 5);
@@ -75,7 +76,7 @@ describe('BasicMultiChannelPerlinNoise', () => {
 
     for (let i = 0; i < 50; i++) {
       vec4.set(out.quaternion, 0, 0, 0, 1);
-      noise.update(out, 0.05, false);
+      noise.update(out, 0.05);
       const degrees = (angleBetween(out.quaternion, [0, 0, 0, 1]) * 180) / Math.PI;
       turned ||= degrees > 1e-4;
       expect(degrees).toBeLessThan(45);
@@ -106,27 +107,28 @@ describe('BasicMultiChannelPerlinNoise', () => {
 
     it('with it, eases toward a new amplitudeGain and gets there', () => {
       const noise = seeded([5, 5, 5], undefined, 3, 1, 0.2);
-      noise.update(cameraState.create(), 0.05, false);
+      noise.update(cameraState.create(), 0.05);
 
       noise.amplitudeGain = 0;
       expect(offset(noise, 0.016)).toBeGreaterThan(0);
 
-      for (let i = 0; i < 300; i++) noise.update(cameraState.create(), 0.016, false);
+      for (let i = 0; i < 300; i++) noise.update(cameraState.create(), 0.016);
       expect(offset(noise, 0.016)).toBeCloseTo(0, 5);
     });
 
-    it('justActivated jumps to the current amplitudeGain, where a plain update would ease', () => {
+    it('activation jumps to the current amplitudeGain, where a plain update would ease', () => {
       // an undamped twin with the same seed and dt sequence gives the full-gain sample to compare against
-      const run = (justActivated: boolean) => {
+      const run = (restart: boolean) => {
         const reference = seeded([5, 5, 5]);
         const damped = seeded([5, 5, 5], undefined, 3, 1, 0.5);
         for (const noise of [reference, damped]) {
-          noise.update(cameraState.create(), 0.1, true);
+          noise.activate();
+          noise.update(cameraState.create(), 0.1);
           noise.amplitudeGain = 0;
-          noise.update(cameraState.create(), 0.016, false);
+          noise.update(cameraState.create(), 0.016);
           noise.amplitudeGain = 1;
         }
-        return { full: offset(reference, 0.016, justActivated), damped: offset(damped, 0.016, justActivated) };
+        return { full: offset(reference, 0.016, restart), damped: offset(damped, 0.016, restart) };
       };
 
       const snapped = run(true);

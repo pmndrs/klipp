@@ -12,13 +12,21 @@ import {
 
 import * as basis from '../basis';
 import type { CameraState } from '../cameraState';
+import { dataSchema } from '../dataSchema';
+import { definePiece, rotationStart, type RotationStart } from '../piece';
 
 import * as inputAxis from '../input/axis';
 import type { DampingConstant } from '../damping/damping';
 import type { InputAxisData, InputAxisSettings } from '../input/axis';
 
 /** `pan` (yaw, wraps ±180°) and `tilt` (pitch, clamped) in degrees, and the `referenceUp` and frame of the last update. */
-export type PanTiltState = { pan: InputAxisData; tilt: InputAxisData; referenceUp: Vec3; frame: Quat };
+export type PanTiltState = RotationStart & {
+  initialUp: Vec3;
+  pan: InputAxisData;
+  tilt: InputAxisData;
+  referenceUp: Vec3;
+  frame: Quat;
+};
 
 /** Default settings of each axis. Every axis starts at its `center`. */
 export const createAxisSettings = (): { pan: InputAxisSettings; tilt: InputAxisSettings } => ({
@@ -26,15 +34,28 @@ export const createAxisSettings = (): { pan: InputAxisSettings; tilt: InputAxisS
   tilt: { center: 0, range: [-90, 90] },
 });
 
-export function createState(): PanTiltState {
-  const { pan, tilt } = createAxisSettings();
-  return {
-    pan: inputAxis.create({ ...pan, value: pan.center }),
-    tilt: inputAxis.create({ ...tilt, value: tilt.center }),
-    referenceUp: [0, 1, 0],
-    frame: [0, 0, 0, 1],
-  };
-}
+const piece = /* @__PURE__ */ definePiece<Record<never, never>, PanTiltState>(
+  () => ({}),
+  () => {
+    const { pan, tilt } = createAxisSettings();
+    return {
+      ...rotationStart.create(),
+      initialUp: [0, 1, 0],
+      pan: inputAxis.create({ ...pan, value: pan.center }),
+      tilt: inputAxis.create({ ...tilt, value: tilt.center }),
+      referenceUp: [0, 1, 0],
+      frame: [0, 0, 0, 1],
+    };
+  },
+  {
+    keep: [...rotationStart.keep, 'initialUp', 'pan', 'tilt'],
+    capture(state, from) {
+      rotationStart.capture(state, from, state.initialUp);
+    },
+  },
+);
+export const { create, createState, activate } = piece;
+export const schema = /* @__PURE__ */ dataSchema(create);
 
 const epsilon = 1e-6;
 
@@ -51,6 +72,8 @@ function referenceFrame(out: Quat, targetRotation: Quat | null, referenceUp: Vec
 
 /** Advances both axes and writes the resulting rotation to `out`. Returns `true` while an axis still has to move. */
 export function update(out: CameraState, state: PanTiltState, targetRotation: Quat | null, dt: number): boolean {
+  const from = rotationStart.take(state);
+  if (from) setFromRotation(state, targetRotation, from, state.initialUp);
   const { pan, tilt } = state;
   if (pan.held || pan.hadDelta || tilt.held || tilt.hadDelta) {
     inputAxis.stopEasing(pan);

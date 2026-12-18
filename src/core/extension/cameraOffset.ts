@@ -2,7 +2,8 @@ import { vec3, type Quat, type Vec3 } from 'math';
 
 import * as cameraSpace from '../cameraSpace';
 import type { CameraState } from '../cameraState';
-import { withDefaults } from '../params';
+import { dataSchema } from '../dataSchema';
+import { defineSettings } from '../piece';
 
 import { lookRotation } from '../aim/lookRotation';
 
@@ -15,9 +16,12 @@ export type CameraOffsetParams = {
   orthographic: boolean;
 };
 
-/** Every setting from `settings`, or its default. */
-export const createParams = (settings?: Partial<CameraOffsetParams>): CameraOffsetParams =>
-  withDefaults({ offset: [0, 0, 0], preserveComposition: false, orthographic: false }, settings);
+export const { create, createParams } = /* @__PURE__ */ defineSettings<CameraOffsetParams>(() => ({
+  offset: [0, 0, 0],
+  preserveComposition: false,
+  orthographic: false,
+}));
+export const schema = /* @__PURE__ */ dataSchema(create);
 
 const scratchOffset: Vec3 = [0, 0, 0];
 const scratchTargetDirection: Vec3 = [0, 0, 0];

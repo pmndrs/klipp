@@ -1,4 +1,5 @@
 import type { CameraState } from '../cameraState';
+import { pieceState } from '../piece';
 
 import type { DampingConstant } from '../damping/damping';
 
@@ -35,16 +36,18 @@ export class GroupFramingExtension implements GroupFramingParams {
   declare framingMode: GroupFramingMode;
 
   readonly state = groupFraming.createState();
+  readonly [pieceState] = this.state;
 
   constructor(members: readonly GroupMember[] = [], options?: GroupFramingOptions) {
     this.members = members;
     Object.assign(this, groupFraming.createParams(options));
   }
 
-  update = (out: CameraState, dt: number, justActivated: boolean): boolean => {
+  activate = (from?: Readonly<Partial<CameraState>>): void => groupFraming.activate(this.state, from);
+
+  update = (out: CameraState, dt: number): boolean => {
     const members = this.readMembers();
-    if (justActivated) groupFraming.activate(this.state);
-    return groupFraming.update(out, this.state, this, members, dt);
+    return groupFraming.update(out, this, members, dt);
   };
 
   /** This frame's members. */

@@ -4,7 +4,8 @@ import * as basis from '../basis';
 import * as cameraSpace from '../cameraSpace';
 import * as targetExtent from '../targetExtent';
 import type { CameraState } from '../cameraState';
-import { withDefaults } from '../params';
+import { dataSchema } from '../dataSchema';
+import { definePiece, positionStart, type PositionStart, type PieceInput } from '../piece';
 import type { TargetPose } from '../targetPose';
 
 import * as damping from '../damping/damping';
@@ -43,52 +44,48 @@ export type PositionComposerParams = {
   lookaheadIgnoreY: boolean;
 };
 
-/** Every setting from `settings`, or its default. */
-export const createParams = (settings?: Partial<PositionComposerParams>): PositionComposerParams =>
-  withDefaults(
-    {
-      cameraDistance: 10,
-      screenPosition: [0, 0],
-      aspect: 1,
-      freeHeight: 1,
-      orthographic: false,
-      deadZone: [0, 0],
-      damping: 0,
-      hardLimit: [0, 0],
-      depthDeadZone: 0,
-      maxSpeed: Infinity,
-      targetOffset: [0, 0, 0],
-      lookaheadTime: 0,
-      lookaheadSmoothing: 1,
-      lookaheadIgnoreY: false,
-    },
-    settings,
-  );
-
-export type PositionComposerState = {
+export type PositionComposerState = PositionStart & {
   damper: Vector3DamperState;
   depthDamper: DamperState;
   predictor: PredictorState;
-  primed: boolean;
-  /** An activation that waits for the first frame with a target. A new state starts with one. */
-  activationPending: boolean;
-  /** Whether that pending activation was primed. */
-  activationPrimed: boolean;
+
   /** Last desired lateral position, kept while the target stays inside the dead zone. */
   lastActiveDesiredPosition: Vec3;
   hasActiveDesiredPosition: boolean;
 };
 
-export const createState = (): PositionComposerState => ({
-  damper: damping.createVector3State(),
-  depthDamper: damping.createState(),
-  predictor: predictor.create(),
-  primed: false,
-  activationPending: true,
-  activationPrimed: false,
-  lastActiveDesiredPosition: [0, 0, 0],
-  hasActiveDesiredPosition: false,
-});
+export type PositionComposer = PositionComposerParams & PositionComposerState;
+type Input = PieceInput<PositionComposerParams, PositionComposerState>;
+const piece = /* @__PURE__ */ definePiece<PositionComposerParams, PositionComposerState>(
+  () => ({
+    cameraDistance: 10,
+    screenPosition: [0, 0],
+    aspect: 1,
+    freeHeight: 1,
+    orthographic: false,
+    deadZone: [0, 0],
+    damping: 0,
+    hardLimit: [0, 0],
+    depthDeadZone: 0,
+    maxSpeed: Infinity,
+    targetOffset: [0, 0, 0],
+    lookaheadTime: 0,
+    lookaheadSmoothing: 1,
+    lookaheadIgnoreY: false,
+  }),
+  () => ({
+    ...positionStart.create(),
+    damper: damping.createVector3State(),
+    depthDamper: damping.createState(),
+    predictor: predictor.create(),
+
+    lastActiveDesiredPosition: [0, 0, 0],
+    hasActiveDesiredPosition: false,
+  }),
+  positionStart,
+);
+export const { create, createParams, createState, activate } = piece;
+export const schema = /* @__PURE__ */ dataSchema(create, { damping: 'damping', maxSpeed: 'number' });
 
 /** Only extents with a dead zone or hard limit are read, so callers can skip resolving them otherwise. */
 export const needsExtent = (params: PositionComposerParams): boolean =>
@@ -112,26 +109,19 @@ const scratchExtents: [number, number] = [0, 0];
  * Positions `out` using depth and screen-space composition around the target and its `extent`. A `null` target or a
  * lens with no view leaves `out` as is; a target without rotation counts as identity for `targetOffset`.
  */
-export function update(
-  out: CameraState,
-  state: PositionComposerState,
-  params: PositionComposerParams,
-  targetPose: TargetPose | null,
-  dt: number,
-): void {
+export function update(out: CameraState, params: Input, targetPose: TargetPose | null, dt: number): void {
+  const state = piece.stateOf(params);
   if (!targetPose || !cameraSpace.hasView(out, params.orthographic)) return;
-  const activating = state.activationPending;
-  // A new state is pending without `activate`, so `prime` may have come with no `activate` after it.
-  const skipReset = activating && (state.activationPrimed || state.primed);
-  if (activating) {
-    state.activationPending = false;
-    state.activationPrimed = false;
-    state.primed = false;
+  const from = positionStart.take(state);
+  const activating = !state.hasActiveDesiredPosition;
+  if (from) {
+    vec3.copy(out.position, from);
+    damping.start(state.depthDamper);
+    damping.startVector3(state.damper);
   }
-
   const { extent } = targetPose;
   const target = vec3.copy(scratchTarget, targetPose.position);
-  if (activating || params.lookaheadTime <= 0) predictor.reset(state.predictor);
+  if (params.lookaheadTime <= 0 && state.predictor.hasPosition) predictor.reset(state.predictor);
   if (params.lookaheadTime > 0) {
     predictor.addPosition(state.predictor, target, dt, params.lookaheadSmoothing);
     predictor.predictDelta(scratchLookaheadDelta, state.predictor, params.lookaheadTime);
@@ -170,7 +160,6 @@ export function update(
 
   // Recompute the desired depth so target motion remains visible inside the dead zone.
   if (!insideDepthDeadZone) {
-    if (activating && !skipReset) damping.reset(state.depthDamper);
     const instant = damping.isInstant(params.damping);
     state.depthDamper.value = currentDepth;
     const dampedDepth = instant
@@ -225,18 +214,15 @@ export function update(
     vec3.scaleAndAdd(scratchDesired, scratchDesired, scratchUp, currentUp - desiredScreenY * halfHeight);
     vec3.copy(state.lastActiveDesiredPosition, scratchDesired);
     state.hasActiveDesiredPosition = true;
-  } else if (state.hasActiveDesiredPosition) {
+  } else {
     // Keep damping sideways toward the last active target, at the depth the dolly step left.
     vec3.subtract(scratchDesired, state.lastActiveDesiredPosition, position);
     const right = vec3.dot(scratchDesired, scratchRight);
     const up = vec3.dot(scratchDesired, scratchUp);
     vec3.scaleAndAdd(scratchDesired, position, scratchRight, right);
     vec3.scaleAndAdd(scratchDesired, scratchDesired, scratchUp, up);
-  } else {
-    vec3.copy(scratchDesired, position); // No previous target means no correction.
   }
 
-  if (activating && !skipReset) damping.resetVector3(state.damper);
   damping.dampVector3(position, state.damper, scratchDesired, params.damping, dt, params.maxSpeed);
 
   if (params.hardLimit[0] <= 0 && params.hardLimit[1] <= 0) return;
@@ -270,24 +256,7 @@ export function update(
   vec3.scaleAndAdd(position, position, scratchUp, afterUp - clampedY * halfHeight);
 }
 
-/**
- * Begin a new activation: the next `update` that has a target snaps to it, unless `prime` came first. An activation
- * without a target waits for the first frame that has one.
- */
-export function activate(state: PositionComposerState): void {
-  state.activationPending = true;
-  state.activationPrimed = state.primed;
-  state.primed = false;
-}
-
 /** Restart the lookahead history, for when the target switches to a different object. */
 export function retarget(state: PositionComposerState): void {
   predictor.reset(state.predictor);
-}
-
-/** Start the next activation from the camera's position instead of snapping to the target. */
-export function prime(state: PositionComposerState): void {
-  damping.startVector3(state.damper);
-  damping.start(state.depthDamper);
-  state.primed = true;
 }

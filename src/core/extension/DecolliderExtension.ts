@@ -1,5 +1,6 @@
 import type { CameraState } from '../cameraState';
 import type { Obstacles } from '../Obstacles';
+import { pieceState } from '../piece';
 import type { VirtualCamera } from '../VirtualCamera';
 
 import * as decollider from './decollider';
@@ -30,6 +31,7 @@ export class DecolliderExtension implements DecolliderParams {
   /** The ground to keep the camera above. */
   terrain: Obstacles | null;
   readonly state = decollider.createState();
+  readonly [pieceState] = this.state;
   readonly applyAfter = 'aim';
   /** The camera the extension is on, set by the camera. */
   camera: VirtualCamera | null = null;
@@ -40,15 +42,9 @@ export class DecolliderExtension implements DecolliderParams {
     Object.assign(this, decollider.createParams(settings));
   }
 
-  update = (out: CameraState, dt: number, justActivated: boolean): boolean => {
-    if (justActivated) decollider.activate(this.state);
-    return decollider.update(
-      out,
-      this.state,
-      this,
-      this.obstacles ?? this.camera?.klipp?.obstacles ?? null,
-      this.terrain,
-      dt,
-    );
+  activate = (from?: Readonly<Partial<CameraState>>): void => decollider.activate(this.state, from);
+
+  update = (out: CameraState, dt: number): boolean => {
+    return decollider.update(out, this, this.obstacles ?? this.camera?.klipp?.obstacles ?? null, this.terrain, dt);
   };
 }

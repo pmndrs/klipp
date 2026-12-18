@@ -1,4 +1,5 @@
 import type { CameraState } from '../cameraState';
+import { pendingPosition, pieceState } from '../piece';
 import type { TargetPose } from '../targetPose';
 
 import type { DampingConstant } from '../damping/damping';
@@ -17,18 +18,19 @@ export class HardLockToTargetBody<T = TargetPose | null> implements HardLockToTa
   declare maxSpeed: number;
 
   readonly state = hardLockToTarget.createState();
+  readonly [pieceState] = this.state;
 
   constructor(target: T, options?: HardLockToTargetOptions) {
     this.target = target;
     Object.assign(this, hardLockToTarget.createParams(options));
   }
 
-  update = (out: CameraState, dt: number, justActivated: boolean): void => {
-    if (justActivated) hardLockToTarget.activate(this.state);
-    hardLockToTarget.update(out, this.state, this, this.readTarget()?.position ?? null, dt);
-  };
+  readonly pendingStart = pendingPosition(this.state);
+  activate = (from?: Readonly<Partial<CameraState>>): void => hardLockToTarget.activate(this.state, from);
 
-  primeFrom = (): void => hardLockToTarget.prime(this.state);
+  update = (out: CameraState, dt: number): void => {
+    hardLockToTarget.update(out, this, this.readTarget()?.position ?? null, dt);
+  };
 
   /** This frame's target pose, or `null` when there is none. */
   protected readTarget(): TargetPose | null {

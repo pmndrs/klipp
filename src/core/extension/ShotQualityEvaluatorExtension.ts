@@ -1,5 +1,6 @@
 import type { CameraState } from '../cameraState';
 import type { Obstacles } from '../Obstacles';
+import { pieceState } from '../piece';
 import type { VirtualCamera } from '../VirtualCamera';
 
 import * as shotQualityEvaluator from './shotQualityEvaluator';
@@ -27,6 +28,7 @@ export class ShotQualityEvaluatorExtension implements ShotQualityEvaluatorParams
   /** Obstacles of its own, in place of the camera's `klipp.obstacles`. */
   obstacles: Obstacles | null;
   readonly state = shotQualityEvaluator.createState();
+  readonly [pieceState] = this.state;
   readonly applyAfter = 'finalize';
   /** The camera the extension is on, set by the camera. */
   camera: VirtualCamera | null = null;
@@ -36,6 +38,8 @@ export class ShotQualityEvaluatorExtension implements ShotQualityEvaluatorParams
     Object.assign(this, shotQualityEvaluator.createParams(options));
   }
 
+  activate = (from?: Readonly<Partial<CameraState>>): void => shotQualityEvaluator.activate(this.state, from);
+
   update = (out: CameraState): void =>
-    shotQualityEvaluator.update(out, this.state, this, this.obstacles ?? this.camera?.klipp?.obstacles ?? null);
+    shotQualityEvaluator.update(out, this, this.obstacles ?? this.camera?.klipp?.obstacles ?? null);
 }

@@ -2,6 +2,7 @@ import { vec3, type Vec3 } from 'math';
 
 import * as targetPose from '../targetPose';
 import type { CameraState } from '../cameraState';
+import { pendingRotation, pieceState } from '../piece';
 import type { TargetPose } from '../targetPose';
 
 import type { DampingConstant } from '../damping/damping';
@@ -31,6 +32,7 @@ export class RotationComposerAim<T = TargetPose | null> implements RotationCompo
   declare lookaheadIgnoreY: boolean;
 
   readonly state = rotationComposer.createState();
+  readonly [pieceState] = this.state;
   private lastTarget: T | undefined = undefined;
   private lastLookAt: 'target' | 'body' | undefined = undefined;
   private readonly bodyPose = targetPose.create();
@@ -40,17 +42,17 @@ export class RotationComposerAim<T = TargetPose | null> implements RotationCompo
     Object.assign(this, rotationComposer.createParams(options));
   }
 
-  primeFrom = (): void => rotationComposer.prime(this.state);
+  readonly pendingStart = pendingRotation(this.state);
+  activate = (from?: Readonly<Partial<CameraState>>): void => rotationComposer.activate(this.state, from);
 
-  update = (out: CameraState, dt: number, justActivated: boolean): void => {
+  update = (out: CameraState, dt: number): void => {
     const pose = this.lookAt === 'body' ? this.readBodyTarget(out) : this.readTarget();
     if (pose) {
       if (this.target !== this.lastTarget || this.lookAt !== this.lastLookAt) rotationComposer.retarget(this.state);
       this.lastTarget = this.target;
       this.lastLookAt = this.lookAt;
     }
-    if (justActivated) rotationComposer.activate(this.state);
-    rotationComposer.update(out, this.state, this, pose, dt);
+    rotationComposer.update(out, this, pose, dt);
   };
 
   /** The Body's tracked point, with rotation and extent from `target` when it resolves. */

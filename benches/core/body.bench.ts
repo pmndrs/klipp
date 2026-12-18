@@ -25,7 +25,7 @@ group('Body.update @body', () => {
     const out = cameraState.create();
     yield () => {
       step();
-      body.update(out, 0.016, false);
+      body.update(out, 0.016);
       return out.position[0];
     };
   });
@@ -36,7 +36,7 @@ group('Body.update @body', () => {
     const out = cameraState.create();
     yield () => {
       step();
-      body.update(out, 0.016, false);
+      body.update(out, 0.016);
       return out.position[0];
     };
   });
@@ -47,7 +47,7 @@ group('Body.update @body', () => {
     const out = cameraState.create();
     yield () => {
       step();
-      body.update(out, 0.016, false);
+      body.update(out, 0.016);
       return out.position[0];
     };
   });
@@ -59,7 +59,7 @@ group('Body.update @body', () => {
     yield () => {
       step();
       body.horizontal.applyDelta(0.5);
-      body.update(out, 0.016, false);
+      body.update(out, 0.016);
       return out.position[0];
     };
   });
@@ -72,7 +72,7 @@ group('Body.update @body', () => {
       step();
       body.horizontal.applyDelta(0.5);
       body.vertical.applyDelta(Math.sin(body.horizontal.value) * 0.5);
-      body.update(out, 0.016, false);
+      body.update(out, 0.016);
       return out.position[0];
     };
   });
@@ -83,7 +83,7 @@ group('Body.update @body', () => {
     const out = cameraState.create();
     yield () => {
       step();
-      body.update(out, 0.016, false);
+      body.update(out, 0.016);
       return out.position[0];
     };
   });
@@ -95,7 +95,7 @@ group('Body.update @body', () => {
     out.orthographicSize = 5;
     yield () => {
       step();
-      body.update(out, 0.016, false);
+      body.update(out, 0.016);
       return out.position[0];
     };
   });
@@ -111,7 +111,7 @@ group('Body.update @body', () => {
     const out = cameraState.create();
     yield () => {
       step();
-      body.update(out, 0.016, false);
+      body.update(out, 0.016);
       return out.position[0];
     };
   });
@@ -123,7 +123,7 @@ group('Body.update @body', () => {
     const out = cameraState.create();
     yield () => {
       step();
-      body.update(out, 0.016, false);
+      body.update(out, 0.016);
       return out.position[0];
     };
   });
@@ -134,7 +134,7 @@ group('Body.update @body', () => {
     const out = cameraState.create();
     yield () => {
       step();
-      body.update(out, 0.016, false);
+      body.update(out, 0.016);
       return out.position[0];
     };
   });
@@ -145,7 +145,7 @@ group('Body.update @body', () => {
     const clock = makeClock();
     yield () => {
       body.position = (clock[0] += 0.016) * 0.1;
-      body.update(out, 0.016, false);
+      body.update(out, 0.016);
       return out.position[0];
     };
   });
@@ -159,7 +159,7 @@ group('Body.update @body', () => {
     });
     const out = cameraState.create();
     yield () => {
-      body.update(out, 0.016, false);
+      body.update(out, 0.016);
       return out.position[0];
     };
   });
@@ -176,7 +176,7 @@ group('Body.update @body', () => {
       const out = cameraState.create();
       yield () => {
         step();
-        body.update(out, 0.016, false);
+        body.update(out, 0.016);
         return out.position[0];
       };
     });

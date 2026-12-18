@@ -2,7 +2,8 @@ import { clamp, vec3, type Vec3 } from 'math';
 import type { Box3, OBB3, Sphere } from 'math/shapes';
 
 import type { CameraState } from '../cameraState';
-import { withDefaults } from '../params';
+import { dataSchema } from '../dataSchema';
+import { defineSettings } from '../piece';
 
 /**
  * A box, `[minX, minY, minZ, maxX, maxY, maxZ]`, a sphere, `{ center, radius }`, or an oriented box,
@@ -15,9 +16,10 @@ export type ConfinerParams = {
   slowingDistance: number;
 };
 
-/** Every setting from `settings`, or its default. */
-export const createParams = (settings?: Partial<ConfinerParams>): ConfinerParams =>
-  withDefaults({ slowingDistance: 0 }, settings);
+export const { create, createParams } = /* @__PURE__ */ defineSettings<ConfinerParams>(() => ({
+  slowingDistance: 0,
+}));
+export const schema = /* @__PURE__ */ dataSchema(create);
 
 /**
  * `value` kept within `[min, max]`. Past `slowing` from an edge it eases in, so it moves less the farther it is

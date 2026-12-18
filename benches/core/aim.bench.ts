@@ -53,7 +53,7 @@ group('Aim.update @aim', () => {
     vec3.set(out.position, 0, 2, 15);
     yield () => {
       step();
-      aim.update(out, 0.016, false);
+      aim.update(out, 0.016);
       return out.quaternion[0];
     };
   });
@@ -66,7 +66,7 @@ group('Aim.update @aim', () => {
     vec3.set(out.position, 0, 2, 15);
     yield () => {
       step();
-      aim.update(out, 0.016, false);
+      aim.update(out, 0.016);
       return out.quaternion[0];
     };
   });
@@ -83,7 +83,7 @@ group('Aim.update @aim', () => {
     vec3.set(out.position, 0, 2, 15);
     yield () => {
       step();
-      aim.update(out, 0.016, false);
+      aim.update(out, 0.016);
       return out.quaternion[0];
     };
   });
@@ -98,9 +98,9 @@ group('Aim.update @aim', () => {
     });
     const out = cameraState.create();
     vec3.set(out.position, 0, 2, 15);
-    aim.update(out, 0.016, true);
+    aim.update(out, 0.016);
     yield () => {
-      aim.update(out, 0.016, false);
+      aim.update(out, 0.016);
       return out.quaternion[0];
     };
   });
@@ -127,8 +127,8 @@ group('Aim.update @aim', () => {
       const out = cameraState.create();
       yield () => {
         step();
-        dolly.update(out, 0.016, false);
-        aim.update(out, 0.016, false);
+        dolly.update(out, 0.016);
+        aim.update(out, 0.016);
         return out.quaternion[0];
       };
     });

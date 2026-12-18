@@ -1,4 +1,5 @@
 import type { CameraState } from '../cameraState';
+import { pieceState } from '../piece';
 import type { TargetPose } from '../targetPose';
 
 import type { DampingConstant } from '../damping/damping';
@@ -21,6 +22,7 @@ export class FollowZoomExtension<T = TargetPose | null> implements FollowZoomPar
 
   target: T;
   readonly state = followZoom.createState();
+  readonly [pieceState] = this.state;
   readonly applyAfter = 'body';
 
   constructor(target: T, options?: FollowZoomOptions) {
@@ -28,9 +30,10 @@ export class FollowZoomExtension<T = TargetPose | null> implements FollowZoomPar
     Object.assign(this, followZoom.createParams(options));
   }
 
-  update = (out: CameraState, dt: number, justActivated: boolean): void => {
-    if (justActivated) followZoom.activate(this.state);
-    followZoom.update(out, this.state, this, this.readTarget()?.position ?? null, dt);
+  activate = (from?: Readonly<Partial<CameraState>>): void => followZoom.activate(this.state, from);
+
+  update = (out: CameraState, dt: number): void => {
+    followZoom.update(out, this, this.readTarget()?.position ?? null, dt);
   };
 
   /** This frame's target pose, or `null` when there is none. */

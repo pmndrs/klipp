@@ -324,13 +324,13 @@ describe('VirtualCamera - active prop', () => {
     expect(runs).toBe(1); // the already-mounted writer just starts running, no remount needed
   });
 
-  it('passes justActivated on the first frame after mounting and after each reactivation', async () => {
-    const seen: boolean[] = [];
-    const record = (justActivated: boolean) => void seen.push(justActivated);
-    function Writer({ onCall }: { onCall: (justActivated: boolean) => void }) {
+  it('activates pieces on mount and when the camera returns', async () => {
+    const seen: string[] = [];
+    const record = (event: string) => void seen.push(event);
+    function Writer({ onCall }: { onCall: (event: string) => void }) {
       const controller = useVirtualCamera();
       useEffect(
-        () => controller.setBody({ update: (_out, _dt, justActivated) => onCall(justActivated) }),
+        () => controller.setBody({ activate: () => onCall('activate'), update: () => onCall('update') }),
         [controller, onCall],
       );
       return null;
@@ -350,7 +350,7 @@ describe('VirtualCamera - active prop', () => {
     await renderer.update(scene(true));
     await renderer.advanceFrames(2, 0.1);
 
-    expect(seen).toEqual([true, false, false, true, false]);
+    expect(seen).toEqual(['activate', 'update', 'update', 'update', 'activate', 'update', 'update']);
   });
 });
 

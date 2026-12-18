@@ -17,7 +17,7 @@ function expectVec3Close(actual: Vec3, expected: Vec3) {
 describe('FollowBodyThree', () => {
   it('sits at the offset from the target and publishes the target as out.target', () => {
     const out = cameraState.create();
-    new FollowBodyThree(new Vector3(2, 3, 4), { offset: [1, 2, 3] }).update(out, 0.1, false);
+    new FollowBodyThree(new Vector3(2, 3, 4), { offset: [1, 2, 3] }).update(out, 0.1);
 
     expectVec3Close(out.position, [3, 5, 7]);
     expectVec3Close(out.target, [2, 3, 4]);
@@ -26,7 +26,7 @@ describe('FollowBodyThree', () => {
 
   it('leaves out untouched without a target', () => {
     const out = cameraState.create();
-    new FollowBodyThree(null).update(out, 0.1, false);
+    new FollowBodyThree(null).update(out, 0.1);
     expect(out.position).toEqual([0, 0, 0]);
   });
 
@@ -46,15 +46,15 @@ describe('FollowBodyThree', () => {
       const target = new Vector3();
       const body = new FollowBodyThree(target, { offset: [10, 5, -3], damping: 0.3 });
       const out = cameraState.create();
-      body.update(out, 0.016, false);
+      body.update(out, 0.016);
       expectVec3Close(out.position, [10, 5, -3]);
 
       target.set(-10, 0, 0);
-      body.update(out, 0.016, false);
+      body.update(out, 0.016);
       expect(out.position[0]).toBeGreaterThan(0);
       expect(out.position[0]).toBeLessThan(10);
 
-      for (let i = 0; i < 300; i++) body.update(out, 0.016, false);
+      for (let i = 0; i < 300; i++) body.update(out, 0.016);
       expectVec3Close(out.position, [0, 5, -3]);
     });
 
@@ -62,10 +62,10 @@ describe('FollowBodyThree', () => {
       const target = new Vector3();
       const body = new FollowBodyThree(target, { offset: [0, 0, 10], damping: 0.5 });
       const out = cameraState.create();
-      body.update(out, 0.016, false);
+      body.update(out, 0.016);
 
       target.set(20, 0, 0);
-      body.update(out, 0.016, false);
+      body.update(out, 0.016);
 
       expect(out.position[0]).toBeLessThan(20);
       expectVec3Close(vec3.subtract(vec3.create(), out.position, out.target), [0, 0, 10]);
@@ -76,9 +76,9 @@ describe('FollowBodyThree', () => {
         const target = new Vector3();
         const body = new FollowBodyThree(target, { offset: [0, 0, 5], damping: 1, maxSpeed });
         const out = cameraState.create();
-        body.update(out, 0.016, false);
+        body.update(out, 0.016);
         target.set(100, 0, 0);
-        body.update(out, 0.05, false);
+        body.update(out, 0.05);
         return out.position[0];
       };
 
@@ -86,14 +86,16 @@ describe('FollowBodyThree', () => {
     });
   });
 
-  it('justActivated snaps to a new target from a stale position, where a plain update would ease', () => {
-    const run = (justActivated: boolean) => {
+  it('activation snaps to a new target from a stale position, where a plain update would ease', () => {
+    const run = (restart: boolean) => {
       const body = new FollowBodyThree(new Vector3(10, 0, 0), { offset: [0, 0, 0], damping: 0.5 });
       const out = cameraState.create();
-      body.update(out, 0.016, true);
-      body.update(out, 0.016, false);
+      body.activate();
+      body.update(out, 0.016);
+      body.update(out, 0.016);
       body.target = new Vector3(-40, 12, 3);
-      body.update(out, 0.016, justActivated);
+      if (restart) body.activate();
+      body.update(out, 0.016);
       return out.position;
     };
 
@@ -101,18 +103,19 @@ describe('FollowBodyThree', () => {
     expect(run(false)).not.toEqual([-40, 12, 3]);
   });
 
-  it('primeFrom makes the next activation ease from the primed position, once', () => {
+  it('eases once from the inherited position', () => {
     const body = new FollowBodyThree(new Vector3(), { offset: [0, 0, 0], damping: 0.5 });
     const out = cameraState.create();
     vec3.set(out.position, -50, 0, 0);
-    body.primeFrom(out.position);
+    body.activate(out);
 
-    body.update(out, 0.016, true);
+    body.update(out, 0.016);
     expect(out.position[0]).toBeGreaterThan(-50);
     expect(out.position[0]).toBeLessThan(0);
 
     body.target = new Vector3(-40, 12, 3);
-    body.update(out, 0.016, true); // a later activation snaps as usual
+    body.activate();
+    body.update(out, 0.016); // a later activation snaps as usual
     expect(out.position).toEqual([-40, 12, 3]);
   });
 
@@ -121,10 +124,10 @@ describe('FollowBodyThree', () => {
       const target = new Object3D();
       const body = new FollowBodyThree(target, { offset: [0, 0, 10], rotationDamping });
       const out = cameraState.create();
-      body.update(out, 0.016, false);
+      body.update(out, 0.016);
       target.rotation.y = Math.PI / 2;
       target.updateMatrixWorld();
-      body.update(out, 0.016, false);
+      body.update(out, 0.016);
       return out.position;
     };
 
@@ -148,7 +151,7 @@ describe('FollowBodyThree', () => {
     function follow(target: Object3D, bindingMode?: BindingMode) {
       const body = new FollowBodyThree(target, { offset: [0, 1, 8], damping: 0, bindingMode });
       const out = cameraState.create();
-      body.update(out, 0.1, false);
+      body.update(out, 0.1);
       return { body, out };
     }
 
@@ -161,7 +164,7 @@ describe('FollowBodyThree', () => {
 
     it('the default offset sits behind a -Z facing target', () => {
       const out = cameraState.create();
-      new FollowBodyThree(new Object3D()).update(out, 0.1, false);
+      new FollowBodyThree(new Object3D()).update(out, 0.1);
       expect(out.position[2]).toBeGreaterThan(0);
     });
 
@@ -187,7 +190,7 @@ describe('FollowBodyThree', () => {
       const up = vec3.clone(out.referenceUp);
 
       target.rotateZ(1.2);
-      body.update(out, 0.1, false);
+      body.update(out, 0.1);
 
       expectVec3Close(out.position, position);
       expectVec3Close(out.referenceUp, up);
@@ -200,14 +203,14 @@ describe('FollowBodyThree', () => {
       const up = vec3.clone(out.referenceUp);
 
       target.rotation.set(0, 0, 0);
-      body.update(out, 0.1, false);
+      body.update(out, 0.1);
       expectVec3Close(out.position, position);
       expectVec3Close(out.referenceUp, up);
 
       const next = new Object3D();
       next.position.set(5, 0, 0);
       body.target = next;
-      body.update(out, 0.1, false);
+      body.update(out, 0.1);
       expectVec3Close(out.position, [5, 1, 8]);
     });
 
@@ -219,14 +222,15 @@ describe('FollowBodyThree', () => {
       target.rotateY(0.4);
       target.updateMatrixWorld();
       body.bindingMode = 'worldSpace';
-      body.update(out, 0.1, false);
+      body.update(out, 0.1);
       body.bindingMode = 'lockToTargetOnAssign';
-      body.update(out, 0.1, false);
+      body.update(out, 0.1);
       expectVec3Close(out.position, rotated([0, 1, 8], target.quaternion));
 
       target.rotation.set(0, 0, 0);
       target.updateMatrixWorld();
-      body.update(out, 0.1, true);
+      body.activate();
+      body.update(out, 0.1);
       expectVec3Close(out.position, [0, 1, 8]);
     });
   });

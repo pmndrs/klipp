@@ -80,22 +80,26 @@ export function referenceOrientation(
   bindingMode: BindingMode,
   target: TargetPose,
 ): Quat {
-  if (bindingMode !== 'lockToTargetOnAssign') state.assigned = false;
+  inspectOrientation(out, state, bindingMode, target);
+  const assign = bindingMode === 'lockToTargetOnAssign';
+  if (assign && !state.assigned) quat.copy(state.assignedRotation, out);
+  state.assigned = assign;
+  return out;
+}
+
+/** Read the binding without assigning a target during an orbit inspection. */
+export function inspectOrientation(
+  out: Quat,
+  state: Pick<TrackerState, 'assignedRotation' | 'assigned' | 'up'>,
+  bindingMode: BindingMode,
+  target: TargetPose,
+): Quat {
   if (bindingMode === 'worldSpace') return basis.upFrame(out, state.up);
-
-  if (bindingMode === 'lockToTargetOnAssign') {
-    if (!state.assigned) {
-      state.assigned = true;
-      if (target.hasRotation) quat.copy(state.assignedRotation, target.rotation);
-      else basis.upFrame(state.assignedRotation, state.up);
-    }
-    return quat.copy(out, state.assignedRotation);
-  }
-
+  if (bindingMode === 'lockToTargetOnAssign' && state.assigned) return quat.copy(out, state.assignedRotation);
   if (!target.hasRotation) return basis.upFrame(out, state.up);
   quat.copy(out, target.rotation);
 
-  if (bindingMode === 'lockToTarget') return out;
+  if (bindingMode === 'lockToTarget' || bindingMode === 'lockToTargetOnAssign') return out;
 
   vec3.transformQuat(scratchForward, basis.forward, out);
   if (bindingMode === 'lockToTargetWithWorldUp') {

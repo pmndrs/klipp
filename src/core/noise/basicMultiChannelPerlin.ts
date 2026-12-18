@@ -2,7 +2,8 @@ import { degreesToRadians, EulerOrder, quat, vec3, type Euler, type Quat, type V
 import { perlin2d } from 'math/noise';
 
 import type { CameraState } from '../cameraState';
-import { withDefaults } from '../params';
+import { dataSchema } from '../dataSchema';
+import { definePiece, type PieceInput } from '../piece';
 
 import * as damping from '../damping/damping';
 import type { DamperState, DampingConstant } from '../damping/damping';
@@ -26,22 +27,6 @@ export type BasicMultiChannelPerlinParams = {
   seed: number;
 };
 
-/** Every setting from `settings`, or its default. */
-export const createParams = (settings?: Partial<BasicMultiChannelPerlinParams>): BasicMultiChannelPerlinParams =>
-  withDefaults(
-    {
-      positionAmplitude: [0, 0, 0],
-      positionFrequency: [1, 1, 1],
-      rotationAmplitude: [0, 0, 0],
-      rotationFrequency: [1, 1, 1],
-      amplitudeGain: 1,
-      frequencyGain: 1,
-      amplitudeDamping: 0,
-      seed: 0,
-    },
-    settings,
-  );
-
 export type BasicMultiChannelPerlinState = {
   amplitudeGainDamper: DamperState;
   effectiveAmplitudeGain: number;
@@ -49,12 +34,29 @@ export type BasicMultiChannelPerlinState = {
   rotationPhase: Vec3;
 };
 
-export const createState = (): BasicMultiChannelPerlinState => ({
-  amplitudeGainDamper: damping.createState(),
-  effectiveAmplitudeGain: 1,
-  positionPhase: [0, 0, 0],
-  rotationPhase: [0, 0, 0],
-});
+export type BasicMultiChannelPerlin = BasicMultiChannelPerlinParams & BasicMultiChannelPerlinState;
+type Input = PieceInput<BasicMultiChannelPerlinParams, BasicMultiChannelPerlinState>;
+const piece = /* @__PURE__ */ definePiece<BasicMultiChannelPerlinParams, BasicMultiChannelPerlinState>(
+  () => ({
+    positionAmplitude: [0, 0, 0],
+    positionFrequency: [1, 1, 1],
+    rotationAmplitude: [0, 0, 0],
+    rotationFrequency: [1, 1, 1],
+    amplitudeGain: 1,
+    frequencyGain: 1,
+    amplitudeDamping: 0,
+    seed: 0,
+  }),
+  () => ({
+    amplitudeGainDamper: damping.createState(),
+    effectiveAmplitudeGain: 1,
+    positionPhase: [0, 0, 0],
+    rotationPhase: [0, 0, 0],
+  }),
+  { keep: ['positionPhase', 'rotationPhase'] },
+);
+export const { create, createParams, createState, activate } = piece;
+export const schema = /* @__PURE__ */ dataSchema(create, { amplitudeDamping: 'damping' });
 
 // One fixed noise field for every layer. A seed says where in it a layer reads, so a layer holds no tables.
 const field = /* @__PURE__ */ perlin2d.create(0);
@@ -79,18 +81,9 @@ const scratchOffset: Vec3 = [0, 0, 0];
 const scratchEuler: Euler = [0, 0, 0, EulerOrder.XYZ];
 const scratchRotation: Quat = [0, 0, 0, 1];
 
-/** Begin a new activation: the next `update` takes `amplitudeGain` as it is, with no easing toward it. */
-export function activate(state: BasicMultiChannelPerlinState): void {
-  damping.reset(state.amplitudeGainDamper);
-}
-
 /** Adds Perlin position and rotation noise to `out`, in camera-local space. */
-export function update(
-  out: CameraState,
-  state: BasicMultiChannelPerlinState,
-  params: BasicMultiChannelPerlinParams,
-  dt: number,
-): void {
+export function update(out: CameraState, params: Input, dt: number): void {
+  const state = piece.stateOf(params);
   const { positionPhase, rotationPhase } = state;
   const frequencyStep = dt * params.frequencyGain;
   positionPhase[0] += frequencyStep * params.positionFrequency[0];

@@ -52,8 +52,8 @@ export class ClearShot extends CameraManager implements ClearShotParams, KlippPa
     return super.contributes(camera) || !camera[started];
   }
 
-  protected override runChildren(dt: number, justActivated: boolean): boolean {
-    if (!justActivated) return super.runChildren(dt, justActivated) || this.waitsOnScreen();
+  protected override runChildren(dt: number): boolean {
+    if (this[started]) return super.runChildren(dt) || this.waitsOnScreen();
     // Every child rates its shot first, so the first one on screen is already the best.
     this.restarted = true;
     const stillInFlight = this.children[runCameras](dt);

@@ -45,7 +45,7 @@ export class OrbitFollowBodyThree extends OrbitFollowBody<Target> {
   }
 
   protected override readTarget(): TargetPose | null {
-    const withRotation = orbitFollow.needsTargetRotation(this.state, this);
+    const withRotation = orbitFollow.needsTargetRotation(this);
     return readTargetPose(this.pose, this.target, withRotation, this[targetSlot]) ? this.pose : null;
   }
 }

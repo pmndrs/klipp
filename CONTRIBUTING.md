@@ -67,28 +67,35 @@ already published. Publishing runs queue so a newer push does not cancel a pendi
   `src/input-sources/`, which only `dom` uses.
 - `src/react/` - React Three Fiber components.
 
-Core modules follow one pattern: a namespace `x` with an `XParams` type and `x.createParams(settings)`
-for defaults, an `XState` type with `x.createState()` for memory, and `x.update(out, state, params, ...)`.
-Core classes are thin wrappers that take `(target, options)`, fill their fields from `x.createParams` and
-pass themselves as params. A layer extends them under the same name with its own suffix (`KlippThree`,
-`FollowBodyThree`), overriding only what it adapts, like `readTarget`, and taking three.js vectors in its
-options. Classes a layer doesn't change are used from core as they are (`LensExtension`). React components
-read their defaults from the same factory. Hot paths don't allocate: reuse module-level scratch values
-instead.
+A core piece defines its settings and memory once in a namespace. For example, `follow.create(settings?)` combines
+`FollowParams` and `FollowState` into one flat record. Plain JavaScript and ECS hosts both call
+`follow.update(out, body, target, dt)` once per frame. The host decides when the piece runs.
 
-Every namespace with an `update` keeps to the piece contract, which `test/core/pieceContract.test.ts` runs on
-each one. A new piece goes into `test/core/pieces.ts`, or that test fails.
+Core classes take `(target, options)`, fill their fields from `x.createParams` and keep `x.createState()` as
+`state`. They expose that same state through the internal `pieceState` symbol and call `x.update(out, this, ...)`.
+The namespace reads settings directly and finds the memory with `piece.stateOf`. A layer extends them under the same
+name with its own suffix (`KlippThree`, `FollowBodyThree`), overriding only what it adapts, like `readTarget`.
+React components read defaults from the same factory. Reuse scratch values on hot paths.
 
-- `x.createState()` takes no arguments, and `x.createParams()` works without any.
-- State and params are plain data that `structuredClone` can copy: no class instances, no functions.
-- A new state has not started: its first `update` is an activation, the same as after `x.activate(state)`.
-  `update` takes no `justActivated`.
-- `update` reads nothing but its arguments: no clock, no `Math.random`, no shared object. Module-level scratch
-  values hold nothing between calls.
-- A namespace loads no class (`test/core/layering.test.ts`). Its class may add what a namespace must not, like a
-  random default seed or the shared `impulseField`.
+Register each piece in `test/core/pieces.ts`. The [piece contract](design/piece-lifecycle.md) is covered by
+`test/core/pieceContract.test.ts`.
+
+- Use `definePiece` for pieces with memory and `defineSettings` for settings alone. Use zero-argument factories
+  for settings and memory. Each call returns fresh data. The default row from `create()` must support `structuredClone`.
+- Use `dataSchema(create)` for the Standard JSON Schema description of the row. Declare non-finite defaults,
+  damping fields and string choices explicitly. Keep schema conversion out of frame updates.
+- Settings and memory have distinct keys. All memory resets in place except fields explicitly kept, such as axes.
+- `activate(store, from?)` captures the latest start. Only consume it once the required inputs resolve.
+- A fresh store is ready for `update`. Infer first use from the solver's own history. Store only the fields the
+  solver needs from an inherited shot. Class pieces can expose an unconsumed snapshot through `pendingStart`.
+- The camera pairs each run with one optional `deactivate()` for cleanup. Selection is separate from scheduling.
+- Keep clocks, shared services and random values out of namespace logic. Pass them as inputs or settings.
+- A namespace loads no class (`test/core/layering.test.ts`). Its class can supply a random default seed or
+  the shared `impulseField`.
 
 ## Tests
+
+Run the [Koota example](examples/koota/README.md) separately after building the library.
 
 - `test/` mirrors `src/`. `test/core/` imports only `math`, like `src/core/`.
 - One test per behavior. Keep tests that guard a real bug and say so in the name.

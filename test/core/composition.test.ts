@@ -83,7 +83,7 @@ function withClasses(): CameraState[] {
   return shots;
 }
 
-/** The same camera as data and functions: a row of states and params, and one function to run a frame of it. */
+/** The same camera as data and functions: a row of stores, and one function to run a frame of it. */
 function withFunctions(): CameraState[] {
   const from = settings();
   const camera = {
@@ -91,23 +91,20 @@ function withFunctions(): CameraState[] {
     // Where the Body and Aim left the camera. Extensions and Noise change the shot, never this.
     placed: cameraState.create(),
     started: false,
-    lens: { state: lens.createState(), params: lens.createParams(from.lens) },
-    follow: { state: follow.createState(), params: follow.createParams(from.follow) },
-    turn: { state: rotateWithFollowTarget.createState(), params: rotateWithFollowTarget.createParams(from.turn) },
-    offset: { params: cameraOffset.createParams(from.offset) },
-    noise: {
-      state: basicMultiChannelPerlin.createState(),
-      params: basicMultiChannelPerlin.createParams(from.noise),
-      wasOff: false,
-    },
+    lens: lens.create(from.lens),
+    follow: follow.create(from.follow),
+    turn: rotateWithFollowTarget.create(from.turn),
+    offset: cameraOffset.create(from.offset),
+    noise: basicMultiChannelPerlin.create(from.noise),
+    wasOff: false,
   };
 
   const shots = [];
   for (let index = 0; index < FRAMES; index++) {
     const { dt, target } = frameAt(index);
     const { shot, placed } = camera;
-    camera.lens.params.fov = fovAt(index);
-    camera.noise.params.amplitudeGain = gainAt(index);
+    camera.lens.fov = fovAt(index);
+    camera.noise.amplitudeGain = gainAt(index);
 
     // A frame starts from where the Body and Aim left the camera, with the lens that is the camera's own.
     if (camera.started) cameraState.copy(shot, placed);
@@ -115,27 +112,29 @@ function withFunctions(): CameraState[] {
     const { fov, orthographicSize, near, far } = shot;
     const viewOffset = vec2.clone(shot.viewOffset);
     const referenceUp = vec3.clone(shot.referenceUp);
+    shot.hasTarget = false;
+    shot.hasLookAtTarget = false;
     quat.identity(shot.rotationDampingBypass);
     shot.shotQuality = 1;
 
     // No `activate` anywhere before the first frame: a new state has not started yet.
-    lens.update(shot, camera.lens.state, camera.lens.params, dt);
-    follow.update(shot, camera.follow.state, camera.follow.params, target, dt, shot.referenceUp);
-    rotateWithFollowTarget.update(shot, camera.turn.state, camera.turn.params, target.rotation, dt);
+    lens.update(shot, camera.lens, dt);
+    follow.update(shot, camera.follow, target, dt, shot.referenceUp);
+    rotateWithFollowTarget.update(shot, camera.turn, target.rotation, dt);
 
     cameraState.copy(placed, shot);
     Object.assign(placed, { fov, orthographicSize, near, far });
     vec2.copy(placed.viewOffset, viewOffset);
     vec3.copy(placed.referenceUp, referenceUp);
 
-    cameraOffset.update(shot, camera.offset.params);
+    cameraOffset.update(shot, camera.offset);
     if (noiseOff(index)) {
-      camera.noise.wasOff = true;
+      camera.wasOff = true;
     } else {
       // Back on is a new activation.
-      if (camera.noise.wasOff) basicMultiChannelPerlin.activate(camera.noise.state);
-      camera.noise.wasOff = false;
-      basicMultiChannelPerlin.update(shot, camera.noise.state, camera.noise.params, dt);
+      if (camera.wasOff) basicMultiChannelPerlin.activate(camera.noise);
+      camera.wasOff = false;
+      basicMultiChannelPerlin.update(shot, camera.noise, dt);
     }
     shots.push(structuredClone(shot));
   }

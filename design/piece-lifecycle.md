@@ -1,0 +1,63 @@
+# Piece lifecycle
+
+A piece can use history only from its current run. Restarting a warm piece must give the same trajectory as starting a fresh piece with the same settings, persistent values, starting shot and future inputs.
+
+## One record, one lifetime owner
+
+`follow.create()` returns a flat record of settings and memory. Each field has a distinct key. The host owns the lifetime and creates one record per camera.
+
+`follow.schema` implements [Standard JSON Schema](https://standardschema.dev/json-schema) for that record. The input describes what a host must supply. The output describes the fields a solver receives. Mutable values, asymmetric damping and non-finite numbers come from the factory. The descriptions cover the top-level fields and leave the contents of nested memory objects to Klipp.
+
+```ts
+const body = follow.create({ damping: 0.4 });
+follow.activate(body, previousShot);
+follow.update(shot, body, target, dt);
+```
+
+Plain JavaScript and ECS hosts use the same record. A class keeps settings on its public fields and memory in `state`. It forwards `activate` and `update` to the namespace.
+
+| Event         | Action                                                                                                    |
+| ------------- | --------------------------------------------------------------------------------------------------------- |
+| Create        | Call `create()`. The first update starts automatically.                                                   |
+| Restart       | Call `activate(store)` to clear history in place.                                                         |
+| Inherit       | Call `activate(store, shot)` to replace any prior request with a snapshot of the fields the solver needs. |
+| Missing input | Keep the snapshot until the input is usable.                                                              |
+| Usable input  | Call `update` once. It consumes any snapshot, even at zero elapsed time.                                  |
+
+Capture fields before clearing history because the shot may alias it. Each solver infers first use from its own history. For example, a dolly's damper records whether the camera has reached the path. A follow camera keeps an initial position only while `hasInitialPosition` is true.
+
+Plain stores can be cloned mid-run or while waiting. If a duration dolly uses a curve function, keep that callback outside the snapshot and reapply it after cloning.
+
+## What survives a restart
+
+| Data                                                          | Rule                                                 |
+| ------------------------------------------------------------- | ---------------------------------------------------- |
+| Settings, including damping, offsets and seed                 | Preserve                                             |
+| Controls, held input, axis goals and Perlin phases            | Preserve explicitly. Restart the orbit recenter wait |
+| Target binding, springs, prediction, playback and diagnostics | Restore factory defaults in place                    |
+| Inherited fields                                              | Replace and consume once                             |
+| Pose, scene up, obstacle queries, impulse field and time      | Borrow for the call                                  |
+
+[The shared helper](../src/core/piece.ts) derives reset operations from memory defaults. It keeps nested objects and tuples in place so references remain valid. New fields reset unless explicitly preserved.
+
+Each solver checks its own inputs before consuming a start. For example, a composer needs a target and a usable view. A nearest-point dolly needs a nonempty path and a target. Orbit controls can advance without a target while the binding and starting position wait.
+
+Changing the logical subject calls `retarget` where applicable. It invalidates the captured binding or prediction and preserves damping and any pending start. Inspecting the orbit or testing which inputs are needed cannot claim a binding.
+
+## Camera scheduling
+
+- Attaching an enabled piece starts a run. Initial fields apply to pieces present before the camera's first frame.
+- A run ends on disable, removal, restart or camera release. The camera calls an optional `deactivate()` once for cleanup. Re-enabling starts a fresh run. A piece can return unconsumed inheritance through `pendingStart` so it survives disabled frames.
+- Standby, blending out and rejoining before release keep the current run. Registering again after release starts fresh.
+- Selection sends `onActivated`. A timed or fixed-speed dolly restarts playback on selection. Inheriting a shot starts a new run from the current blend. Playback cannot erase that start.
+- The Body writes position and the Aim writes rotation. Their pose carries over. Only targets published this frame are valid. Late extensions and noise affect only the output shot.
+
+## Koota
+
+The [runnable example](../examples/koota/README.md) uses `trait(follow.schema)` and supplies a fresh `follow.create()` for each camera. Each top-level field gets a column. An exclusive `Follows` relation points to the entity with the pose. Replacing the relation retargets that camera. The shot and relation survive removal of the trait.
+
+Koota owns scheduling. `FollowRunning` marks an enabled run even when its target is absent. `Disabled` gates both selection and evaluation. Once deferred changes settle, the system ends disabled runs and activates newly enabled pieces. It preserves any starting position still waiting for a target. One pass updates every enabled camera once.
+
+## Verification
+
+[Contract tests](../test/core/pieceContract.test.ts) exercise independent storage, restart equivalence, cloning and schema coverage. [Composition tests](../test/core/composition.test.ts) compare the namespaces with the class pipeline. [Koota tests](../examples/koota/FollowCamera.test.ts) exercise the built package with real traits, relations, deferred changes and queryable tags.
