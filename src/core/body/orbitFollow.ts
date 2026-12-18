@@ -25,6 +25,7 @@ import { InputAxis } from '../input/InputAxis';
 import * as threeRing from './threeRing';
 import * as tracker from './tracker';
 import type { BindingMode } from './BindingMode';
+import { inspectOrientation } from './inspectOrientation';
 import { safeFromToRotation } from './safeFromToRotation';
 import type { Orbits, ThreeRingState } from './threeRing';
 import type { TrackerState } from './tracker';
@@ -201,7 +202,7 @@ export function forward(out: Vec3, state: OrbitFollowState, params: OrbitFollowP
 
 /** The orbit's center for `target`: its position plus `targetOffset` in the binding frame. */
 export function center(out: Vec3, state: OrbitFollowState, params: OrbitFollowParams, target: TargetPose): Vec3 {
-  tracker.referenceOrientation(scratchOrientation, state.tracker, params.bindingMode, target);
+  inspectOrientation(scratchOrientation, state.tracker, params.bindingMode, target);
   return vec3.add(out, target.position, vec3.transformQuat(out, params.targetOffset, scratchOrientation));
 }
 
@@ -225,7 +226,7 @@ export function axesAlong(
   target: TargetPose,
   direction: Vec3,
 ): [number, number] | null {
-  tracker.referenceOrientation(scratchOrientation, state.tracker, params.bindingMode, target);
+  inspectOrientation(scratchOrientation, state.tracker, params.bindingMode, target);
   vec3.transformQuat(scratchDirection, direction, quat.conjugate(scratchInverse, scratchOrientation));
   const x = scratchDirection[0];
   const y = scratchDirection[1];

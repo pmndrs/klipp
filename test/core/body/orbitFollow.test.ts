@@ -468,3 +468,15 @@ describe('orbitFollow with another up', () => {
     }
   });
 });
+
+it('inspecting the orbit before the first sample leaves the binding unassigned', () => {
+  const { state, target, params, step } = setup();
+  params.bindingMode = 'lockToTargetOnAssign';
+  target.hasRotation = true;
+  orbitFollow.center(vec3.create(), state, params, target);
+  orbitFollow.axesAlong(state, params, target, [1, 0, 0]);
+  expect(state.tracker.assigned).toBe(false);
+  quat.copy(target.rotation, yaw(90));
+  step();
+  expect(state.tracker.assignedRotation).toEqual(target.rotation);
+});

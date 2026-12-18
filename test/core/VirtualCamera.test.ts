@@ -24,6 +24,50 @@ function addCamera(klipp: Klipp, name: string, options?: VirtualCameraOptions): 
 }
 
 describe('VirtualCamera', () => {
+  it('forgets a target when the Body stops publishing it', () => {
+    const klipp = new Klipp();
+    const camera = addCamera(klipp, 'a');
+    const body = new FollowBody<targetPose.TargetPose | null>(targetPose.create());
+    const aim = new RotationComposerAim(null, { lookAt: 'body' });
+    camera.body = body;
+    camera.aim = aim;
+    klipp.update(1 / 60);
+    expect(camera.state.hasLookAtTarget).toBe(true);
+
+    body.target = null;
+    klipp.update(1 / 60);
+    expect(camera.state.hasTarget).toBe(false);
+    expect(camera.state.hasLookAtTarget).toBe(false);
+  });
+
+  it('keeps noise out of the next frame when updated directly', () => {
+    const camera = new VirtualCamera('a');
+    const out = cameraState.create();
+    camera.addNoise({
+      update: (shot) => {
+        shot.position[0] += 2;
+      },
+    });
+    camera.update(out, 1 / 60, false);
+    camera.update(out, 1 / 60, false);
+    expect(out.position[0]).toBe(2);
+  });
+
+  it.each(['setBody', 'setAim', 'addExtension', 'addNoise'] as const)(
+    'a stale %s cleanup leaves a later attachment of the same instance alone',
+    (attach) => {
+      const camera = new VirtualCamera('a');
+      const piece = { update: vi.fn() };
+      const remove = camera[attach](piece);
+      remove();
+      const current = camera[attach](piece);
+      remove();
+      camera.update(camera.state, 0, false);
+      current();
+      expect(piece.update).toHaveBeenCalledTimes(1);
+    },
+  );
+
   it('runs Body, Aim, Extension and Noise in that order, with dt, into the same state', () => {
     const controller = new VirtualCamera('a');
     const out = cameraState.create();
