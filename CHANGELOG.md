@@ -7,6 +7,7 @@ All notable changes to `@pmndrs/klipp` are listed here. Versions follow [semver]
 ### ⚠️ Breaking Changes
 
 - `inputMapping.feedAxes` takes a list as its first argument, where it keeps the axes it holds between calls: `feedAxes(held, config, input, enabled)`. `inputMapping.release(held)` lets go of them.
+- Move `field` out of `ImpulseListenerParams`. Call `impulseListener.update(out, params, field.state, field.clock())` with an `ImpulseField`, or pass a plain field state and the time in seconds. The class and React APIs still accept `field`. ([#228](https://github.com/pmndrs/klipp/pull/228))
 
 ### 🐛 Bug Fixes
 
