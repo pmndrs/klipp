@@ -13,7 +13,7 @@ import {
 
 import * as basis from '../basis';
 import type { CameraState } from '../cameraState';
-import { dataSchema } from '../dataSchema';
+import { dataSchema, selectSchema } from '../dataSchema';
 import { definePiece, positionStart, type PositionStart, type PieceInput } from '../piece';
 import type { TargetPose } from '../targetPose';
 
@@ -84,6 +84,11 @@ export const createAxisSettings = (): {
   vertical: { center: 0, range: [-90, 90] },
   radial: { center: 0, range: [Math.log(0.5), Math.log(2)] },
 });
+export const axisSettingsSchema = /* @__PURE__ */ dataSchema(createAxisSettings, {
+  horizontal: inputAxis.settingsSchema,
+  vertical: inputAxis.settingsSchema,
+  radial: inputAxis.settingsSchema,
+});
 
 export type OrbitFollow = OrbitFollowParams & OrbitFollowState;
 type Input = PieceInput<OrbitFollowParams, OrbitFollowState>;
@@ -131,13 +136,23 @@ const piece = /* @__PURE__ */ definePiece<OrbitFollowParams, OrbitFollowState>(
 export const { create, createParams, createState, start } = piece;
 export const schema = /* @__PURE__ */ dataSchema(
   create,
-  { damping: 'damping', rotationDamping: 'damping', maxSpeed: 'number' },
+  {
+    damping: 'damping',
+    rotationDamping: 'damping',
+    maxSpeed: 'number',
+    horizontal: inputAxis.schema,
+    vertical: inputAxis.schema,
+    radial: inputAxis.schema,
+    orbits: threeRing.orbitsSchema,
+  },
   {
     bindingMode: bindingModes,
     orbitStyle: ['sphere', 'threeRing'],
     recenteringTarget: ['axisCenter', 'trackingTarget'],
   },
 );
+export const paramsSchema = /* @__PURE__ */ selectSchema(schema, createParams);
+export const stateSchema = /* @__PURE__ */ selectSchema(schema, createState);
 
 const recentersBehindTarget = (state: OrbitFollowState, params: OrbitFollowParams): boolean =>
   params.recenteringTarget === 'trackingTarget' &&

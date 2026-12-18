@@ -1,8 +1,8 @@
 import { cameraState, follow, targetPose } from '@pmndrs/klipp';
 import { createQuery, createWorld, Not, relation, Self, trait, whenSettled, type Entity } from 'koota';
 
-export const Shot = trait(cameraState.create);
-export const Pose = trait(targetPose.create);
+export const Shot = trait(cameraState.schema);
+export const Pose = trait(targetPose.schema);
 export const Disabled = trait();
 export const FollowCamera = trait(follow.schema);
 export const Follows = relation({ exclusive: true });
@@ -13,6 +13,7 @@ const stopping = createQuery(Self, FollowCamera, FollowRunning, Disabled);
 
 export function createScene() {
   const world = createWorld();
+  const poses = world.query(Pose);
   const bodies = world.query(FollowCamera);
   const incoming = world.query(ready);
   const outgoing = world.query(stopping);
@@ -45,10 +46,11 @@ export function createScene() {
   function frame(dt: number) {
     cameras.each((camera, shot, body) => {
       shot.hasTarget = false;
-      const pose = camera.targetFor(Follows)?.get(Pose) ?? null;
+      const target = camera.targetFor(Follows);
+      const pose = target !== undefined && poses.has(target) ? poses.get(target) : null;
       follow.update(shot, body, pose, dt);
     });
   }
 
-  return { world, bodies, frame, eligible };
+  return { world, poses, bodies, frame, eligible };
 }

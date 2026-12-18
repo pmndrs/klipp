@@ -1,9 +1,10 @@
 import { clamp } from 'math';
 
+import { dataSchema, list, objectSchema, standardSchema } from '../dataSchema';
 import { withDefaults } from '../params';
 
 import { BlendCurves } from '../blend/BlendCurves';
-import type { BlendDefinition } from '../blend/BlendDefinition';
+import { definitionSchema, type BlendDefinition } from '../blend/BlendDefinition';
 
 export type SequencerInstruction = {
   /** Name of the child camera to show. */
@@ -35,6 +36,22 @@ export const createParams = (settings?: Partial<SequencerParams>): SequencerPara
 export type SequencerState = { index: number; held: number };
 
 export const createState = (): SequencerState => ({ index: -1, held: 0 });
+
+export const instructionSchema = /* @__PURE__ */ standardSchema<SequencerInstruction>((options) =>
+  objectSchema(
+    {
+      camera: { type: 'string' },
+      hold: { type: 'number' },
+      blend: definitionSchema['~standard'].jsonSchema.output(options),
+    },
+    ['camera', 'hold'],
+  ),
+);
+export const paramsSchema = /* @__PURE__ */ dataSchema(createParams, {
+  instructions: list(instructionSchema),
+  defaultBlend: definitionSchema,
+});
+export const schema = /* @__PURE__ */ dataSchema(createState);
 
 /** Start over from the first instruction. */
 export function restart(state: SequencerState): void {

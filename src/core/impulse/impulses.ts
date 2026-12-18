@@ -1,5 +1,7 @@
 import { smoothstep, vec3, type Vec3 } from 'math';
 
+import { objectSchema, standardSchema, vector } from '../dataSchema';
+
 /** Maps normalized impulse progress to amplitude. */
 export type ImpulseShape = (t: number) => number;
 
@@ -29,6 +31,21 @@ export type GenerateImpulseOptions = {
   /** Bitmask - a listener only reacts if `(channel & listener.channelMask) !== 0`. */
   channel?: number;
 };
+
+export const optionsSchema = /* @__PURE__ */ standardSchema<GenerateImpulseOptions>((options) =>
+  objectSchema(
+    {
+      position: vector(options, 3),
+      direction: vector(options, 3),
+      duration: { type: 'number' },
+      radius: { type: 'number' },
+      dissipationDistance: { type: 'number' },
+      propagationSpeed: { type: 'number' },
+      channel: { type: 'number' },
+    },
+    ['position'],
+  ),
+);
 
 export type ImpulseEvent = {
   position: Vec3;

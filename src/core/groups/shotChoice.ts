@@ -1,3 +1,4 @@
+import { dataSchema, objectSchema, standardSchema } from '../dataSchema';
 import { withDefaults } from '../params';
 
 export type ClearShotParams = {
@@ -22,6 +23,9 @@ export type ClearShotState = {
 
 export const createState = (): ClearShotState => ({ activeTime: 0, pending: null, pendingTime: 0 });
 
+export const paramsSchema = /* @__PURE__ */ dataSchema(createParams);
+export const schema = /* @__PURE__ */ dataSchema(createState, { pending: () => ({ type: ['string', 'null'] }) });
+
 export function reset(state: ClearShotState): void {
   state.activeTime = 0;
   state.pending = null;
@@ -34,6 +38,14 @@ export type ClearShotCandidate = {
   readonly priority: number;
   readonly state: { readonly shotQuality: number };
 };
+
+export const candidateSchema = /* @__PURE__ */ standardSchema<ClearShotCandidate>(() =>
+  objectSchema({
+    name: { type: 'string' },
+    priority: { type: 'number' },
+    state: objectSchema({ shotQuality: { type: 'number' } }),
+  }),
+);
 
 /**
  * Name of the candidate with the highest `shotQuality`, of those `rated` accepts. A tie goes to the higher priority,

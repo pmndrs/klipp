@@ -16,7 +16,7 @@ import * as basis from '../basis';
 import * as cameraSpace from '../cameraSpace';
 import * as targetExtent from '../targetExtent';
 import type { CameraState } from '../cameraState';
-import { dataSchema } from '../dataSchema';
+import { dataSchema, selectSchema } from '../dataSchema';
 import { definePiece, rotationStart, type RotationStart, type PieceInput } from '../piece';
 import type { TargetPose } from '../targetPose';
 
@@ -107,6 +107,8 @@ export const schema = /* @__PURE__ */ dataSchema(
   { damping: 'damping', maxSpeed: 'number' },
   { lookAt: ['target', 'body'] },
 );
+export const paramsSchema = /* @__PURE__ */ selectSchema(schema, createParams);
+export const stateSchema = /* @__PURE__ */ selectSchema(schema, createState);
 
 /** Only extents with a dead zone or hard limit are read, so callers can skip resolving them otherwise. */
 export const needsExtent = (params: RotationComposerParams): boolean =>

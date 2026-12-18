@@ -1,3 +1,5 @@
+import { nullable, objectSchema, standardSchema } from '../dataSchema';
+
 import * as inputAxis from './axis';
 import type { InputAxisData } from './axis';
 import type { ConsumedInput } from './consumedInput';
@@ -61,6 +63,45 @@ export type InputControllerConfig<A = InputAxisData> = {
   /** Twist with two fingers or on a trackpad, in degrees. Clockwise is positive. */
   twist?: InputAxisMapping<A> | null;
 };
+
+// Refer to an axis by name so multiple bindings can point to the same control.
+export const invertSchema = /* @__PURE__ */ standardSchema<InputInvert>(() => {
+  const flag = { type: 'boolean' };
+  return { anyOf: [flag, objectSchema({ x: flag, y: flag }, [])] };
+});
+export const sourceSchema = /* @__PURE__ */ standardSchema<InputSourceMapping<string>>((options) => {
+  const name = { type: 'string' };
+  const axes = objectSchema({ x: name, y: name }, []);
+  const invert = invertSchema['~standard'].jsonSchema.output(options);
+  return objectSchema({ axes, gain: { type: 'number' }, invert, zoomAxis: name }, ['axes']);
+});
+export const axisSchema = /* @__PURE__ */ standardSchema<InputAxisMapping<string>>(() =>
+  objectSchema({ axis: { type: 'string' }, gain: { type: 'number' }, invert: { type: 'boolean' } }, ['axis']),
+);
+export const mouseButtonsSchema = /* @__PURE__ */ standardSchema<InputMouseButtons<string>>((options) => {
+  const drag = nullable(sourceSchema)(options);
+  return objectSchema({ left: drag, middle: drag, right: drag }, []);
+});
+export const schema = /* @__PURE__ */ standardSchema<InputControllerConfig<string>>((options) => {
+  const mouseButtons = mouseButtonsSchema['~standard'].jsonSchema.output(options);
+  const buttons = nullable(mouseButtonsSchema)(options);
+  const drag = nullable(sourceSchema)(options);
+  const axis = nullable(axisSchema)(options);
+  return objectSchema(
+    {
+      mouseButtons,
+      modifiers: {
+        anyOf: [{ type: 'null' }, objectSchema({ ctrl: buttons, meta: buttons, shift: buttons, alt: buttons }, [])],
+      },
+      touches: objectSchema({ one: drag, two: drag, three: drag }, []),
+      wheel: axis,
+      wheelX: axis,
+      pinch: axis,
+      twist: axis,
+    },
+    [],
+  );
+});
 
 const isInverted = (invert: InputInvert | undefined, axis: 'x' | 'y'): boolean =>
   invert === true || (typeof invert === 'object' && !!invert[axis]);

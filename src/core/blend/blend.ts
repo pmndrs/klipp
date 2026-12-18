@@ -2,11 +2,12 @@ import { clamp, vec4, type Vec3 } from 'math';
 
 import * as cameraState from '../cameraState';
 import type { CameraState } from '../cameraState';
+import { dataSchema, list, nullable } from '../dataSchema';
 
 import * as damping from '../damping/damping';
 import type { DamperState } from '../damping/damping';
 
-import type { BlendDefinition, CustomBlend } from './BlendDefinition';
+import { definitionSchema, type BlendDefinition, type CustomBlend } from './BlendDefinition';
 import { BlendHints } from './BlendHints';
 import { createAngleContinuity, lerpCameraState, resetAngleContinuity, type AngleContinuity } from './lerpCameraState';
 
@@ -76,6 +77,20 @@ export const create = <Name>(): BlendState<Name> => ({
     angle: createAngleContinuity(),
   },
   output: cameraState.create(),
+});
+
+export { definitionSchema };
+
+const nullableName = () => ({ type: ['string', 'null'] });
+export const sourceSchema = /* @__PURE__ */ dataSchema(() => createSource<string>(), { name: nullableName });
+export const transitionSchema = /* @__PURE__ */ dataSchema(() => create<string>().transition, {
+  sources: list(sourceSchema),
+  toName: nullableName,
+  definition: nullable(definitionSchema),
+});
+export const schema = /* @__PURE__ */ dataSchema(() => create<string>(), {
+  liveName: nullableName,
+  transition: transitionSchema,
 });
 
 /** Destination of the active transition, or `liveName` when settled. */

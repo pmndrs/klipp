@@ -2,10 +2,12 @@ import type { Vec3 } from 'math';
 
 import * as cameraState from '../cameraState';
 import type { CameraState } from '../cameraState';
+import { dataSchema, list, objectSchema, standardSchema } from '../dataSchema';
 import { withDefaults } from '../params';
 
 import type { BlendHints } from '../blend/BlendHints';
 import {
+  angleContinuitySchema,
   createAngleContinuity,
   lerpCameraState,
   resetAngleContinuity,
@@ -25,8 +27,22 @@ export type MixingState = { order: string[]; angles: AngleContinuity[] };
 
 export const createState = (): MixingState => ({ order: [], angles: [] });
 
+export const paramsSchema = /* @__PURE__ */ dataSchema(createParams, {
+  weights: () => ({ type: 'object', additionalProperties: { type: 'number' } }),
+});
+export const schema = /* @__PURE__ */ dataSchema(createState, {
+  order: () => ({ type: 'array', items: { type: 'string' } }),
+  angles: list(angleContinuitySchema),
+});
+
 /** A camera to mix in, like the cameras of a `KlippState`. */
 export type MixedCamera = { state: CameraState; hints?: BlendHints };
+
+export const cameraSchema = /* @__PURE__ */ standardSchema<MixedCamera>((options) =>
+  objectSchema({ state: cameraState.schema['~standard'].jsonSchema.output(options), hints: { type: 'number' } }, [
+    'state',
+  ]),
+);
 
 /** The camera with the highest weight, the first one on a tie, or `null` while no weight is positive. */
 export function dominant(params: MixingParams, cameras: ReadonlyMap<string, MixedCamera>): string | null {

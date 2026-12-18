@@ -82,8 +82,10 @@ Register each piece in `test/core/pieces.ts`. The [piece contract](design/piece-
 
 - Use `definePiece` for pieces with memory and `defineSettings` for settings alone. Use zero-argument factories
   for settings and memory. Each call returns fresh data. The default row from `create()` must support `structuredClone`.
-- Use `dataSchema(create)` for the Standard JSON Schema description of the row. Declare non-finite defaults,
-  damping fields and string choices explicitly. Keep schema conversion out of frame updates.
+- Expose Standard JSON Schema for every plain core data record. Use `schema` for the primary record and
+  `xSchema` for a distinct `createX()` result. Use `selectSchema` to reuse a store’s settings or memory fields.
+  `dataSchema(create)` derives nested records and tuples. Declare nullable fields, lists, damping, non-finite
+  defaults and string choices explicitly. Keep schema conversion out of frame updates.
 - Settings and memory have distinct keys. All memory resets in place except fields explicitly kept, such as axes.
 - `start(store, from?)` captures the latest start. Only consume it once the required inputs resolve.
 - A fresh store is ready for `update`. Infer first use from the solver's own history. Store only the fields the

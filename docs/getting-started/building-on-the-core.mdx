@@ -120,6 +120,27 @@ basicMultiChannelPerlin.update(shot, noise, dt);
 
 A `VirtualCamera` also gives `placed` its own lens and `referenceUp` back in step 3, so a `lens` in step 2 does not compound, and sets `rotationDampingBypass` and `shotQuality` back at the start of a frame.
 
+### Describing a packet
+
+Each plain data record has a [Standard JSON Schema](https://standardschema.dev/json-schema). Use the output description for a complete record. For example, a packet can contain a camera shot and its subject’s pose.
+
+```ts
+const options = { target: 'draft-2020-12' } as const;
+const packet = {
+  type: 'object',
+  properties: {
+    shot: cameraState.schema['~standard'].jsonSchema.output(options),
+    pose: targetPose.schema['~standard'].jsonSchema.output(options),
+  },
+  required: ['shot', 'pose'],
+  additionalProperties: false,
+};
+```
+
+Use `follow.paramsSchema` to send settings, `follow.stateSchema` for history or `follow.schema` for both. The descriptions cover nested data and support draft-07 and draft 2020-12. Pass them to a JSON Schema validator.
+
+Choose finite values for JSON, such as `follow.create({ maxSpeed: 100 })`. JSON turns `Infinity` and `NaN` into `null`. Keep functions such as custom curves local.
+
 ### With an ECS
 
 With [Koota](https://github.com/pmndrs/koota), put a single `FollowCamera` trait on the camera and point it at the subject with an exclusive relation. The camera owns the shot and the subject owns its pose. The Koota canary accepts `follow.schema` directly.
@@ -128,29 +149,31 @@ With [Koota](https://github.com/pmndrs/koota), put a single `FollowCamera` trait
 import { createWorld, Not, relation, Self, trait } from 'koota';
 import { cameraState, follow, targetPose } from '@pmndrs/klipp';
 
-const Shot = trait(cameraState.create);
-const Pose = trait(targetPose.create);
+const Shot = trait(cameraState.schema);
+const Pose = trait(targetPose.schema);
 const FollowCamera = trait(follow.schema);
 const Follows = relation({ exclusive: true });
 const Disabled = trait();
 
 const world = createWorld();
-const player = world.spawn(Pose);
+const player = world.spawn(Pose(targetPose.create()));
 const body = follow.create({ damping: 0.4 });
-const camera = world.spawn(Shot, FollowCamera(body), Follows(player));
+const camera = world.spawn(Shot(cameraState.create()), FollowCamera(body), Follows(player));
 
+const poses = world.query(Pose);
 const cameras = world.query(Self, Shot, FollowCamera, Not(Disabled));
 
 function frame(dt: number) {
   cameras.each((entity, shot, row) => {
     shot.hasTarget = false;
-    const pose = entity.targetFor(Follows)?.get(Pose) ?? null;
+    const target = entity.targetFor(Follows);
+    const pose = target !== undefined && poses.has(target) ? poses.get(target) : null;
     follow.update(shot, row, pose, dt);
   });
 }
 ```
 
-Call `follow.create()` once per camera so each owns its vectors and tracker. Write through a live query row. For example, `follow.start(world.query(FollowCamera).get(camera), previousShot)` starts the camera from a copy of the previous position.
+Call each factory once per entity so vectors and history stay independent. Write through a live query row. For example, `follow.start(world.query(FollowCamera).get(camera), previousShot)` starts the camera from a copy of the previous position.
 
 The query above pauses disabled cameras. To start fresh on re-enable, call `follow.start(row)` unless `row.hasInitialPosition` is still waiting for a pose. Call `follow.retarget(row)` when the relation changes.
 

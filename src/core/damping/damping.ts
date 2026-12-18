@@ -1,8 +1,12 @@
 import { clamp, quat, vec3, vec4, type Quat, type Vec3 } from 'math';
 import { spring, type Spring } from 'math/time';
 
+import { dampingProperty, dataSchema, standardSchema } from '../dataSchema';
+
 /** Damping time, optionally asymmetric for widening and narrowing gaps. */
 export type DampingConstant = number | { into: number; from: number };
+
+export const constantSchema = /* @__PURE__ */ standardSchema<DampingConstant>(dampingProperty);
 
 /** Damper memory: a math `Spring<number>` plus asymmetric damping and snap state. */
 export type DamperState = Spring<number> & { previousDistance: number; hasUpdated: boolean };
@@ -13,6 +17,8 @@ export const createState = (value = 0): DamperState => ({
   previousDistance: 0,
   hasUpdated: false,
 });
+
+export const schema = /* @__PURE__ */ dataSchema(createState);
 
 /** Whether `time` moves at once, with no damping. */
 export const isInstant = (time: DampingConstant): boolean => typeof time === 'number' && time <= 0;
@@ -94,6 +100,8 @@ export const createVector3State = (): Vector3DamperState => ({
   y: createState(),
   z: createState(),
 });
+
+export const vector3StateSchema = /* @__PURE__ */ dataSchema(createVector3State);
 
 /** Reset all three component dampers. */
 export function resetVector3(state: Vector3DamperState): void {

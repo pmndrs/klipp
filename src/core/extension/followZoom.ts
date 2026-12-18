@@ -1,7 +1,7 @@
 import { clamp, degreesToRadians, radiansToDegrees, vec3, type Vec3 } from 'math';
 
 import type { CameraState } from '../cameraState';
-import { dataSchema } from '../dataSchema';
+import { dataSchema, selectSchema } from '../dataSchema';
 import { definePiece, type PieceInput } from '../piece';
 
 import * as damping from '../damping/damping';
@@ -36,6 +36,8 @@ const piece = /* @__PURE__ */ definePiece<FollowZoomParams, FollowZoomState>(
 );
 export const { create, createParams, createState, start } = piece;
 export const schema = /* @__PURE__ */ dataSchema(create, { damping: 'damping' });
+export const paramsSchema = /* @__PURE__ */ selectSchema(schema, createParams);
+export const stateSchema = /* @__PURE__ */ selectSchema(schema, createState);
 
 const MIN_DISTANCE = 1e-4;
 

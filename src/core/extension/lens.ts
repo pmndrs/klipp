@@ -1,7 +1,7 @@
 import { degreesToRadians, radiansToDegrees } from 'math';
 
 import type { CameraState } from '../cameraState';
-import { dataSchema } from '../dataSchema';
+import { dataSchema, selectSchema } from '../dataSchema';
 import { definePiece, type PieceInput } from '../piece';
 
 import * as damping from '../damping/damping';
@@ -40,6 +40,7 @@ export type LensParams = {
 export const createAxisSettings = (): { zoom: InputAxisSettings } => ({
   zoom: { center: 0, range: [0, Math.log(10)] },
 });
+export const axisSettingsSchema = /* @__PURE__ */ dataSchema(createAxisSettings, { zoom: inputAxis.settingsSchema });
 
 export type LensState = {
   initialLens: LensSource;
@@ -100,6 +101,7 @@ const piece = /* @__PURE__ */ definePiece<LensParams, LensState>(
 );
 export const { create, createParams, createState, start } = piece;
 export const schema = /* @__PURE__ */ dataSchema(create, {
+  zoom: inputAxis.schema,
   fovDamping: 'damping',
   orthographicSizeDamping: 'damping',
   nearDamping: 'damping',
@@ -109,6 +111,8 @@ export const schema = /* @__PURE__ */ dataSchema(create, {
   nearMaxSpeed: 'number',
   farMaxSpeed: 'number',
 });
+export const paramsSchema = /* @__PURE__ */ selectSchema(schema, createParams);
+export const stateSchema = /* @__PURE__ */ selectSchema(schema, createState);
 
 /** `fov`, in degrees, magnified `e^zoom` times. */
 const zoomFov = (fov: number, zoom: number): number =>

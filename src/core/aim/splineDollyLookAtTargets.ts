@@ -2,7 +2,7 @@ import { clamp, deltaAngle, lerp, quat, smoothstep, vec3, type Quat, type Vec3 }
 
 import * as spline from '../spline';
 import type { CameraState } from '../cameraState';
-import { dataSchema } from '../dataSchema';
+import { dataSchema, list, objectSchema, selectSchema, standardSchema, vector } from '../dataSchema';
 import { definePiece } from '../piece';
 import type { Spline, SplinePositionUnits } from '../spline';
 
@@ -49,7 +49,15 @@ const piece = /* @__PURE__ */ definePiece<SplineDollyLookAtTargetsParams, Spline
   }),
 );
 export const { create, createState, start } = piece;
-export const schema = /* @__PURE__ */ dataSchema(create, { pan: 'number' });
+export const targetSchema = /* @__PURE__ */ standardSchema<SplineDollyLookAtTarget>((options) =>
+  objectSchema({ position: { type: 'number' }, lookAt: vector(options, 3) }),
+);
+export const schema = /* @__PURE__ */ dataSchema(create, {
+  pan: 'number',
+  targets: list(targetSchema),
+});
+export const paramsSchema = /* @__PURE__ */ selectSchema(schema, createParams);
+export const stateSchema = /* @__PURE__ */ selectSchema(schema, createState);
 
 const scratchTangent: Vec3 = [0, 0, 0];
 const scratchFromDirection: Vec3 = [0, 0, 0];

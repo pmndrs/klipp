@@ -8,4 +8,4 @@ export type { BlendDefinition, CustomBlend } from './BlendDefinition';
 
 export { BlendHints } from './BlendHints';
 
-export { lerpCameraState, type AngleContinuity } from './lerpCameraState';
+export { angleContinuitySchema, lerpCameraState, type AngleContinuity } from './lerpCameraState';

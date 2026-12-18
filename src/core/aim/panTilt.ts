@@ -33,6 +33,10 @@ export const createAxisSettings = (): { pan: InputAxisSettings; tilt: InputAxisS
   pan: { center: 0, range: [-180, 180], wrap: true },
   tilt: { center: 0, range: [-90, 90] },
 });
+export const axisSettingsSchema = /* @__PURE__ */ dataSchema(createAxisSettings, {
+  pan: inputAxis.settingsSchema,
+  tilt: inputAxis.settingsSchema,
+});
 
 const piece = /* @__PURE__ */ definePiece<Record<never, never>, PanTiltState>(
   () => ({}),
@@ -57,7 +61,7 @@ const piece = /* @__PURE__ */ definePiece<Record<never, never>, PanTiltState>(
   },
 );
 export const { create, createState, start } = piece;
-export const schema = /* @__PURE__ */ dataSchema(create);
+export const schema = /* @__PURE__ */ dataSchema(create, { pan: inputAxis.schema, tilt: inputAxis.schema });
 
 const epsilon = 1e-6;
 

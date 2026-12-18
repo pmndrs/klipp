@@ -2,7 +2,7 @@ import { clamp, degreesToRadians, lerp, quat, smoothstep, vec3, type Quat, type 
 
 import * as spline from '../spline';
 import type { CameraState } from '../cameraState';
-import { dataSchema } from '../dataSchema';
+import { dataSchema, list, objectSchema, standardSchema } from '../dataSchema';
 import { defineSettings } from '../piece';
 import type { Spline, SplinePositionUnits } from '../spline';
 
@@ -29,7 +29,12 @@ export const { create, createParams } = /* @__PURE__ */ defineSettings<SplineRol
   points: [],
   easing: 0,
 }));
-export const schema = /* @__PURE__ */ dataSchema(create);
+export const pointSchema = /* @__PURE__ */ standardSchema<SplineRollPoint>(() =>
+  objectSchema({ position: { type: 'number' }, roll: { type: 'number' } }),
+);
+export const schema = /* @__PURE__ */ dataSchema(create, {
+  points: list(pointSchema),
+});
 
 /** The share of the way between two points the roll holds on each of them, at full `easing`. */
 const holdShare = 1 / 3;

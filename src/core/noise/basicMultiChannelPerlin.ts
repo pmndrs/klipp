@@ -2,7 +2,7 @@ import { degreesToRadians, EulerOrder, quat, vec3, type Euler, type Quat, type V
 import { perlin2d } from 'math/noise';
 
 import type { CameraState } from '../cameraState';
-import { dataSchema } from '../dataSchema';
+import { dataSchema, selectSchema } from '../dataSchema';
 import { definePiece, type PieceInput } from '../piece';
 
 import * as damping from '../damping/damping';
@@ -57,6 +57,8 @@ const piece = /* @__PURE__ */ definePiece<BasicMultiChannelPerlinParams, BasicMu
 );
 export const { create, createParams, createState, start } = piece;
 export const schema = /* @__PURE__ */ dataSchema(create, { amplitudeDamping: 'damping' });
+export const paramsSchema = /* @__PURE__ */ selectSchema(schema, createParams);
+export const stateSchema = /* @__PURE__ */ selectSchema(schema, createState);
 
 // One fixed noise field for every layer. A seed says where in it a layer reads, so a layer holds no tables.
 const field = /* @__PURE__ */ perlin2d.create(0);

@@ -1,12 +1,13 @@
 import { quat, vec3, type Quat, type Vec3 } from 'math';
 
 import * as basis from '../basis';
+import { dataSchema, objectSchema, standardSchema, dampingProperty } from '../dataSchema';
 import type { TargetPose } from '../targetPose';
 
 import * as damping from '../damping/damping';
 import type { DamperState, DampingConstant, Vector3DamperState } from '../damping/damping';
 
-import type { BindingMode } from './BindingMode';
+import { bindingModes, type BindingMode } from './BindingMode';
 import { safeFromToRotation } from './safeFromToRotation';
 
 export type TrackerParams = {
@@ -47,6 +48,16 @@ export const createState = (): TrackerState => ({
   assigned: false,
   up: [0, 1, 0],
 });
+
+export const paramsSchema = /* @__PURE__ */ standardSchema<TrackerParams>(() =>
+  objectSchema({
+    bindingMode: { enum: bindingModes },
+    damping: dampingProperty(),
+    rotationDamping: dampingProperty(),
+    maxSpeed: { type: 'number' },
+  }),
+);
+export const schema = /* @__PURE__ */ dataSchema(createState);
 
 /** Makes the next `trackTarget` snap to the target. */
 export function reset(state: TrackerState): void {

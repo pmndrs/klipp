@@ -1,5 +1,6 @@
 import { clamp, wrap } from 'math';
 
+import { dampingProperty, dataSchema, objectSchema, selectSchema, standardSchema, vector } from '../dataSchema';
 import { withDefaults } from '../params';
 
 import * as damping from '../damping/damping';
@@ -125,6 +126,30 @@ export function create(settings?: InputAxisSettings & { value?: number }): Input
     holding: false,
   };
 }
+
+export const recenteringSchema = /* @__PURE__ */ dataSchema(() => createParams().recentering);
+export const autoMoveSchema = /* @__PURE__ */ dataSchema(() => createParams().autoMove);
+export const easeOptionsSchema = /* @__PURE__ */ standardSchema<EaseOptions>(() =>
+  objectSchema({ damping: dampingProperty() }, []),
+);
+
+export const schema = /* @__PURE__ */ dataSchema(create, {
+  range: (options) => ({ anyOf: [vector(options, 2), { type: 'null' }] }),
+  damping: 'damping',
+  maxSpeed: 'number',
+  pendingDelta: () => ({ type: ['number', 'null'] }),
+  easeDamping: 'damping',
+});
+export const paramsSchema = /* @__PURE__ */ selectSchema(schema, createParams);
+
+export const settingsSchema = /* @__PURE__ */ standardSchema<InputAxisSettings>((options) => {
+  const params = paramsSchema['~standard'].jsonSchema.output(options);
+  const fields = params.properties as Record<string, Record<string, unknown>>;
+  delete fields.value;
+  fields.recentering.required = [];
+  fields.autoMove.required = [];
+  return objectSchema(fields, []);
+});
 
 const clampToRange = (axis: InputAxisData, value: number): number =>
   axis.range ? clamp(value, axis.range[0], axis.range[1]) : value;

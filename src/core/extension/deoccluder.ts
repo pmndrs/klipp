@@ -2,7 +2,7 @@ import { vec3, type Quat, type Vec3 } from 'math';
 
 import * as cameraSpace from '../cameraSpace';
 import type { CameraState } from '../cameraState';
-import { dataSchema } from '../dataSchema';
+import { dataSchema, selectSchema } from '../dataSchema';
 import type { Obstacles } from '../Obstacles';
 import { definePiece, type PieceInput } from '../piece';
 
@@ -61,6 +61,8 @@ export const schema = /* @__PURE__ */ dataSchema(create, {
   damping: 'damping',
   heldTime: 'number',
 });
+export const paramsSchema = /* @__PURE__ */ selectSchema(schema, createParams);
+export const stateSchema = /* @__PURE__ */ selectSchema(schema, createState);
 
 /** Share of the shot quality left while an obstacle stands between the target and the camera. */
 const OCCLUDED_SHOT_QUALITY = 0.8;

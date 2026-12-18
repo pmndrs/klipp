@@ -57,7 +57,7 @@ describe('the layers of the core', () => {
     expect([...reach(path)].filter(hasClass).map(name)).toEqual([]);
   });
 
-  it('a camera state comes alone, without the code that blends two of them', () => {
-    expect([...reach(join(root, 'cameraState.ts'))].map(name)).toEqual([]);
+  it('cameraState depends only on the schema helper inside core', () => {
+    expect([...reach(join(root, 'cameraState.ts'))].map(name)).toEqual(['dataSchema.ts']);
   });
 });

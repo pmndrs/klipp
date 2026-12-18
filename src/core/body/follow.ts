@@ -2,7 +2,7 @@ import { vec3, type Quat, type Vec3 } from 'math';
 
 import * as basis from '../basis';
 import type { CameraState } from '../cameraState';
-import { dataSchema } from '../dataSchema';
+import { dataSchema, selectSchema } from '../dataSchema';
 import { definePiece, positionStart, type PositionStart, type PieceInput } from '../piece';
 import type { TargetPose } from '../targetPose';
 
@@ -46,6 +46,8 @@ export const schema = /* @__PURE__ */ dataSchema(
   { damping: 'damping', rotationDamping: 'damping', maxSpeed: 'number' },
   { bindingMode: bindingModes },
 );
+export const paramsSchema = /* @__PURE__ */ selectSchema(schema, createParams);
+export const stateSchema = /* @__PURE__ */ selectSchema(schema, createState);
 
 /** Whether `update` will read `target.rotation` this frame. */
 export function needsTargetRotation(body: Input): boolean {

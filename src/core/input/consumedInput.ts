@@ -1,3 +1,5 @@
+import { dataSchema } from '../dataSchema';
+
 /** Input gathered since the last frame, as plain numbers. */
 export type ConsumedInput = {
   leftDx: number;
@@ -70,3 +72,5 @@ export function create(): ConsumedInput {
     touchThreeHeld: false,
   };
 }
+
+export const schema = /* @__PURE__ */ dataSchema(create);

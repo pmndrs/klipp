@@ -2,7 +2,7 @@ import { clamp, vec3, type Quat, type Vec3 } from 'math';
 
 import * as cameraSpace from '../cameraSpace';
 import type { CameraState } from '../cameraState';
-import { dataSchema } from '../dataSchema';
+import { dataSchema, objectSchema, selectSchema, standardSchema } from '../dataSchema';
 import type { Obstacles } from '../Obstacles';
 import { withDefaults } from '../params';
 import { definePiece, type PieceInput } from '../piece';
@@ -95,7 +95,27 @@ export function create(settings?: DecolliderSettings) {
   return Object.assign(createParams(settings), createState());
 }
 
-export const schema = /* @__PURE__ */ dataSchema(create, { heldTime: 'number' });
+export const decollisionSchema = /* @__PURE__ */ dataSchema(() => createParams().decollision, { damping: 'damping' });
+export const terrainResolutionSchema = /* @__PURE__ */ dataSchema(() => createParams().terrainResolution, {
+  damping: 'damping',
+});
+export const schema = /* @__PURE__ */ dataSchema(create, {
+  heldTime: 'number',
+  decollision: decollisionSchema,
+  terrainResolution: terrainResolutionSchema,
+});
+export const paramsSchema = /* @__PURE__ */ selectSchema(schema, createParams);
+export const stateSchema = /* @__PURE__ */ selectSchema(schema, createState);
+export const settingsSchema = /* @__PURE__ */ standardSchema<DecolliderSettings>((options) =>
+  objectSchema(
+    {
+      cameraRadius: { type: 'number' },
+      decollision: { ...decollisionSchema['~standard'].jsonSchema.output(options), required: [] },
+      terrainResolution: { ...terrainResolutionSchema['~standard'].jsonSchema.output(options), required: [] },
+    },
+    [],
+  ),
+);
 
 const scratchUp: Vec3 = [0, 0, 0];
 const scratchAbove: Vec3 = [0, 0, 0];

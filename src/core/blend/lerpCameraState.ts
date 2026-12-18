@@ -15,6 +15,7 @@ import {
 
 import * as basis from '../basis';
 import type { CameraState } from '../cameraState';
+import { dataSchema } from '../dataSchema';
 
 import { lookRotation } from '../aim/lookRotation';
 
@@ -172,6 +173,7 @@ export type AngleContinuity = {
 };
 
 export const createAngleContinuity = (): AngleContinuity => ({ delta: NaN, turn: quat.create() });
+export const angleContinuitySchema = /* @__PURE__ */ dataSchema(createAngleContinuity, { delta: 'number' });
 
 /** Starts `continuity` over, as before the first frame. */
 export function resetAngleContinuity(continuity: AngleContinuity): void {

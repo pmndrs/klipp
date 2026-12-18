@@ -6,7 +6,7 @@ A piece can use its own history only from the current run. It can use another pi
 
 `follow.create()` returns a flat record of settings and memory. Each field has a distinct key. The host owns the lifetime and creates one record per camera.
 
-`follow.schema` implements [Standard JSON Schema](https://standardschema.dev/json-schema) for that record. The input describes what a host must supply. The output describes the fields a solver receives. Mutable values, asymmetric damping and non-finite numbers come from the factory. The descriptions cover the top-level fields and leave the contents of nested memory objects to Klipp.
+Plain core records expose [Standard JSON Schema](https://standardschema.dev/json-schema). The input describes what a host must supply. The output describes a complete record, including nested objects, list elements and fixed-length vectors. A piece with separate settings and memory exposes the same fields through `paramsSchema` and `stateSchema`. Other records follow their factory names, such as `groupFraming.memberSchema` for `createMember()`.
 
 ```ts
 const body = follow.create({ damping: 0.4 });
@@ -27,6 +27,12 @@ Plain JavaScript and ECS hosts use the same record. A class keeps settings on it
 Capture fields before clearing history because the shot may alias it. Each solver infers first use from its own history. A dolly keeps its damping history through a gap in tracking. Only `hasPlacement` tells an Aim or Extension that the distance is valid this frame. A follow camera keeps an initial position only while `hasInitialPosition` is true.
 
 Plain stores can be cloned mid-run or while waiting. If a duration dolly uses a curve function, keep that callback outside the snapshot and reapply it after cloning.
+
+## Data in a packet
+
+Compose the output schemas of the records you send. For a shot with a subject, use `cameraState.schema` and `targetPose.schema`. If the receiver needs to continue damping, include the full `follow.schema` record. Send only `follow.paramsSchema` when the receiver owns the history.
+
+Use finite numbers in JSON. For example, choose a finite `maxSpeed` when sending a follow record. JSON converts `Infinity` and `NaN` to `null`. A schema describes the data and leaves encoding to the host. Callback functions, live mixer lookups and geometry acceleration structures stay local. Only damped blend definitions are plain data. Use the impulse options to generate an event with a local shape.
 
 ## What survives a restart
 
@@ -63,7 +69,7 @@ Changing the logical subject calls `retarget` where applicable. It invalidates t
 
 ## Koota
 
-The [runnable example](../examples/koota/README.md) uses `trait(follow.schema)` and supplies a fresh `follow.create()` for each camera. Each top-level field gets a column. An exclusive `Follows` relation points to the entity with the pose. Replacing the relation retargets that camera. The shot and relation survive removal of the trait.
+The [runnable example](../examples/koota/README.md) defines the shot, pose and follow traits with `trait(namespace.schema)` and supplies a fresh `namespace.create()` per entity. Each top-level field gets a column. An exclusive `Follows` relation points to the entity with the pose. Replacing the relation retargets that camera. The shot and relation survive removal of the trait.
 
 Koota owns scheduling. `FollowRunning` marks an enabled run even when its target is absent. `Disabled` gates both selection and evaluation. Once deferred changes settle, the system ends disabled runs and starts newly enabled pieces. It preserves any starting position still waiting for a target. One pass updates every enabled camera once.
 

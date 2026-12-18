@@ -1,6 +1,8 @@
+import type { StandardJSONSchemaV1 } from '@standard-schema/spec';
 import { describe, expect, it } from 'vitest';
 
 import * as follow from '../../src/core/body/follow';
+import * as core from '../../src/core/index';
 
 const { jsonSchema } = follow.schema['~standard'];
 const target = 'draft-2020-12';
@@ -27,5 +29,84 @@ describe('dataSchema', () => {
       offset: { additionalItems: false, items: Array(3).fill({ type: 'number' }) },
     });
     expect(() => jsonSchema.output({ target: 'openapi-3.0' })).toThrow(/openapi-3.0/);
+  });
+});
+
+describe('public data records', () => {
+  // These own live functions, lookup tables or typed geometry buffers.
+  const runtime = new Set([
+    'klippState.create',
+    'impulses.createFieldState',
+    'meshTable.create',
+    'meshTable.createInstances',
+    'meshTable.createTreeCaster',
+    'triangleTree.create',
+  ]);
+
+  for (const [name, namespace] of Object.entries(core)) {
+    if (typeof namespace !== 'object') continue;
+    for (const [key, create] of Object.entries(namespace)) {
+      if (!key.startsWith('create') || typeof create !== 'function' || runtime.has(`${name}.${key}`)) continue;
+      it(`${name}.${key} has a matching schema for each draft`, () => {
+        const suffix = key.slice('create'.length);
+        const field = suffix ? suffix[0].toLowerCase() + suffix.slice(1) + 'Schema' : 'schema';
+        const schema = Reflect.get(namespace, field) ?? Reflect.get(namespace, 'schema');
+        const row = create();
+        for (const target of ['draft-07', 'draft-2020-12']) {
+          const { jsonSchema } = schema['~standard'];
+          for (const description of [jsonSchema.input({ target }), jsonSchema.output({ target })]) {
+            expect(JSON.parse(JSON.stringify(description))).toStrictEqual(description);
+            expect(Object.keys(description.properties)).toEqual(Object.keys(row));
+            expect(description.additionalProperties).toBe(false);
+          }
+        }
+      });
+    }
+  }
+
+  it('describes the fields of a complete shot, pose and follow packet', () => {
+    const fields = (schema: StandardJSONSchemaV1) => schema['~standard'].jsonSchema.output({ target });
+    expect(fields(core.cameraState.schema).required).toEqual(Object.keys(core.cameraState.create()));
+    expect(fields(core.targetPose.schema).properties).toMatchObject({
+      extent: fields(core.targetExtent.schema),
+      rotation: { minItems: 4, maxItems: 4 },
+    });
+    const tracker = fields(core.tracker.schema);
+    expect(fields(core.follow.schema).properties).toMatchObject({ tracker });
+    expect(tracker.properties).toMatchObject({
+      damper: { properties: { x: fields(core.damping.schema) } },
+    });
+  });
+
+  it('describes shared input records independently and in their parent', () => {
+    const output = (schema: StandardJSONSchemaV1) => schema['~standard'].jsonSchema.output({ target });
+    expect(output(core.inputAxis.schema).properties).toMatchObject({
+      recentering: output(core.inputAxis.recenteringSchema),
+      autoMove: output(core.inputAxis.autoMoveSchema),
+    });
+    expect(output(core.inputMapping.schema).properties).toMatchObject({
+      mouseButtons: output(core.inputMapping.mouseButtonsSchema),
+      wheel: { anyOf: [output(core.inputMapping.axisSchema), { type: 'null' }] },
+    });
+    expect(output(core.controls.schema).properties).toMatchObject({ panLock: output(core.controls.panLockSchema) });
+    expect(output(core.decollider.settingsSchema).properties).toMatchObject({
+      decollision: { required: [] },
+      terrainResolution: { required: [] },
+    });
+  });
+
+  it('keeps list elements, nullable inputs and asymmetric damping in nested schemas', () => {
+    const describe = (schema: StandardJSONSchemaV1) => schema['~standard'].jsonSchema.output({ target });
+    expect(describe(core.splineRoll.schema).properties).toMatchObject({
+      points: { type: 'array', items: describe(core.splineRoll.pointSchema) },
+    });
+    expect(describe(core.splineDolly.schema).properties).toMatchObject({
+      spline: { anyOf: [describe(core.spline.schema), { type: 'null' }] },
+    });
+    expect(describe(core.panTilt.schema).properties).toMatchObject({
+      pan: {
+        properties: { damping: describe(core.damping.constantSchema), pendingDelta: { type: ['number', 'null'] } },
+      },
+    });
   });
 });

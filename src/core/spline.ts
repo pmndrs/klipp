@@ -1,5 +1,7 @@
 import { clamp, lerp, repeat, vec3, type Vec3 } from 'math';
 
+import { dataSchema, objectSchema, standardSchema, vector } from './dataSchema';
+
 /** How a position along a spline is measured: distance from the start, `0`-`1` of its length, or knot index. */
 export type SplinePositionUnits = 'distance' | 'normalized' | 'knot';
 
@@ -34,7 +36,7 @@ export type SplineOptions = {
 };
 
 /** Builds the curve and its length table once; knots changed later need a new `create`. */
-export function create(knots: readonly Vec3[], { closed = false, tension = 0 }: SplineOptions = {}): Spline {
+export function create(knots: readonly Vec3[] = [], { closed = false, tension = 0 }: SplineOptions = {}): Spline {
   const count = knots.length;
   const segmentCount = count < 2 ? 0 : closed ? count : count - 1;
   const spline: Spline = {
@@ -49,6 +51,20 @@ export function create(knots: readonly Vec3[], { closed = false, tension = 0 }: 
   for (let segment = 0; segment < segmentCount; segment++) buildSegment(spline, segment);
   measure(spline);
   return spline;
+}
+
+export const optionsSchema = /* @__PURE__ */ standardSchema<SplineOptions>(() =>
+  objectSchema({ closed: { type: 'boolean' }, tension: { anyOf: [{ type: 'number' }, numberList()] } }, []),
+);
+export const schema = /* @__PURE__ */ dataSchema(create, {
+  knots: (options) => ({ type: 'array', items: vector(options, 3) }),
+  tension: numberList,
+  coefficients: numberList,
+  arcLengths: numberList,
+});
+
+function numberList() {
+  return { type: 'array', items: { type: 'number' } };
 }
 
 function buildSegment(spline: Spline, segment: number): void {

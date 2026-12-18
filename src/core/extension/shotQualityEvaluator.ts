@@ -2,7 +2,7 @@ import { clamp, vec3, type Vec3 } from 'math';
 
 import * as cameraSpace from '../cameraSpace';
 import type { CameraState } from '../cameraState';
-import { dataSchema } from '../dataSchema';
+import { dataSchema, selectSchema } from '../dataSchema';
 import type { Obstacles } from '../Obstacles';
 import { definePiece, type PieceInput } from '../piece';
 
@@ -54,6 +54,8 @@ const piece = /* @__PURE__ */ definePiece<ShotQualityEvaluatorParams, ShotQualit
 );
 export const { create, createParams, createState, start } = piece;
 export const schema = /* @__PURE__ */ dataSchema(create);
+export const paramsSchema = /* @__PURE__ */ selectSchema(schema, createParams);
+export const stateSchema = /* @__PURE__ */ selectSchema(schema, createState);
 
 /** Share of the shot quality left when the camera doesn't see its target. */
 const UNSEEN_SHOT_QUALITY = 0.2;

@@ -18,7 +18,7 @@ All notable changes to `@pmndrs/klipp` are listed here. Versions follow [semver]
 
 ### ✨ New Features
 
-- Each piece exposes the fields of `create()` through Standard JSON Schema. Hosts can use the same `start` and `update` functions on a live row, as in the [Koota example](examples/koota/README.md). ([#225](https://github.com/pmndrs/klipp/pull/225))
+- Plain core records expose Standard JSON Schema, including nested fields, vectors and lists. Use `cameraState.schema`, `targetPose.schema` and `follow.schema` for a packet or for column storage in the [Koota example](examples/koota/README.md). ([#225](https://github.com/pmndrs/klipp/pull/225))
 - Custom camera pieces can release resources in `stop()` when their run ends. Use `pendingStart` to preserve an inherited shot across disabled frames while waiting for input. ([#225](https://github.com/pmndrs/klipp/pull/225))
 - `inputAxis.create(settings)` makes an input axis as plain data, for the functions of `inputAxis`. ([#225](https://github.com/pmndrs/klipp/pull/225))
 - The namespaces of the core keep to one contract, listed in [Building on the core](https://pmndrs.github.io/klipp/docs/getting-started/building-on-the-core): factories that need no arguments, state and params as plain data, a new state that has not started, and nothing read but the arguments. A camera composed from them gives the shots of a `VirtualCamera` with the same pieces. ([#225](https://github.com/pmndrs/klipp/pull/225))

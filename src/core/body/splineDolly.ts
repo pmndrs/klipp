@@ -3,7 +3,7 @@ import { clamp, lerp, repeat, vec3, type Quat, type Vec3 } from 'math';
 import * as basis from '../basis';
 import * as spline from '../spline';
 import type { CameraState } from '../cameraState';
-import { dataSchema } from '../dataSchema';
+import { dataSchema, nullable, objectSchema, selectSchema, standardSchema } from '../dataSchema';
 import { definePiece, positionStart, type PositionStart, type PieceInput } from '../piece';
 import type { Spline, SplinePositionUnits } from '../spline';
 
@@ -78,11 +78,46 @@ const piece = /* @__PURE__ */ definePiece<SplineDollyParams, SplineDollyState>(
   positionStart,
 );
 export const { create, createParams, createState, start } = piece;
+// Custom curve functions stay with the host.
+export const automaticDollySchema = /* @__PURE__ */ standardSchema<SplineAutomaticDolly>(() => {
+  const number = { type: 'number' };
+  return {
+    anyOf: [
+      objectSchema({ method: { const: 'fixedSpeed' }, speed: number }),
+      objectSchema(
+        {
+          method: { const: 'duration' },
+          from: number,
+          to: number,
+          duration: number,
+          loop: { enum: ['once', 'loop', 'pingPong'] },
+        },
+        ['method', 'from', 'to', 'duration'],
+      ),
+      objectSchema(
+        {
+          method: { const: 'nearestPointToTarget' },
+          positionOffset: number,
+          searchResolution: number,
+          searchIteration: number,
+        },
+        ['method'],
+      ),
+    ],
+  };
+});
+
 export const schema = /* @__PURE__ */ dataSchema(
   create,
-  { damping: 'damping' },
+  {
+    damping: 'damping',
+    spline: nullable(spline.schema),
+    automaticDolly: nullable(automaticDollySchema),
+  },
   { positionUnits: ['distance', 'normalized', 'knot'] },
 );
+export const paramsSchema = /* @__PURE__ */ selectSchema(schema, createParams);
+export const stateSchema = /* @__PURE__ */ selectSchema(schema, createState);
 
 const scratchLevel: Vec3 = [0, 0, 0];
 const scratchForward: Vec3 = [0, 0, 0];

@@ -2,7 +2,7 @@ import { clamp, vec3, type Vec3 } from 'math';
 import type { Box3, OBB3, Sphere } from 'math/shapes';
 
 import type { CameraState } from '../cameraState';
-import { dataSchema } from '../dataSchema';
+import { dataSchema, objectSchema, standardSchema, vector } from '../dataSchema';
 import { defineSettings } from '../piece';
 
 /**
@@ -10,6 +10,14 @@ import { defineSettings } from '../piece';
  * `{ center, halfExtents, rotation }`, whose `rotation` holds its axes as columns.
  */
 export type ConfinerBounds = Box3 | Sphere | OBB3;
+
+export const boundsSchema = /* @__PURE__ */ standardSchema<ConfinerBounds>((options) => ({
+  anyOf: [
+    vector(options, 6),
+    objectSchema({ center: vector(options, 3), radius: { type: 'number' } }),
+    objectSchema({ center: vector(options, 3), halfExtents: vector(options, 3), rotation: vector(options, 9) }),
+  ],
+}));
 
 export type ConfinerParams = {
   /** Width of the zone inside the edge where the camera slows down, in world units. `0` stops it at the edge. */

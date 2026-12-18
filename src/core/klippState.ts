@@ -1,6 +1,8 @@
 import type { Vec3 } from 'math';
 
+import * as cameraState from './cameraState';
 import type { CameraState } from './cameraState';
+import { dataSchema, list, objectSchema, standardSchema } from './dataSchema';
 import { withDefaults } from './params';
 
 import * as blend from './blend/blend';
@@ -50,6 +52,58 @@ export type KlippParams = {
 /** Every setting from `settings`, or its default. */
 export const createParams = (settings?: Partial<KlippParams>): KlippParams =>
   withDefaults({ defaultBlend: { curve: BlendCurves.easeInOut, time: 2 }, customBlends: [] }, settings);
+
+export const configSchema = /* @__PURE__ */ standardSchema<VirtualCameraConfig>((options) =>
+  objectSchema(
+    {
+      name: { type: 'string' },
+      priority: { type: 'number' },
+      state: cameraState.schema['~standard'].jsonSchema.output(options),
+      hints: { type: 'number' },
+    },
+    ['name', 'priority', 'state'],
+  ),
+);
+
+export const cameraSchema = /* @__PURE__ */ standardSchema<KlippCamera>((options) => {
+  const config = configSchema['~standard'].jsonSchema.output(options);
+  return objectSchema(
+    {
+      ...(config.properties as Record<string, object>),
+      activatedAt: { type: 'number' },
+      leaving: { type: 'boolean' },
+    },
+    ['name', 'priority', 'state', 'activatedAt', 'leaving'],
+  );
+});
+
+export const eventSchema = /* @__PURE__ */ standardSchema<KlippEvent>(() => ({
+  anyOf: [
+    objectSchema({
+      type: { enum: ['activated', 'blendCreated', 'cut'] },
+      incoming: { type: 'string' },
+      outgoing: { type: ['string', 'null'] },
+    }),
+    objectSchema({ type: { const: 'deactivated' }, outgoing: { type: 'string' } }),
+    objectSchema({ type: { const: 'blendFinished' }, incoming: { type: 'string' } }),
+    objectSchema({ type: { enum: ['activeCameraChanged', 'liveCameraChanged'] } }),
+  ],
+}));
+
+export const customBlendSchema = /* @__PURE__ */ standardSchema<CustomBlend>((options) =>
+  objectSchema(
+    {
+      from: { type: 'string' },
+      to: { type: 'string' },
+      blend: blend.definitionSchema['~standard'].jsonSchema.output(options),
+    },
+    ['blend'],
+  ),
+);
+export const paramsSchema = /* @__PURE__ */ dataSchema(createParams, {
+  defaultBlend: blend.definitionSchema,
+  customBlends: list(customBlendSchema),
+});
 
 /** `'priority'` picks the highest-priority camera itself, `'manual'` leaves the choice to `setActive`. */
 export type CameraSelection = 'priority' | 'manual';

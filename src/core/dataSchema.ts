@@ -6,65 +6,115 @@ type Input<T, K extends keyof T> = Partial<T> & Pick<T, K | References<T>>;
 
 type Options = StandardJSONSchemaV1.Options;
 type Property = Record<string, unknown>;
-type Kind = 'number' | 'damping';
+type Field = 'number' | 'damping' | StandardJSONSchemaV1 | ((options: Options) => Property);
 
-// Each row owns its mutable fields, including fixed-size vectors.
-function property(value: unknown, target: string, kind?: Kind): Property {
-  if (kind === 'damping') return dampingProperty();
-  if (kind === 'number' || value === undefined) return { type: 'number' };
-  if (value === null) return { type: ['object', 'null'] };
-  if (Array.isArray(value)) {
-    if (!value.length) return { type: 'array' };
-    const elements = value.map(() => ({ type: 'number' }));
-    return {
-      type: 'array',
-      minItems: value.length,
-      maxItems: value.length,
-      ...(target === 'draft-07'
-        ? { items: elements, additionalItems: false }
-        : { prefixItems: elements, items: false }),
-    };
-  }
-  if (typeof value === 'object') return { type: 'object' };
-  return { type: typeof value, default: value };
+export function objectSchema(properties: Record<string, Property>, required = Object.keys(properties)) {
+  return { type: 'object', properties, required, additionalProperties: false };
 }
 
-function dampingProperty(): Property {
+function tuple(options: Options, items: Property[]): Property {
   return {
-    anyOf: [
-      { type: 'number' },
-      {
-        type: 'object',
-        properties: { into: { type: 'number' }, from: { type: 'number' } },
-        required: ['into', 'from'],
-      },
-    ],
+    type: 'array',
+    minItems: items.length,
+    maxItems: items.length,
+    ...(options.target === 'draft-07' ? { items, additionalItems: false } : { prefixItems: items, items: false }),
   };
 }
 
-/** The row a host stores. Non-finite numbers and values with more than one shape need an explicit input. */
+export function vector(options: Options, length: number): Property {
+  return tuple(
+    options,
+    Array.from({ length }, () => ({ type: 'number' })),
+  );
+}
+
+export function nullable(schema: StandardJSONSchemaV1) {
+  return (options: Options) => ({ anyOf: [schema['~standard'].jsonSchema.output(options), { type: 'null' }] });
+}
+
+export function list(schema: StandardJSONSchemaV1) {
+  return (options: Options) => ({ type: 'array', items: schema['~standard'].jsonSchema.output(options) });
+}
+
+export function dampingProperty() {
+  return { anyOf: [{ type: 'number' }, objectSchema({ into: { type: 'number' }, from: { type: 'number' } })] };
+}
+
+function property(value: unknown, options: Options, field?: Field): Property {
+  if (field === 'damping') return dampingProperty();
+  if (field === 'number' || (value === undefined && !field)) return { type: 'number' };
+  if (typeof field === 'function') return field(options);
+  if (field) return field['~standard'].jsonSchema.output(options);
+  if (Array.isArray(value) && value.length) {
+    return tuple(
+      options,
+      value.map((item) => property(item, options)),
+    );
+  }
+  if (typeof value === 'object' && value && Object.getPrototypeOf(value) === Object.prototype) {
+    return describe(value, options, true);
+  }
+  if (typeof value === 'number' && !Number.isFinite(value)) return { type: 'number' };
+  if (typeof value === 'boolean' || typeof value === 'number' || typeof value === 'string') {
+    return { type: typeof value, default: value };
+  }
+  throw new TypeError('A nullable field, dynamic list or runtime value needs an explicit schema.');
+}
+
+function describe<T extends object>(
+  row: T,
+  options: Options,
+  output: boolean,
+  fields?: Record<string, Field>,
+  enums?: { [P in keyof T]?: readonly T[P][] },
+) {
+  const properties: Record<string, Property> = {};
+  const required: string[] = [];
+  for (const key in row) {
+    const value = row[key];
+    const field = property(value, options, fields?.[key]);
+    if (enums?.[key]) field.enum = [...enums[key]];
+    properties[key] = field;
+    if (value !== undefined && (output || !('default' in field))) required.push(key);
+  }
+  return objectSchema(properties, required);
+}
+
+/** Mutable fields, non-finite numbers and values with more than one shape need an explicit input. */
 export function dataSchema<T extends object, K extends keyof T = never>(
   create: () => T,
-  runtime?: Record<K, Kind>,
+  fields?: Record<K, Field>,
   enums?: { [P in keyof T]?: readonly T[P][] },
 ): StandardJSONSchemaV1<Input<T, K>, T> {
-  const kinds: Record<string, Kind> = runtime ?? {};
+  return standardSchema((options, output) => describe(create(), options, output, fields, enums));
+}
 
-  function describe({ target }: Options, output: boolean) {
-    if (target !== 'draft-2020-12' && target !== 'draft-07') {
-      throw new TypeError(`Unsupported JSON Schema target: ${target}`);
+/** A settings or memory record uses the same fields as its combined store. */
+export function selectSchema<I extends object, O extends object, T extends Partial<O>>(
+  schema: StandardJSONSchemaV1<I, O>,
+  create: () => T,
+): StandardJSONSchemaV1<Pick<I, keyof I & keyof T>, T> {
+  return standardSchema((options, output) => {
+    const converter = schema['~standard'].jsonSchema;
+    const full = output ? converter.output(options) : converter.input(options);
+    const fields = full.properties as Record<string, Property>;
+    const keys = Object.keys(create());
+    const properties = Object.fromEntries(keys.map((key) => [key, fields[key]]));
+    return objectSchema(
+      properties,
+      keys.filter((key) => (full.required as string[]).includes(key)),
+    );
+  });
+}
+
+export function standardSchema<I, O = I>(
+  build: (options: Options, output: boolean) => Property,
+): StandardJSONSchemaV1<I, O> {
+  function convert(options: Options, output: boolean) {
+    if (options.target !== 'draft-2020-12' && options.target !== 'draft-07') {
+      throw new TypeError(`Unsupported JSON Schema target: ${options.target}`);
     }
-    const row = create();
-    const properties: Record<string, Property> = {};
-    const required: string[] = [];
-    for (const key in row) {
-      const value = row[key];
-      const field = property(value, target, kinds[key]);
-      if (enums?.[key]) field.enum = [...enums[key]];
-      properties[key] = field;
-      if (value !== undefined && (output || !('default' in field))) required.push(key);
-    }
-    return { type: 'object', properties, required, additionalProperties: false };
+    return build(options, output);
   }
 
   return {
@@ -72,8 +122,8 @@ export function dataSchema<T extends object, K extends keyof T = never>(
       version: 1,
       vendor: 'klipp',
       jsonSchema: {
-        input: (options) => describe(options, false),
-        output: (options) => describe(options, true),
+        input: (options) => convert(options, false),
+        output: (options) => convert(options, true),
       },
     },
   };

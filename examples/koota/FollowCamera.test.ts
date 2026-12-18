@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import * as klipp from '@pmndrs/klipp';
-import { cameraState, follow, tracker } from '@pmndrs/klipp';
+import { cameraState, follow, targetPose, tracker } from '@pmndrs/klipp';
 import { createWorld, trait, type Trait } from 'koota';
 
 import { Disabled, FollowCamera, FollowRunning, Follows, Shot, Pose, createScene } from './FollowCamera.ts';
@@ -12,12 +12,12 @@ const Lens = trait(klipp.lens.schema);
 
 test('attaching and detaching FollowCamera starts and ends its run', () => {
   const { world, frame } = createScene();
-  const camera = world.spawn(Shot, FollowCamera(follow.create()));
+  const camera = world.spawn(Shot(cameraState.create()), FollowCamera(follow.create()));
   assert.ok(camera.has(FollowRunning));
   for (const key of ['phase', 'source', 'primed']) assert.equal(Object.hasOwn(camera.get(FollowCamera)!, key), false);
   frame(dt);
   assert.ok(camera.has(FollowRunning));
-  const target = world.spawn(Pose);
+  const target = world.spawn(Pose(targetPose.create()));
   camera.add(Follows(target));
   frame(dt);
   assert.ok(world.query(FollowRunning).has(camera));
@@ -34,7 +34,11 @@ test('attaching and detaching FollowCamera starts and ends its run', () => {
 test('last start wins even when deferred and the original shot mutates', () => {
   const { world, bodies, frame } = createScene();
   const target = world.spawn();
-  const camera = world.spawn(Shot, FollowCamera(follow.create({ damping: 0.4 })), Follows(target));
+  const camera = world.spawn(
+    Shot(cameraState.create()),
+    FollowCamera(follow.create({ damping: 0.4 })),
+    Follows(target),
+  );
   const start = cameraState.create();
   world.defer(() => {
     start.position[0] = 20;
@@ -48,7 +52,7 @@ test('last start wins even when deferred and the original shot mutates', () => {
   frame(dt);
   frame(dt);
   assert.ok(camera.get(FollowCamera)!.hasInitialPosition);
-  target.add(Pose);
+  target.add(Pose(targetPose.create()));
   frame(dt);
   assert.ok(camera.has(FollowRunning));
   assert.ok(!camera.get(FollowCamera)!.hasInitialPosition);
@@ -67,9 +71,9 @@ test('last start wins even when deferred and the original shot mutates', () => {
 
 test('restart clears history before a pose exists, retains settings and tracker storage', () => {
   const { world, bodies, frame } = createScene();
-  const target = world.spawn(Pose);
+  const target = world.spawn(Pose(targetPose.create()));
   const camera = world.spawn(
-    Shot,
+    Shot(cameraState.create()),
     FollowCamera(follow.create({ damping: 0.6, bindingMode: 'lockToTargetOnAssign' })),
     Follows(target),
   );
@@ -88,11 +92,15 @@ test('restart clears history before a pose exists, retains settings and tracker 
 
 test('changing target preserves damping, losing a target preserves history and pending inheritance', () => {
   const { world, bodies, frame } = createScene();
-  const target = world.spawn(Pose);
-  const other = world.spawn(Pose);
-  const camera = world.spawn(Shot, FollowCamera(follow.create({ damping: 0.4 })), Follows(target));
+  const target = world.spawn(Pose(targetPose.create()));
+  const other = world.spawn(Pose(targetPose.create()));
+  const camera = world.spawn(
+    Shot(cameraState.create()),
+    FollowCamera(follow.create({ damping: 0.4 })),
+    Follows(target),
+  );
   frame(dt);
-  other.get(Pose)!.position[0] = 100;
+  world.query(Pose).get(other).position[0] = 100;
   camera.add(Follows(other));
   frame(dt);
   const x = camera.get(Shot)!.position[0];
@@ -113,13 +121,21 @@ test('changing target preserves damping, losing a target preserves history and p
 
 test('replacing the exclusive target recaptures only that camera’s binding', () => {
   const { world, frame } = createScene();
-  const player = world.spawn(Pose);
-  const other = world.spawn(Pose);
-  const pose = other.get(Pose)!;
+  const player = world.spawn(Pose(targetPose.create()));
+  const other = world.spawn(Pose(targetPose.create()));
+  const pose = world.query(Pose).get(other);
   pose.hasRotation = true;
   pose.rotation = [0, 1, 0, 0];
-  const a = world.spawn(Shot, Follows(player), FollowCamera(follow.create({ bindingMode: 'lockToTargetOnAssign' })));
-  const b = world.spawn(Shot, FollowCamera(follow.create({ bindingMode: 'lockToTargetOnAssign' })), Follows(player));
+  const a = world.spawn(
+    Shot(cameraState.create()),
+    Follows(player),
+    FollowCamera(follow.create({ bindingMode: 'lockToTargetOnAssign' })),
+  );
+  const b = world.spawn(
+    Shot(cameraState.create()),
+    FollowCamera(follow.create({ bindingMode: 'lockToTargetOnAssign' })),
+    Follows(player),
+  );
   frame(dt);
   assert.equal(a.get(Shot)!.position[2], 10);
   world.defer(() => a.add(Follows(other)));
@@ -134,9 +150,9 @@ test('replacing the exclusive target recaptures only that camera’s binding', (
 });
 
 test('class, standalone and live rows agree across missing inputs and repeated starts', () => {
-  const { world, bodies, frame } = createScene();
-  const camera = world.spawn(Shot, FollowCamera(follow.create({ damping: 0.4 })));
-  const target = world.spawn(Pose);
+  const { world, bodies, poses, frame } = createScene();
+  const camera = world.spawn(Shot(cameraState.create()), FollowCamera(follow.create({ damping: 0.4 })));
+  const target = world.spawn(Pose(targetPose.create()));
   const body = follow.create({ damping: 0.4 });
   const out = cameraState.create();
   const classBody = new klipp.FollowBody<klipp.TargetPose | null>(null, { damping: 0.4 });
@@ -144,10 +160,10 @@ test('class, standalone and live rows agree across missing inputs and repeated s
   camera.add(Follows(target));
   for (let i = 0; i < 120; i++) {
     if (i === 4 || i === 24) target.remove(Pose);
-    if (i === 13 || i === 29) target.add(Pose);
+    if (i === 13 || i === 29) target.add(Pose(targetPose.create()));
     if (i === 43) camera.remove(Follows(target));
     if (i === 49) camera.add(Follows(target));
-    const pose = camera.targetFor(Follows)?.get(Pose) ?? null;
+    const pose = camera.targetFor(Follows) === target && poses.has(target) ? poses.get(target) : null;
     if (pose) pose.position[0] = i;
     classBody.target = pose;
     if (i === 5 || i === 7 || i === 26 || i === 50 || i === 70) {
@@ -176,8 +192,8 @@ test('class, standalone and live rows agree across missing inputs and repeated s
 
 test('deferred removal and re-addition starts a fresh run, keeping the target', () => {
   const { world, bodies, frame } = createScene();
-  const target = world.spawn(Pose);
-  const camera = world.spawn(Shot, FollowCamera(follow.create()), Follows(target));
+  const target = world.spawn(Pose(targetPose.create()));
+  const camera = world.spawn(Shot(cameraState.create()), FollowCamera(follow.create()), Follows(target));
   frame(dt);
   follow.start(bodies.get(camera), { position: [20, 0, 10] });
   world.defer(() => {
@@ -195,11 +211,15 @@ test('deferred removal and re-addition starts a fresh run, keeping the target', 
 
 test('Disabled removes a camera from selection and simulation, and restarts only a running piece once', () => {
   const { world, frame, eligible } = createScene();
-  const target = world.spawn(Pose);
-  const camera = world.spawn(Shot, FollowCamera(follow.create({ damping: 0.4 })), Follows(target));
-  const second = world.spawn(Shot, FollowCamera(follow.create()), Follows(target));
+  const target = world.spawn(Pose(targetPose.create()));
+  const camera = world.spawn(
+    Shot(cameraState.create()),
+    FollowCamera(follow.create({ damping: 0.4 })),
+    Follows(target),
+  );
+  const second = world.spawn(Shot(cameraState.create()), FollowCamera(follow.create()), Follows(target));
   frame(dt);
-  target.get(Pose)!.position[0] = 20;
+  world.query(Pose).get(target).position[0] = 20;
   frame(dt);
   const shot = structuredClone(camera.get(Shot)!);
   let ends = 0;
@@ -208,7 +228,7 @@ test('Disabled removes a camera from selection and simulation, and restarts only
   assert.ok(!eligible.has(camera));
   assert.ok(eligible.has(second));
   assert.ok(!camera.has(FollowRunning));
-  target.get(Pose)!.position[0] = 50;
+  world.query(Pose).get(target).position[0] = 50;
   frame(dt);
   frame(dt);
   frame(dt);
@@ -227,8 +247,13 @@ test('Disabled removes a camera from selection and simulation, and restarts only
 
 test('born disabled can receive inheritance before the first update', () => {
   const { world, bodies, frame } = createScene();
-  const target = world.spawn(Pose);
-  const camera = world.spawn(Shot, Disabled, FollowCamera(follow.create({ damping: 0.4 })), Follows(target));
+  const target = world.spawn(Pose(targetPose.create()));
+  const camera = world.spawn(
+    Shot(cameraState.create()),
+    Disabled,
+    FollowCamera(follow.create({ damping: 0.4 })),
+    Follows(target),
+  );
   assert.ok(!camera.has(FollowRunning));
   follow.start(bodies.get(camera), { position: [40, 0, 10] });
   frame(dt);
@@ -248,8 +273,12 @@ for (const first of [true, false])
       ' keeps the starting position through a missing pose',
     () => {
       const { world, bodies, frame } = createScene();
-      const target = world.spawn(Pose);
-      const camera = world.spawn(Shot, FollowCamera(follow.create({ damping: 0.4 })), Follows(target));
+      const target = world.spawn(Pose(targetPose.create()));
+      const camera = world.spawn(
+        Shot(cameraState.create()),
+        FollowCamera(follow.create({ damping: 0.4 })),
+        Follows(target),
+      );
       frame(dt);
       world.defer(() => {
         if (first) camera.add(Disabled);
@@ -262,7 +291,7 @@ for (const first of [true, false])
       camera.remove(Disabled);
       frame(dt);
       assert.ok(camera.get(FollowCamera)!.hasInitialPosition);
-      target.add(Pose);
+      target.add(Pose(targetPose.create()));
       frame(dt);
       const x = camera.get(Shot)!.position[0];
       assert.ok(camera.has(FollowRunning));
@@ -275,7 +304,11 @@ for (const first of [true, false])
 
 test('one deferred batch does not restart a camera whose disable was cancelled', () => {
   const { world, frame } = createScene();
-  const camera = world.spawn(Shot, FollowCamera(follow.create()), Follows(world.spawn(Pose)));
+  const camera = world.spawn(
+    Shot(cameraState.create()),
+    FollowCamera(follow.create()),
+    Follows(world.spawn(Pose(targetPose.create()))),
+  );
   frame(dt);
   let ends = 0;
   world.onRemove(FollowRunning, () => ends++);
@@ -290,8 +323,8 @@ test('one deferred batch does not restart a camera whose disable was cancelled',
 
 test('disabled unrelated entities never start a run, removed pieces stay removed', () => {
   const { world, frame } = createScene();
-  const target = world.spawn(Pose);
-  const camera = world.spawn(Shot, FollowCamera(follow.create()), Follows(target));
+  const target = world.spawn(Pose(targetPose.create()));
+  const camera = world.spawn(Shot(cameraState.create()), FollowCamera(follow.create()), Follows(target));
   frame(dt);
   world.defer(() => {
     target.add(Disabled);
@@ -305,8 +338,10 @@ test('disabled unrelated entities never start a run, removed pieces stay removed
 
 test('disable a group at once and keep the inherited start of just one member', () => {
   const { world, bodies, frame } = createScene();
-  const target = world.spawn(Pose);
-  const cams = Array.from({ length: 10 }, () => world.spawn(Shot, FollowCamera(follow.create()), Follows(target)));
+  const target = world.spawn(Pose(targetPose.create()));
+  const cams = Array.from({ length: 10 }, () =>
+    world.spawn(Shot(cameraState.create()), FollowCamera(follow.create()), Follows(target)),
+  );
   frame(dt);
   world.defer(() => {
     for (const e of cams) e.add(Disabled);
@@ -349,49 +384,86 @@ test('changing a camera offset or tracker leaves other cameras and future rows a
   world.destroy();
 });
 
-test('Koota instantiates every piece schema with the standalone defaults', () => {
-  type PieceName = {
-    [K in keyof typeof klipp]: (typeof klipp)[K] extends { schema: object } ? K : never;
+test('Koota stores shots and poses in columns and writes through live rows', () => {
+  const { world, poses } = createScene();
+  const first = world.spawn(Shot(cameraState.create()), Pose(targetPose.create()));
+  const other = world.spawn(Shot(cameraState.create()), Pose(targetPose.create()));
+  const shots = world.query(Shot);
+  const [[shotColumns]] = shots.tables();
+  const [[poseColumns]] = poses.tables();
+  assert.deepEqual(Object.keys(shotColumns), Object.keys(cameraState.create()));
+  assert.deepEqual(Object.keys(poseColumns), Object.keys(targetPose.create()));
+  poses.get(first).hasRotation = true;
+  poses.get(first).extent.size[0] = 8;
+  shots.get(first).fov = 37;
+  shots.get(first).position[0] = 3;
+  assert.equal(first.get(Pose)!.hasRotation, true);
+  assert.equal(first.get(Shot)!.fov, 37);
+  assert.deepEqual(other.get(Pose), targetPose.create());
+  assert.deepEqual(other.get(Shot), cameraState.create());
+  world.destroy();
+});
+
+test('Koota instantiates each record schema with the standalone defaults', () => {
+  type StoreName = {
+    [K in keyof typeof klipp]: (typeof klipp)[K] extends { schema: object } & (
+      { create: unknown } | { createState: unknown } | { createParams: unknown }
+    )
+      ? K
+      : never;
   }[keyof typeof klipp];
-  const components: Record<PieceName, Trait> = {
-    basicMultiChannelPerlin: trait(klipp.basicMultiChannelPerlin.schema),
-    cameraOffset: trait(klipp.cameraOffset.schema),
-    confiner: trait(klipp.confiner.schema),
-    decollider: trait(klipp.decollider.schema),
-    deoccluder: trait(klipp.deoccluder.schema),
-    follow: FollowCamera,
-    followZoom: trait(klipp.followZoom.schema),
-    groupFraming: trait(klipp.groupFraming.schema),
-    hardLockToTarget: trait(klipp.hardLockToTarget.schema),
-    hardLookAt: trait(klipp.hardLookAt.schema),
-    impulseListener: trait(klipp.impulseListener.schema),
-    lens: Lens,
-    orbitFollow: trait(klipp.orbitFollow.schema),
-    panTilt: trait(klipp.panTilt.schema),
-    positionComposer: trait(klipp.positionComposer.schema),
-    recomposer: trait(klipp.recomposer.schema),
-    rotateWithFollowTarget: trait(klipp.rotateWithFollowTarget.schema),
-    rotationComposer: trait(klipp.rotationComposer.schema),
-    shotQualityEvaluator: trait(klipp.shotQualityEvaluator.schema),
-    splineDolly: trait(klipp.splineDolly.schema),
-    splineDollyLookAtTargets: trait(klipp.splineDollyLookAtTargets.schema),
-    splineRoll: trait(klipp.splineRoll.schema),
+  const stores: Record<StoreName, [Trait, () => object]> = {
+    basicMultiChannelPerlin: [trait(klipp.basicMultiChannelPerlin.schema), klipp.basicMultiChannelPerlin.create],
+    blend: [trait(klipp.blend.schema), klipp.blend.create],
+    cameraOffset: [trait(klipp.cameraOffset.schema), klipp.cameraOffset.create],
+    cameraState: [Shot, klipp.cameraState.create],
+    clearShot: [trait(klipp.clearShot.schema), klipp.clearShot.createState],
+    confiner: [trait(klipp.confiner.schema), klipp.confiner.create],
+    consumedInput: [trait(klipp.consumedInput.schema), klipp.consumedInput.create],
+    controls: [trait(klipp.controls.schema), klipp.controls.createParams],
+    damping: [trait(klipp.damping.schema), klipp.damping.createState],
+    decollider: [trait(klipp.decollider.schema), klipp.decollider.create],
+    deoccluder: [trait(klipp.deoccluder.schema), klipp.deoccluder.create],
+    follow: [FollowCamera, klipp.follow.create],
+    followZoom: [trait(klipp.followZoom.schema), klipp.followZoom.create],
+    groupFraming: [trait(klipp.groupFraming.schema), klipp.groupFraming.create],
+    hardLockToTarget: [trait(klipp.hardLockToTarget.schema), klipp.hardLockToTarget.create],
+    hardLookAt: [trait(klipp.hardLookAt.schema), klipp.hardLookAt.create],
+    impulseListener: [trait(klipp.impulseListener.schema), klipp.impulseListener.create],
+    inputAxis: [trait(klipp.inputAxis.schema), klipp.inputAxis.create],
+    lens: [Lens, klipp.lens.create],
+    mixing: [trait(klipp.mixing.schema), klipp.mixing.createState],
+    orbitFollow: [trait(klipp.orbitFollow.schema), klipp.orbitFollow.create],
+    panTilt: [trait(klipp.panTilt.schema), klipp.panTilt.create],
+    positionComposer: [trait(klipp.positionComposer.schema), klipp.positionComposer.create],
+    predictor: [trait(klipp.predictor.schema), klipp.predictor.create],
+    recomposer: [trait(klipp.recomposer.schema), klipp.recomposer.create],
+    rotateWithFollowTarget: [trait(klipp.rotateWithFollowTarget.schema), klipp.rotateWithFollowTarget.create],
+    rotationComposer: [trait(klipp.rotationComposer.schema), klipp.rotationComposer.create],
+    sequencer: [trait(klipp.sequencer.schema), klipp.sequencer.createState],
+    shotQualityEvaluator: [trait(klipp.shotQualityEvaluator.schema), klipp.shotQualityEvaluator.create],
+    spline: [trait(klipp.spline.schema), klipp.spline.create],
+    splineDolly: [trait(klipp.splineDolly.schema), klipp.splineDolly.create],
+    splineDollyLookAtTargets: [trait(klipp.splineDollyLookAtTargets.schema), klipp.splineDollyLookAtTargets.create],
+    splineRoll: [trait(klipp.splineRoll.schema), klipp.splineRoll.create],
+    targetExtent: [trait(klipp.targetExtent.schema), klipp.targetExtent.create],
+    targetPose: [Pose, klipp.targetPose.create],
+    threeRing: [trait(klipp.threeRing.schema), klipp.threeRing.createState],
+    tracker: [trait(klipp.tracker.schema), klipp.tracker.createState],
   };
 
   const world = createWorld();
-  for (const name of Object.keys(components) as PieceName[]) {
-    const piece = klipp[name];
-    const Component = components[name];
-    const entity = world.spawn(Component(piece.create()));
-    assert.deepEqual(entity.get(Component), piece.create(), name);
+  for (const [name, [Component, create]] of Object.entries(stores)) {
+    const entity = world.spawn(Component(create()));
+    assert.deepEqual(entity.get(Component), create(), name);
   }
   world.destroy();
 });
 
 test('a live row writes scalar history and resets only the selected camera', () => {
   const world = createWorld();
-  const a = world.spawn(Shot, Lens(klipp.lens.create({ fov: 45, fovDamping: 0.5 })));
-  const b = world.spawn(Shot, Lens(klipp.lens.create({ fov: 60, fovDamping: 0.5 })));
+  const a = world.spawn(Shot(cameraState.create()), Lens(klipp.lens.create({ fov: 45, fovDamping: 0.5 })));
+  const b = world.spawn(Shot(cameraState.create()), Lens(klipp.lens.create({ fov: 60, fovDamping: 0.5 })));
   world.query(Shot, Lens).each((shot, lens) => {
     klipp.lens.start(lens, { fov: 30 });
     klipp.lens.update(shot, lens, dt);

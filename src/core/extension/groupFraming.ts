@@ -5,7 +5,7 @@ import * as basis from '../basis';
 import * as cameraSpace from '../cameraSpace';
 import * as targetExtent from '../targetExtent';
 import type { CameraState } from '../cameraState';
-import { dataSchema } from '../dataSchema';
+import { dataSchema, selectSchema } from '../dataSchema';
 import { definePiece, type PieceInput } from '../piece';
 import type { TargetExtent } from '../targetExtent';
 
@@ -21,6 +21,8 @@ export const createMember = (): GroupMember => ({
   weight: 1,
   resolved: true,
 });
+
+export const memberSchema = /* @__PURE__ */ dataSchema(createMember, { extent: targetExtent.schema });
 
 /** Strategy used to compute the group's position. */
 export type GroupPositionMode = 'groupCenter' | 'groupAverage';
@@ -111,6 +113,8 @@ export const schema = /* @__PURE__ */ dataSchema(
     framingMode: ['horizontal', 'vertical', 'horizontalAndVertical'],
   },
 );
+export const paramsSchema = /* @__PURE__ */ selectSchema(schema, createParams);
+export const stateSchema = /* @__PURE__ */ selectSchema(schema, createState);
 
 const scratchBox: Box3 = box3.create();
 const scratchCorner: Vec3 = [0, 0, 0];

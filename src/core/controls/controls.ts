@@ -3,9 +3,11 @@ import { box3, type Box3 } from 'math/shapes';
 
 import * as basis from '../basis';
 import type { CameraState } from '../cameraState';
+import { dampingProperty, dataSchema, objectSchema, standardSchema } from '../dataSchema';
 import { withDefaults } from '../params';
 
 import * as damping from '../damping/damping';
+import * as inputAxis from '../input/axis';
 import type { DampingConstant, Vector3DamperState } from '../damping/damping';
 import { applyAxisSettings as applyAxis } from '../input/applyAxisSettings';
 import type { EaseOptions, InputAxisData, InputAxisSettings } from '../input/axis';
@@ -52,8 +54,21 @@ export const createParams = (settings?: Partial<ControlsParams>): ControlsParams
     settings,
   );
 
+export const panLockSchema = /* @__PURE__ */ standardSchema<PanLock>(() =>
+  objectSchema(
+    { x: { type: 'boolean' }, y: { type: 'boolean' }, z: { type: 'boolean' }, frame: { enum: ['view', 'orbit'] } },
+    [],
+  ),
+);
+export const schema = /* @__PURE__ */ dataSchema(createParams, { maxDistance: 'number', panLock: panLockSchema });
+
 /** The axes of `KlippControls`, or their names. */
 export type ControlsAxes<A> = { horizontal: A; vertical: A; zoom: A; panX: A; panY: A };
+
+export const axesSchema = /* @__PURE__ */ standardSchema<ControlsAxes<string>>(() => {
+  const axis = { type: 'string' };
+  return objectSchema({ horizontal: axis, vertical: axis, zoom: axis, panX: axis, panY: axis });
+});
 
 /** Settings of each axis. */
 export type ControlsAxisSettings = {
@@ -73,6 +88,23 @@ export const createAxisSettings = (): Required<ControlsAxisSettings> => ({
   vertical: { center: 0, range: [-90, 90] },
   zoom: { center: 0 },
   pan: {},
+});
+
+export const axisSettingsSchema = /* @__PURE__ */ dataSchema(createAxisSettings, {
+  horizontal: inputAxis.settingsSchema,
+  vertical: inputAxis.settingsSchema,
+  zoom: (options) => {
+    const settings = inputAxis.settingsSchema['~standard'].jsonSchema.output(options);
+    const fields = settings.properties as Record<string, unknown>;
+    delete fields.range;
+    delete fields.wrap;
+    return settings;
+  },
+  pan: (options) => {
+    const settings = inputAxis.settingsSchema['~standard'].jsonSchema.output(options);
+    const fields = settings.properties as Record<string, Record<string, unknown>>;
+    return objectSchema({ damping: fields.damping, maxSpeed: fields.maxSpeed }, []);
+  },
 });
 
 /** Applies `settings` over the defaults to each axis, keeping its value. */
@@ -334,6 +366,10 @@ export type ControlsFitOptions = EaseOptions & {
   padding?: number;
 };
 
+export const fitOptionsSchema = /* @__PURE__ */ standardSchema<ControlsFitOptions>(() =>
+  objectSchema({ damping: dampingProperty(), padding: { type: 'number' } }, []),
+);
+
 /** A move of the pan to a set value, eased with its own damping. */
 export type PanTransition = {
   active: boolean;
@@ -348,6 +384,8 @@ export const createPanTransition = (): PanTransition => ({
   goal: [0, 0, 0],
   damper: damping.createVector3State(),
 });
+
+export const panTransitionSchema = /* @__PURE__ */ dataSchema(createPanTransition, { damping: 'damping' });
 
 /** Moves `pan` to `goal`: right away without damping, or eased from the next `stepPan` on. */
 export function startPan(transition: PanTransition, pan: Vec3, goal: Vec3, time: DampingConstant): void {

@@ -1,5 +1,7 @@
 import { vec2, vec3, vec4, type Quat, type Vec3 } from 'math';
 
+import { dataSchema } from './dataSchema';
+
 /** A reusable snapshot of camera transform, lens, targets, and view offset. */
 export type CameraState = {
   position: Vec3;
@@ -43,6 +45,8 @@ export function create(): CameraState {
     shotQuality: 1,
   };
 }
+
+export const schema = /* @__PURE__ */ dataSchema(create);
 
 /** Copy `source` into `out` without replacing nested objects. */
 export function copy(out: CameraState, source: CameraState): CameraState {
