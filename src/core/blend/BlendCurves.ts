@@ -5,7 +5,7 @@ import { easing } from 'math/time';
 export type Ease = (t: number) => number;
 
 /** Named blend curves. Pass a custom `Ease` for other shapes. */
-export const BlendCurves = {
+export const BlendCurves = Object.freeze({
   /** Snaps at the end of the blend. */
   cut: ((t) => (t < 1 ? 0 : 1)) as Ease,
   /** Constant-rate blend. */
@@ -20,4 +20,4 @@ export const BlendCurves = {
   cubicOut: easing.cubicOut as Ease,
   /** Smooth departure, abrupt arrival. */
   cubicIn: easing.cubicIn as Ease,
-} as const;
+} as const);

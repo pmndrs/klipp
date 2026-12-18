@@ -62,6 +62,11 @@ export const createParams = ({
 });
 
 export type DecolliderState = ObstacleDistanceState & {
+  /** These vectors must survive obstacle queries that run other cameras. */
+  start: Vec3;
+  up: Vec3;
+  direction: Vec3;
+  castPoint: Vec3;
   /** Whether the camera ran into an obstacle that still stands between it and its target. */
   colliding: boolean;
   /** Where the camera was before the push last frame. */
@@ -74,6 +79,10 @@ export type DecolliderState = ObstacleDistanceState & {
 };
 
 export const createState = (): DecolliderState => ({
+  start: [0, 0, 0],
+  up: [0, 0, 0],
+  direction: [0, 0, 0],
+  castPoint: [0, 0, 0],
   ...obstacleDistance.createState(),
   colliding: false,
   previous: [0, 0, 0],
@@ -82,14 +91,8 @@ export const createState = (): DecolliderState => ({
   liftDamper: damping.createState(),
 });
 
-const scratchUp: Vec3 = [0, 0, 0];
-const scratchAbove: Vec3 = [0, 0, 0];
-const scratchDirection: Vec3 = [0, 0, 0];
-const scratchAhead: Vec3 = [0, 0, 0];
-const scratchWay: Vec3 = [0, 0, 0];
 const scratchLocal: Vec3 = [0, 0, 0];
 const scratchLook: Quat = [0, 0, 0, 1];
-const scratchStart: Vec3 = [0, 0, 0];
 const scratchMoved: Vec3 = [0, 0, 0];
 const scratchFramed: Vec3 = [0, 0, 0];
 
@@ -101,11 +104,18 @@ function forget(state: DecolliderState): void {
 }
 
 /** How far to lift `position` along `referenceUp` to stand `radius` above the ground, looking from `height` above. */
-function groundLift(terrain: Obstacles, position: Vec3, point: Vec3 | null, radius: number, height: number): number {
+function groundLift(
+  state: DecolliderState,
+  terrain: Obstacles,
+  position: Vec3,
+  point: Vec3 | null,
+  radius: number,
+  height: number,
+): number {
   if (height <= 0) return 0;
   // The target stands above the ground, so looking from above it finds the ground over a camera far below it.
-  const reach = height + (point ? Math.max(0, vec3.dot(vec3.subtract(scratchAbove, point, position), scratchUp)) : 0);
-  const above = vec3.scaleAndAdd(scratchAbove, position, scratchUp, reach);
+  const reach = height + (point ? Math.max(0, vec3.dot(vec3.subtract(state.castPoint, point, position), state.up)) : 0);
+  const above = vec3.scaleAndAdd(state.castPoint, position, state.up, reach);
   const fraction = clamp(terrain.cast(above, position, radius), 0, 1);
   return fraction < 1 ? (1 - fraction) * reach + lineOfSight.PRECISION : 0;
 }
@@ -124,16 +134,17 @@ function settleLift(state: DecolliderState, needed: number, rise: number, time: 
 }
 
 /** Whether a sphere of `radius` at `position` touches an obstacle: a cast that starts on one gets nowhere. */
-function touches(obstacles: Obstacles, position: Vec3, radius: number): boolean {
-  const ahead = vec3.scaleAndAdd(scratchAhead, position, scratchDirection, -lineOfSight.PRECISION);
+function touches(state: DecolliderState, obstacles: Obstacles, position: Vec3, radius: number): boolean {
+  const ahead = vec3.scaleAndAdd(state.castPoint, position, state.direction, -lineOfSight.PRECISION);
   return obstacles.cast(position, ahead, radius) <= 0;
 }
 
 /** Whether the camera touches an obstacle at `position`, or passed into or through one on its way from `previous`. */
-function runsInto(obstacles: Obstacles, previous: Vec3 | null, position: Vec3, radius: number): boolean {
+function runsInto(state: DecolliderState, obstacles: Obstacles, position: Vec3, radius: number): boolean {
+  const previous = state.hasPrevious ? state.previous : null;
   // A sphere swept clear from last frame's spot neither touches nor passes anything. A standing one has no sweep.
   if (previous && !vec3.equals(previous, position) && !blocks(obstacles, previous, position, radius)) return false;
-  return touches(obstacles, position, radius) || (previous !== null && blocks(obstacles, previous, position, 0));
+  return touches(state, obstacles, position, radius) || (previous !== null && blocks(obstacles, previous, position, 0));
 }
 
 /** How far from its target an obstacle holds the camera: `nearest` at least, unless the line meets it first. */
@@ -181,24 +192,23 @@ export function update(
   const height = terrainResolution.maximumRaycast;
   const point = anchorOf(out);
   const framed = lineOfSight.target(out);
-  if (framed) cameraSpace.fromWorld(scratchLocal, out.position, out.quaternion, framed);
-  vec3.copy(scratchStart, out.position);
-  vec3.normalize(scratchUp, out.referenceUp);
+  vec3.copy(state.start, out.position);
+  vec3.normalize(state.up, out.referenceUp);
 
-  const heightBeforeLift = vec3.dot(out.position, scratchUp);
-  const needed = ground ? groundLift(ground, out.position, point, radius, height) : 0;
+  const heightBeforeLift = vec3.dot(out.position, state.up);
+  const needed = ground ? groundLift(state, ground, out.position, point, radius, height) : 0;
   state.lift = settleLift(state, needed, heightBeforeLift - state.heightBeforeLift, terrainResolution.damping, dt);
   state.heightBeforeLift = heightBeforeLift;
   let moving = state.lift !== needed;
   let moved = state.lift > 0;
-  vec3.scaleAndAdd(out.position, out.position, scratchUp, state.lift);
+  vec3.scaleAndAdd(out.position, out.position, state.up, state.lift);
 
   const walls = decollision.enabled ? obstacles : null;
-  const distance = point ? vec3.length(vec3.subtract(scratchDirection, out.position, point)) : 0;
+  const distance = point ? vec3.length(vec3.subtract(state.direction, out.position, point)) : 0;
   const nearest = Math.max(decollision.minimumDistanceFromTarget, 0) + radius + lineOfSight.PRECISION;
   if (walls && point && distance >= lineOfSight.ON_TARGET) {
-    vec3.scale(scratchDirection, scratchDirection, 1 / distance);
-    const ranInto = held || runsInto(walls, state.hasPrevious ? state.previous : null, out.position, radius);
+    vec3.scale(state.direction, state.direction, 1 / distance);
+    const ranInto = held || runsInto(state, walls, out.position, radius);
     vec3.copy(state.previous, out.position);
     let goal = distance;
     // An obstacle it ran into keeps the camera on its target's side until nothing stands between them.
@@ -210,7 +220,7 @@ export function update(
     if (!state.colliding && state.displacement > 0) {
       // On its way back the camera stops before what it meets.
       const from = Math.min(state.distance, distance);
-      const way = vec3.scaleAndAdd(scratchWay, point, scratchDirection, from);
+      const way = vec3.scaleAndAdd(state.castPoint, point, state.direction, from);
       const back = lineOfSight.cast(walls, way, out.position, radius);
       if (back < 1) goal = from + Math.max(0, back * (distance - from) - lineOfSight.PRECISION);
     }
@@ -218,21 +228,21 @@ export function update(
       obstacleDistance.update(state, distance, goal, decollision.smoothingTime, 0, decollision.damping, dt) || moving;
     if (state.displacement > 0) {
       moved = true;
-      vec3.scaleAndAdd(out.position, point, scratchDirection, state.distance);
+      vec3.scaleAndAdd(out.position, point, state.direction, state.distance);
       // Pushed toward the target, the camera can sink into the ground, which lifts it again at once.
-      const again = ground ? groundLift(ground, out.position, point, radius, height) : 0;
-      if (again > 0) vec3.scaleAndAdd(out.position, out.position, scratchUp, again);
+      const again = ground ? groundLift(state, ground, out.position, point, radius, height) : 0;
+      if (again > 0) vec3.scaleAndAdd(out.position, out.position, state.up, again);
     }
   } else {
     obstacleDistance.reset(state);
   }
 
-  if (framed && moved && scratchLocal[2] < 0) {
+  if (framed && moved && cameraSpace.fromWorld(scratchLocal, state.start, out.quaternion, framed)[2] < 0) {
     // A point the camera moved up to or past is framed from further along its line, ahead of the camera.
-    const toFramed = vec3.subtract(scratchFramed, framed, scratchStart);
+    const toFramed = vec3.subtract(scratchFramed, framed, state.start);
     const depth = vec3.length(toFramed);
-    const ahead = vec3.dot(vec3.subtract(scratchMoved, out.position, scratchStart), toFramed) / depth + nearest;
-    vec3.scaleAndAdd(scratchFramed, scratchStart, toFramed, Math.max(1, ahead / depth));
+    const ahead = vec3.dot(vec3.subtract(scratchMoved, out.position, state.start), toFramed) / depth + nearest;
+    vec3.scaleAndAdd(scratchFramed, state.start, toFramed, Math.max(1, ahead / depth));
     lookRotation(scratchLook, out.position, scratchFramed, out.referenceUp, out.quaternion);
     cameraSpace.rotateToDirection(out.quaternion, scratchLook, scratchLocal, out.referenceUp);
   }

@@ -3,11 +3,13 @@ import type { Vec3 } from 'math';
 import * as impulses from './impulses';
 import type { GenerateImpulseOptions } from './impulses';
 
+const defaultClock = () => performance.now() / 1000;
+
 /** Stores one-shot impulses and samples their combined effect at a world position. */
 export class ImpulseField {
   readonly state = impulses.createFieldState();
   /** The time impulses play by, in seconds. Point it at your game clock to pause or slow them with the game. */
-  clock: () => number = impulses.now;
+  clock = defaultClock;
   private readonly impulseListeners = new Set<() => void>();
 
   /** Register a new impulse event. */
