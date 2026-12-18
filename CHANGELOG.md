@@ -9,7 +9,6 @@ All notable changes to `@pmndrs/klipp` are listed here. Versions follow [semver]
 - `inputMapping.feedAxes` takes a list as its first argument, where it keeps the axes it holds between calls: `feedAxes(held, config, input, enabled)`. `inputMapping.release(held)` lets go of them.
 - Pass the field and time to `impulseListener.update(out, params, field.state, field.clock())`. Remove `field` from `ImpulseListenerParams` and replace `impulses.now()` with `field.clock()` or your simulation time in seconds. The class and React APIs still accept `field`. ([#228](https://github.com/pmndrs/klipp/pull/228))
 - Create obstacle state with `decollider.createState()`, `deoccluder.createState()` or `shotQualityEvaluator.createState()` if you previously built it by hand. Each state now owns the vectors it needs during obstacle queries. ([#228](https://github.com/pmndrs/klipp/pull/228))
-- `BlendCurves`, `BlendHints`, `ImpulseShapes` and `ModifierKeys` are read-only. To extend them, copy the table or pass a custom curve or shape directly. ([#228](https://github.com/pmndrs/klipp/pull/228))
 
 ### 🐛 Bug Fixes
 

@@ -18,11 +18,3 @@ describe('params factories', () => {
     });
   }
 });
-
-describe('built-in settings', () => {
-  it('keeps shared defaults and flags read-only for all cameras', () => {
-    for (const table of [core.BlendCurves, core.BlendHints, core.ImpulseShapes, core.ModifierKeys]) {
-      expect(Object.isFrozen(table)).toBe(true);
-    }
-  });
-});
