@@ -64,6 +64,7 @@ describe('ImpulseListenerNoise', () => {
   });
 
   it('uses the shared field and the shared clock by default', () => {
+    vi.spyOn(impulseField, 'clock').mockReturnValueOnce(0).mockReturnValue(1);
     onTestFinished(() => void (impulseField.state.events.length = 0));
     impulseField.generate({ position: [0, 0, 0], direction: [7, 0, 0], shape: always, duration: 60 });
     const out = cameraState.create();

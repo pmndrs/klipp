@@ -28,6 +28,17 @@ function setup(options: ConstructorParameters<typeof ClearShot>[1] = {}) {
 }
 
 describe('ClearShot', () => {
+  it('keeps the first cut and its blend overrides local to each group', () => {
+    const a = setup();
+    const b = setup();
+    for (const { klipp, group } of [a, b]) {
+      group.children.add(rated('a', 1).camera);
+      klipp.update(0);
+    }
+    expect(a.group.children.defaultBlend).not.toBe(b.group.children.defaultBlend);
+    expect(a.group.children.customBlends).not.toBe(b.group.children.customBlends);
+  });
+
   it('shows the best rated child from the first frame, and its shot quality', () => {
     const { klipp, group } = setup();
     group.children.add(rated('a', 1, { value: 0.2 }).camera);

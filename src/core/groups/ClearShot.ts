@@ -12,10 +12,6 @@ import type { ClearShotParams } from './shotChoice';
 
 export type ClearShotOptions = VirtualCameraOptions & Partial<ClearShotParams & KlippParams>;
 
-// The parent already blends into the group, so its first shot cuts in.
-const cutIn: BlendDefinition = { curve: BlendCurves.cut, time: 0 };
-const noCustomBlends: CustomBlend[] = [];
-
 const isRated = (camera: VirtualCameraBase): boolean => camera.active && camera[started];
 
 /**
@@ -32,6 +28,9 @@ export class ClearShot extends CameraManager implements ClearShotParams, KlippPa
   declare customBlends: CustomBlend[];
 
   readonly choice = clearShot.createState();
+  // The parent already blends into the group, so its first shot cuts in.
+  private readonly cutIn: BlendDefinition = { curve: BlendCurves.cut, time: 0 };
+  private readonly noCustomBlends: CustomBlend[] = [];
   private restarted = false;
 
   constructor(
@@ -69,8 +68,8 @@ export class ClearShot extends CameraManager implements ClearShotParams, KlippPa
   protected chooseCamera(dt: number): string | null {
     const restarted = this.restarted;
     this.restarted = false;
-    this.children.defaultBlend = restarted ? cutIn : this.defaultBlend;
-    this.children.customBlends = restarted ? noCustomBlends : this.customBlends;
+    this.children.defaultBlend = restarted ? this.cutIn : this.defaultBlend;
+    this.children.customBlends = restarted ? this.noCustomBlends : this.customBlends;
     if (restarted) clearShot.reset(this.choice);
     const current = this.children.activeCameraName;
     const best = clearShot.best(this.children[members], current, isRated);
