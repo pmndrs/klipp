@@ -7,6 +7,7 @@ import type { VirtualCamera } from '../VirtualCamera';
 import type { DampingConstant } from '../damping/damping';
 import { applyAxisSettings } from '../input/applyAxisSettings';
 import type { EaseOptions, InputAxisSettings } from '../input/axis';
+import { InputAxis } from '../input/InputAxis';
 import type { InputAxisOwner } from '../input/InputAxisOwner';
 
 import * as orbitFollow from './orbitFollow';
@@ -41,11 +42,11 @@ export class OrbitFollowBody<T = TargetPose | null> implements OrbitFollowParams
   declare maxSpeed: number;
   declare recenteringTarget: RecenteringTarget;
 
-  readonly state = orbitFollow.createState();
-  readonly horizontal = this.state.horizontal;
-  readonly vertical = this.state.vertical;
-  readonly radial = this.state.radial;
+  readonly horizontal = new InputAxis();
+  readonly vertical = new InputAxis();
+  readonly radial = new InputAxis();
   readonly inputAxes = { horizontal: this.horizontal, vertical: this.vertical, radial: this.radial };
+  readonly state = { ...orbitFollow.createState(), ...this.inputAxes };
   /** The camera this Body is on, set by the camera. */
   camera: VirtualCamera | null = null;
   private lastTarget: T | undefined = undefined;

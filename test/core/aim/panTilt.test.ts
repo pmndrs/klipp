@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import * as panTilt from '../../../src/core/aim/panTilt';
 import * as cameraState from '../../../src/core/cameraState';
+import * as inputAxis from '../../../src/core/input/axis';
 
 function roundTrip(targetRotation: Quat | null, rotation: Quat, upFromTarget = true): Quat {
   const state = panTilt.createState();
@@ -25,7 +26,7 @@ describe('panTilt.setFromRotation', () => {
   it('lands on the rotation while an axis is still easing (real bug: it measured from the eased value)', () => {
     const state = panTilt.createState();
     state.pan.damping = 0.5;
-    state.pan.applyDelta(90);
+    inputAxis.applyDelta(state.pan, 90);
     panTilt.update(cameraState.create(), state, null, 1 / 60);
 
     panTilt.setFromRotation(state, null, quat.create(), [0, 1, 0]);
@@ -35,7 +36,7 @@ describe('panTilt.setFromRotation', () => {
 
   it('takes the short way to the rotation after several turns (real bug: it unwound every turn)', () => {
     const state = panTilt.createState();
-    state.pan.setValue(730);
+    inputAxis.setValue(state.pan, 730);
 
     panTilt.setFromRotation(state, null, quat.create(), [0, 1, 0]);
 

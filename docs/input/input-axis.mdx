@@ -6,6 +6,8 @@ nav: 62
 
 An `InputAxis` is one value the user controls, like `pan` on [`PanTilt`](/aim/pan-tilt). An [input controller](/input/input-controller) feeds it drags, or you drive it from code. On its own, call `update(dt)` once per frame.
 
+For plain data, create an axis with `inputAxis.create(settings)`. The axes in `orbitFollow.createState()`, `panTilt.createState()` and `lens.createState()` use this form. Call `inputAxis.applyDelta(state.pan, 5)` to turn the pan axis by 5°.
+
 ## Settings
 
 | Setting | Description | Default |

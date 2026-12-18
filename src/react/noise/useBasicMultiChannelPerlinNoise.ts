@@ -28,6 +28,7 @@ export function useBasicMultiChannelPerlinNoise({
   const [noise] = useState(() => new BasicMultiChannelPerlinNoiseThree({ ...params, seed }));
   assignChanged(noise, {
     ...params,
+    seed: seed ?? noise.seed,
     positionAmplitude: resolveVec3([0, 0, 0], positionAmplitude ?? defaultPositionAmplitude),
     positionFrequency: resolveVec3([0, 0, 0], positionFrequency ?? defaultPositionFrequency),
     rotationAmplitude: resolveVec3([0, 0, 0], rotationAmplitude ?? defaultRotationAmplitude),
