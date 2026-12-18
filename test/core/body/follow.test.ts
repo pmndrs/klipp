@@ -35,9 +35,9 @@ describe('follow.update', () => {
 });
 
 describe('Follow lifecycle', () => {
-  it('uses the same row type for construction, activation and updates', () => {
+  it('uses the same row type for construction, restarts and updates', () => {
     expectTypeOf(follow.create()).toEqualTypeOf<follow.Follow>();
-    expectTypeOf<follow.Follow>().toMatchTypeOf<Parameters<typeof follow.activate>[0]>();
+    expectTypeOf<follow.Follow>().toMatchTypeOf<Parameters<typeof follow.start>[0]>();
     expectTypeOf<follow.Follow>().toMatchTypeOf<Parameters<typeof follow.update>[1]>();
   });
 
@@ -47,7 +47,7 @@ describe('Follow lifecycle', () => {
     target.position[0] = 25;
     const out = cameraState.create();
     follow.update(out, body, target, 0);
-    follow.activate(body, { position: body.tracker.trackedPoint });
+    follow.start(body, { position: body.tracker.trackedPoint });
     expect(body.initialPosition[0]).toBe(25);
     expect(body.tracker.trackedPoint[0]).toBe(0);
     target.position[0] = 0;
@@ -63,7 +63,7 @@ describe('Follow lifecycle', () => {
     follow.update(out, body, target, 1 / 60);
     expect(follow.needsTargetRotation(body)).toBe(false);
     quat.setAxisAngle(target.rotation, [0, 1, 0], Math.PI / 2);
-    follow.activate(body);
+    follow.start(body);
     expect(follow.needsTargetRotation(body)).toBe(true);
     follow.update(out, body, target, 1 / 60);
     expectVec3(out.position, [10, 0, 0]);
@@ -73,9 +73,9 @@ describe('Follow lifecycle', () => {
     const body = follow.create({ damping: 0.4 });
     const target = targetPose.create();
     const out = cameraState.create();
-    follow.activate(body, { position: [10, 0, 0] });
+    follow.start(body, { position: [10, 0, 0] });
     const position: Vec3 = [40, 0, 0];
-    follow.activate(body, { position });
+    follow.start(body, { position });
     position[0] = 500;
     follow.update(out, body, null, 1 / 60);
     follow.retarget(body);
@@ -90,8 +90,8 @@ describe('Follow lifecycle', () => {
     expect(twin).toEqual(out);
     follow.update(out, body, target, 1 / 60);
     expect(out.position[0]).toBeLessThan(twin.position[0]);
-    follow.activate(body, { position });
-    follow.activate(body);
+    follow.start(body, { position });
+    follow.start(body);
     follow.update(out, body, target, 1 / 60);
     expectVec3(out.position, [0, 0, 10]);
   });

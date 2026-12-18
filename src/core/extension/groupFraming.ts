@@ -101,7 +101,7 @@ const piece = /* @__PURE__ */ definePiece<GroupFramingParams, GroupFramingState>
     currentScreenPosition: [0, 0],
   }),
 );
-export const { create, createParams, createState, activate } = piece;
+export const { create, createParams, createState, start } = piece;
 export const schema = /* @__PURE__ */ dataSchema(
   create,
   { damping: 'damping', maxSpeed: 'number', maxDistance: 'number', maxOrthographicSize: 'number' },

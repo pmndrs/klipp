@@ -85,10 +85,12 @@ Register each piece in `test/core/pieces.ts`. The [piece contract](design/piece-
 - Use `dataSchema(create)` for the Standard JSON Schema description of the row. Declare non-finite defaults,
   damping fields and string choices explicitly. Keep schema conversion out of frame updates.
 - Settings and memory have distinct keys. All memory resets in place except fields explicitly kept, such as axes.
-- `activate(store, from?)` captures the latest start. Only consume it once the required inputs resolve.
+- `start(store, from?)` captures the latest start. Only consume it once the required inputs resolve.
 - A fresh store is ready for `update`. Infer first use from the solver's own history. Store only the fields the
   solver needs from an inherited shot. Class pieces can expose an unconsumed snapshot through `pendingStart`.
-- The camera pairs each run with one optional `deactivate()` for cleanup. Selection is separate from scheduling.
+- The host owns scheduling. `VirtualCamera` pairs each run with one optional `stop()` for cleanup.
+  `onCameraActivated()` signals selection, which can happen many times during a run.
+- Use dependencies published this frame. Resolve inherited directions in the receiving frame before applying newer input.
 - Keep clocks, shared services and random values out of namespace logic. Pass them as inputs or settings.
 - A namespace loads no class (`test/core/layering.test.ts`). Its class can supply a random default seed or
   the shared `impulseField`.

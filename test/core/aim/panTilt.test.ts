@@ -17,6 +17,30 @@ function roundTrip(targetRotation: Quat | null, rotation: Quat, upFromTarget = t
 
 const expectSameRotation = (a: Quat, b: Quat) => expect(Math.abs(quat.dot(a, b))).toBeCloseTo(1, 9);
 
+describe('panTilt.start', () => {
+  it('applies new input to the inherited angles before clamping, including on a cloned store', () => {
+    const state = panTilt.create();
+    inputAxis.setValue(state.tilt, 90);
+    panTilt.start(state, { quaternion: quat.create() });
+    inputAxis.applyDelta(state.tilt, 15);
+    inputAxis.applyDelta(state.tilt, 10);
+
+    const copy = structuredClone(state);
+    panTilt.update(cameraState.create(), copy, null, 1 / 60);
+    expect(copy.tilt.value).toBeCloseTo(25);
+    expect(state.hasInitialRotation).toBe(true);
+  });
+
+  it('replaces earlier relative input with a newer inherited direction', () => {
+    const state = panTilt.create();
+    panTilt.start(state, { quaternion: quat.create() });
+    inputAxis.applyDelta(state.pan, 30);
+    panTilt.start(state, { quaternion: quat.setAxisAngle(quat.create(), [0, 1, 0], -Math.PI / 4) });
+    panTilt.update(cameraState.create(), state, null, 1 / 60);
+    expect(state.pan.value).toBeCloseTo(45);
+  });
+});
+
 describe('panTilt.setFromRotation', () => {
   it('reproduces the seeded rotation without a target rotation', () => {
     const rotation = quat.fromEuler(quat.create(), [-0.4, 0.9, 0, EulerOrder.YXZ]);

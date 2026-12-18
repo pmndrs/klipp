@@ -41,7 +41,7 @@ export class PositionComposerBody<T = TargetPose | null> implements PositionComp
   }
 
   readonly pendingStart = pendingPosition(this.state);
-  activate = (from?: Readonly<Partial<CameraState>>): void => positionComposer.activate(this.state, from);
+  start = (from?: Readonly<Partial<CameraState>>): void => positionComposer.start(this.state, from);
 
   update = (out: CameraState, dt: number): void => {
     const pose = this.readTarget();

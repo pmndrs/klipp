@@ -36,11 +36,11 @@ export class SplineDollyBody<T = TargetPose | null> implements SplineDollyParams
   }
 
   get ready(): boolean {
-    return this.state.damper.hasUpdated;
+    return this.state.hasPlacement;
   }
 
   readonly pendingStart = pendingPosition(this.state);
-  activate = (from?: Readonly<Partial<CameraState>>): void => splineDolly.activate(this.state, from);
+  start = (from?: Readonly<Partial<CameraState>>): void => splineDolly.start(this.state, from);
 
   update = (out: CameraState, dt: number): boolean => {
     return splineDolly.update(out, this, this.readTarget()?.position ?? null, dt, out.referenceUp);
@@ -51,7 +51,7 @@ export class SplineDollyBody<T = TargetPose | null> implements SplineDollyParams
     return splineDolly.remaining(this);
   }
 
-  onActivated = (): void => splineDolly.startOver(this);
+  onCameraActivated = (): void => splineDolly.startOver(this);
 
   /** This frame's target pose, or `null` when there is none. */
   protected readTarget(): TargetPose | null {

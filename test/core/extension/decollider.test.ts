@@ -53,7 +53,7 @@ function setup(settings: DecolliderSettings = {}) {
     position: Vec3 = [0, 0, 10],
     restart = false,
   ) => {
-    if (restart) decollider.activate(state);
+    if (restart) decollider.start(state);
     return decollider.update(shot(out, position), state, obstacles, terrain, 0.1);
   };
   return { out, state, frame };
@@ -352,7 +352,7 @@ describe('decollider.update', () => {
     expect(pushed.state.lift).toBeCloseTo(free.state.lift, 9);
   });
 
-  it('starts over undamped on activation', () => {
+  it('snaps to the new correction on restart', () => {
     const { out, frame } = setup({ terrainResolution: { damping: 1 }, decollision: { damping: 1 } });
     frame(walls(10.1), ground(0), [0, -1, 10]);
     frame(null, null, [0, -1, 10], true);

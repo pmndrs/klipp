@@ -63,10 +63,43 @@ describe('SplineDollyLookAtTargetsAim', () => {
     expect(camera.state.referenceUp[2]).toBeCloseTo(1, 9);
 
     dolly.enabled = false;
-    aim.activate();
+    aim.start();
     klipp.update(1 / 60);
     expect(aim.state.lookAt).toEqual([0, 0, 0]);
     expect(camera.state.referenceUp).toEqual([0, 1, 0]);
+  });
+
+  it.each(['direct', 'mixer'])('skips aiming and banking when a dolly loses its target (%s)', (mode) => {
+    const camera = new VirtualCamera('dolly');
+    const klipp = new Klipp();
+    if (mode === 'mixer') klipp.add(camera);
+    const tick = () => (mode === 'mixer' ? klipp.update(1 / 60) : camera.update(camera.state, 1 / 60));
+    const dolly = new SplineDollyBody({
+      spline: line,
+      splineOffset: [0, 1, 0],
+      automaticDolly: { method: 'nearestPointToTarget' },
+    });
+    const pose = targetPose.create();
+    pose.position[0] = 3;
+    dolly.target = pose;
+    camera.body = dolly;
+    camera.aim = new SplineDollyLookAtTargetsAim({ targets: [{ position: 0, lookAt: [1, 2, 3] }] });
+    camera.addExtension(new SplineRollExtension({ points: [{ position: 0, roll: 90 }] }));
+    tick();
+    const placed = [...camera.state.position];
+    expect(camera.state.hasLookAtTarget).toBe(true);
+
+    dolly.target = null;
+    for (let i = 0; i < 3; i++) {
+      tick();
+      expect(camera.state.position).toEqual(placed);
+      expect(camera.state.hasLookAtTarget).toBe(false);
+    }
+
+    dolly.target = pose;
+    tick();
+    expect(camera.state.position).toEqual(placed);
+    expect(camera.state.hasLookAtTarget).toBe(true);
   });
 
   it('leaves the rotation alone under any other Body', () => {

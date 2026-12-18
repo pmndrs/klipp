@@ -98,7 +98,7 @@ const piece = /* @__PURE__ */ definePiece<LensParams, LensState>(
     },
   },
 );
-export const { create, createParams, createState, activate } = piece;
+export const { create, createParams, createState, start } = piece;
 export const schema = /* @__PURE__ */ dataSchema(create, {
   fovDamping: 'damping',
   orthographicSizeDamping: 'damping',
@@ -114,7 +114,7 @@ export const schema = /* @__PURE__ */ dataSchema(create, {
 const zoomFov = (fov: number, zoom: number): number =>
   radiansToDegrees(2 * Math.atan(Math.tan(degreesToRadians(fov) / 2) * Math.exp(-zoom)));
 
-/** Start the next activation from the lens fields `initial` sets, as seen through the current `zoom`. */
+/** Inherit the lens fields in `initial` as seen through the current `zoom`. */
 function inheritLens(state: LensState, initial: LensSource): void {
   const zoom = state.zoom.value;
   if (initial.fov !== undefined) {

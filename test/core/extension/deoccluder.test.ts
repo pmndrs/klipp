@@ -54,7 +54,7 @@ function setup(settings: Partial<DeoccluderParams> = {}) {
   const out = cameraState.create();
   const state = deoccluder.create({ cameraRadius: 0.2, damping: 0, dampingWhenOccluded: 0, ...settings });
   const frame = (obstacles: Obstacles | null, z = 10, restart = false) => {
-    if (restart) deoccluder.activate(state);
+    if (restart) deoccluder.start(state);
     return deoccluder.update(shot(out, z), state, obstacles, 0.1);
   };
   return { out, state, frame };
@@ -267,7 +267,7 @@ describe('deoccluder.update', () => {
     expect(out.position[2]).toBeCloseTo(4.8, 2);
   });
 
-  it('moves at once on activation, whatever minimumOcclusionTime', () => {
+  it('moves at once on restart, whatever minimumOcclusionTime', () => {
     const { out, frame } = setup({ minimumOcclusionTime: 1 });
     frame(walls(5), 10, true);
     expect(out.position[2]).toBeCloseTo(4.8, 2);
@@ -280,7 +280,7 @@ describe('deoccluder.update', () => {
     expect(out.position[2]).toBeCloseTo(4.799, 6);
   });
 
-  it('starts over on activation, snapping to the wall', () => {
+  it('snaps to the wall on restart', () => {
     const { out, frame } = setup({ dampingWhenOccluded: 0.2, damping: 0.4 });
     frame(walls(12));
     frame(walls(5), 10, true);

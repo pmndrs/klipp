@@ -122,7 +122,7 @@ describe('RotationComposerAimThree', () => {
       });
       const out = cameraState.create();
       vec3.set(out.position, -6, 3, 7);
-      aim.activate();
+      aim.start();
       aim.update(out, 1 / 60);
       for (let i = 0; i < 10; i++) aim.update(out, 1 / 60);
       const settled = vec3.clone(out.lookAtTarget);
@@ -143,7 +143,7 @@ describe('RotationComposerAimThree', () => {
         damping: 0.4,
       });
       const out = cameraState.create();
-      aim.activate();
+      aim.start();
       aim.update(out, 1 / 60);
 
       aim.target = new Vector3(0, 0, -400);
@@ -174,7 +174,7 @@ describe('RotationComposerAimThree', () => {
         });
         const out = orthographicOut(0);
         out.fov = 0;
-        aim.activate();
+        aim.start();
         aim.update(out, 0.1);
         expect(out.quaternion).toEqual([0, 0, 0, 1]);
 
@@ -208,7 +208,7 @@ describe('RotationComposerAimThree', () => {
         radius: 0.2,
       });
       const out = orthographicOut(2);
-      aim.activate();
+      aim.start();
       aim.update(out, 0.1);
 
       target.x = 0.7;
@@ -226,7 +226,7 @@ describe('RotationComposerAimThree', () => {
         orthographic: true,
       });
       const out = orthographicOut(2);
-      aim.activate();
+      aim.start();
       aim.update(out, 0.1);
 
       target.x = 1.5;
@@ -296,7 +296,7 @@ describe('RotationComposerAimThree', () => {
       const out = cameraState.create();
 
       // the first frame centers the target whatever the dead zone, so let it pass on a camera of its own
-      aim.activate();
+      aim.start();
       aim.update(cameraState.create(), 0.1);
       target.set(1, 1, -20);
       aim.update(out, 0.1);
@@ -315,7 +315,7 @@ describe('RotationComposerAimThree', () => {
       const out = cameraState.create();
 
       // the first frame centers the target whatever the dead zone, so let it pass on a camera of its own
-      aim.activate();
+      aim.start();
       aim.update(cameraState.create(), 0.1);
       aim.update(out, 0.1);
       expect(projectToScreen(out, 1, target).x).toBeCloseTo(0.1, 4);
@@ -392,7 +392,7 @@ describe('RotationComposerAimThree', () => {
     const target = new Vector3(-10, -6, -10);
     const aim = new RotationComposerAimThree(target, { aspect: 16 / 9, damping: 0.5 });
     const out = cameraState.create();
-    aim.activate();
+    aim.start();
     aim.update(out, 1 / 60);
     target.set(10, 6, -10);
 
@@ -408,7 +408,7 @@ describe('RotationComposerAimThree', () => {
     const out = cameraState.create();
     quat.setAxisAngle(out.quaternion, [0, 0, 1], Math.PI / 9);
 
-    aim.activate(out);
+    aim.start(out);
     aim.update(out, 1 / 60);
     let previous = roll(out);
     expect(previous).toBeGreaterThan(0.3);
@@ -514,7 +514,7 @@ describe('RotationComposerAimThree', () => {
       };
       // the first frame centers the target whatever the dead zone, so the mesh moves off center after it
       mesh.position.set(0, 0, -10);
-      aim.activate();
+      aim.start();
       aim.update(out, 0.1);
       mesh.position.set(4, 0, -10);
       settle();
@@ -633,7 +633,7 @@ describe('RotationComposerAimThree', () => {
     });
   });
 
-  describe('activation', () => {
+  describe('restart', () => {
     it('snaps to a new target from a stale rotation, where a plain update would ease', () => {
       const run = (restart: boolean) => {
         const aim = new RotationComposerAimThree(new Vector3(10, 0, -10), {
@@ -643,11 +643,11 @@ describe('RotationComposerAimThree', () => {
           damping: 0.5,
         });
         const out = cameraState.create();
-        aim.activate();
+        aim.start();
         aim.update(out, 0.016);
         aim.update(out, 0.016);
         aim.target = new Vector3(30, -8, -5);
-        if (restart) aim.activate();
+        if (restart) aim.start();
         aim.update(out, 0.016);
         return projectToScreen(out, 1, aim.target);
       };
@@ -667,29 +667,29 @@ describe('RotationComposerAimThree', () => {
         damping: 0,
       });
       const out = cameraState.create();
-      aim.activate();
+      aim.start();
       aim.update(out, 0.016);
 
       aim.target = new Vector3(0.5, 0, -10);
-      aim.activate();
+      aim.start();
       aim.update(out, 0.016);
 
       expect(projectToScreen(out, 1, aim.target).x).toBeCloseTo(0, 5);
     });
   });
 
-  it('a reactivation snaps even when the target only resolves a frame later (real bug: it eased from the old shot)', () => {
+  it('a restart snaps even when the target only resolves a frame later (real bug: it eased from the old shot)', () => {
     const ref: { current: Object3D | null } = { current: new Object3D() };
     ref.current!.position.set(10, 0, -10);
     const aim = new RotationComposerAimThree(ref, { deadZone: [0.9, 0.9], damping: 0.5 });
     const out = cameraState.create();
-    aim.activate();
+    aim.start();
     aim.update(out, 0.016);
     ref.current!.position.set(15, 0, -10);
     for (let i = 0; i < 5; i++) aim.update(out, 0.016);
 
     ref.current = null;
-    aim.activate();
+    aim.start();
     aim.update(out, 0.016);
     ref.current = new Object3D();
     ref.current.position.set(-30, -8, -5);
@@ -700,7 +700,7 @@ describe('RotationComposerAimThree', () => {
     expect(screen.y).toBeCloseTo(0, 5);
   });
 
-  describe('activate', () => {
+  describe('start', () => {
     it('eases once from the inherited rotation', () => {
       const target = new Vector3(10, 0, -10);
       const aim = new RotationComposerAimThree(target, {
@@ -710,7 +710,7 @@ describe('RotationComposerAimThree', () => {
         damping: 0.5,
       });
       const out = cameraState.create();
-      aim.activate(out);
+      aim.start(out);
 
       aim.update(out, 0.016);
       const eased = projectToScreen(out, 1, target);
@@ -718,8 +718,8 @@ describe('RotationComposerAimThree', () => {
       expect(Math.abs(eased.x) + Math.abs(eased.y)).toBeGreaterThan(0.01);
 
       aim.target = new Vector3(30, -8, -5);
-      aim.activate();
-      aim.update(out, 0.016); // a later activation snaps as usual
+      aim.start();
+      aim.update(out, 0.016); // a later restart snaps as usual
       expect(projectToScreen(out, 1, aim.target).x).toBeCloseTo(0, 5);
     });
 
@@ -729,12 +729,12 @@ describe('RotationComposerAimThree', () => {
         { screenPosition: [0, 0], aspect: 1, deadZone: [0, 0], damping: 0.5 },
       );
       const out = cameraState.create();
-      aim.activate(out);
+      aim.start(out);
       aim.update(out, 0.016);
       expect(out.quaternion).toEqual([0, 0, 0, 1]);
 
       aim.target = new Vector3(10, 0, -10);
-      aim.activate();
+      aim.start();
       aim.update(out, 0.016);
       expect(projectToScreen(out, 1, aim.target).x).toBeCloseTo(0, 5);
     });
@@ -750,7 +750,7 @@ describe('RotationComposerAimThree', () => {
       aim.lookaheadSmoothing = 10;
       setup(aim);
       const out = cameraState.create();
-      aim.activate();
+      aim.start();
       aim.update(out, dt);
       return { target, aim, out };
     }
@@ -782,13 +782,13 @@ describe('RotationComposerAimThree', () => {
       expect(out.lookAtTarget[0] - target.x).toBeCloseTo(5, 1);
     });
 
-    it('starts over on activation and when the target changes', () => {
+    it('clears prediction on restart and when the target changes', () => {
       const { target, aim, out } = moving(() => {});
       for (let i = 0; i < 60; i++) {
         target.x += 10 * dt;
         aim.update(out, dt);
       }
-      aim.activate();
+      aim.start();
       aim.update(out, dt);
       expect(out.lookAtTarget[0]).toBeCloseTo(target.x, 4);
 

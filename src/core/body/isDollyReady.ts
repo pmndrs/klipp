@@ -14,6 +14,6 @@ export type SplineDollyLike = {
 
 export function isDollyReady(body: BodyPiece | null): body is BodyPiece & SplineDollyLike & { spline: Spline } {
   if (!body || body.enabled === false || !('spline' in body) || !body.spline) return false;
-  // A nearest-point dolly can have a path but still be waiting for its first target.
+  // A nearest-point dolly can have a path but still be missing its target this frame.
   return (!('ready' in body) || body.ready !== false) && 'positionUnits' in body && 'state' in body;
 }

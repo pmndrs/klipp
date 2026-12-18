@@ -14,7 +14,7 @@ const FRAMES = 60;
 
 type Run = { out: CameraState; data: object };
 
-function start(piece: Piece, data = piece.create()): Run {
+function createRun(piece: Piece, data = piece.create()): Run {
   piece.settings?.(data);
   return { out: cameraState.create(), data };
 }
@@ -33,7 +33,7 @@ function play(piece: Piece, run: Run, from: number, to: number, variant = 0): un
   return frames;
 }
 
-const withState = pieces.filter((piece) => piece.activate);
+const withState = pieces.filter((piece) => piece.start);
 const named = (list: Piece[]) => list.map((piece) => [piece.name, piece] as const);
 
 describe('the piece contract', () => {
@@ -51,7 +51,7 @@ describe('the piece contract', () => {
     [aims, 'position'],
   ] as const) {
     it.each(named(group))(`%s: leaves the camera's ${field} alone`, (_name, piece) => {
-      const { out, data } = start(piece);
+      const { out, data } = createRun(piece);
       out.position = [3, 1, 5];
       out.quaternion = [0, 1, 0, 0];
       for (let i = 0; i < 3; i++) {
@@ -103,22 +103,22 @@ describe('the piece contract', () => {
   });
 
   it.each(named(withState))('%s: leaves fields owned by the host alone', (_name, piece) => {
-    const run = start(piece);
+    const run = createRun(piece);
     const host = { phase: 'paused', source: [1, 2, 3] };
     Object.assign(run.data, structuredClone(host));
-    piece.activate!(run.data);
+    piece.start!(run.data);
     step(piece, run, 0);
     expect(run.data).toMatchObject(host);
   });
 
   it.each(named(pieces))('%s: the same frames give the same shot', (_name, piece) => {
-    expect(play(piece, start(piece), 0, FRAMES)).toEqual(play(piece, start(piece), 0, FRAMES));
+    expect(play(piece, createRun(piece), 0, FRAMES)).toEqual(play(piece, createRun(piece), 0, FRAMES));
   });
 
   it.each(named(pieces))('%s: two of them share nothing', (_name, piece) => {
-    const alone = [play(piece, start(piece), 0, FRAMES, 0), play(piece, start(piece), 0, FRAMES, 1)];
-    const a = start(piece);
-    const b = start(piece);
+    const alone = [play(piece, createRun(piece), 0, FRAMES, 0), play(piece, createRun(piece), 0, FRAMES, 1)];
+    const a = createRun(piece);
+    const b = createRun(piece);
     const together: unknown[][] = [[], []];
     for (let i = 0; i < FRAMES; i++) {
       together[0].push(snapshot(a, step(piece, a, i, 0)));
@@ -128,7 +128,7 @@ describe('the piece contract', () => {
   });
 
   it.each(named(withState))('%s: a copy of its state goes on the same way', (_name, piece) => {
-    const original = start(piece);
+    const original = createRun(piece);
     play(piece, original, 0, FRAMES / 2);
     const copy = structuredClone(original);
     expect(play(piece, copy, FRAMES / 2, FRAMES)).toEqual(play(piece, original, FRAMES / 2, FRAMES));
@@ -137,9 +137,9 @@ describe('the piece contract', () => {
   it.each(named(withState))(
     '%s: restarting a warm solver matches a fresh run with the same controls',
     (name, piece) => {
-      const warm = start(piece);
+      const warm = createRun(piece);
       play(piece, warm, 0, 15);
-      const fresh = start(piece);
+      const fresh = createRun(piece);
       const keep: Record<string, string[]> = {
         orbitFollow: ['horizontal', 'vertical', 'radial'],
         panTilt: ['pan', 'tilt'],
@@ -151,17 +151,17 @@ describe('the piece contract', () => {
         if (name === 'orbitFollow') value.idleTime = 0;
         Reflect.set(fresh.data, field, value);
       }
-      piece.activate!(warm.data);
+      piece.start!(warm.data);
       expect(warm.data).toEqual(fresh.data);
       warm.out = structuredClone(fresh.out);
       expect(play(piece, warm, 15, 30, 1)).toEqual(play(piece, fresh, 15, 30, 1));
     },
   );
 
-  it.each(named(withState))('%s: a new state is one that was just activated', (_name, piece) => {
-    const fresh = start(piece);
-    const started = start(piece);
-    piece.activate!(started.data);
+  it.each(named(withState))('%s: a new store behaves like a fresh start', (_name, piece) => {
+    const fresh = createRun(piece);
+    const started = createRun(piece);
+    piece.start!(started.data);
     expect(started.data).toEqual(fresh.data);
     expect(play(piece, started, 0, FRAMES)).toEqual(play(piece, fresh, 0, FRAMES));
   });

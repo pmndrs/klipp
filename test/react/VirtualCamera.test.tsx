@@ -330,7 +330,7 @@ describe('VirtualCamera - active prop', () => {
     function Writer({ onCall }: { onCall: (event: string) => void }) {
       const controller = useVirtualCamera();
       useEffect(
-        () => controller.setBody({ activate: () => onCall('activate'), update: () => onCall('update') }),
+        () => controller.setBody({ start: () => onCall('start'), update: () => onCall('update') }),
         [controller, onCall],
       );
       return null;
@@ -350,7 +350,7 @@ describe('VirtualCamera - active prop', () => {
     await renderer.update(scene(true));
     await renderer.advanceFrames(2, 0.1);
 
-    expect(seen).toEqual(['activate', 'update', 'update', 'update', 'activate', 'update', 'update']);
+    expect(seen).toEqual(['start', 'update', 'update', 'update', 'start', 'update', 'update']);
   });
 });
 

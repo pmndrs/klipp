@@ -122,7 +122,7 @@ describe('orbitFollow.update', () => {
   it('primes the axes from a position, on the same ray at the current radius', () => {
     const { state, target, out, step } = setup();
     vec3.set(target.position, 1, 0, 0);
-    orbitFollow.activate(state, { position: [1 - 3, 3, 0] });
+    orbitFollow.start(state, { position: [1 - 3, 3, 0] });
     step();
     expect(state.horizontal.value).toBeCloseTo(90, 9);
     expect(state.vertical.value).toBeCloseTo(45, 9);
@@ -136,7 +136,7 @@ describe('orbitFollow.update', () => {
     state.targetOffset = [0, 1, 0];
     target.hasRotation = true;
     quat.copy(target.rotation, yaw(90));
-    orbitFollow.activate(state, { position: [5, 1, 0] });
+    orbitFollow.start(state, { position: [5, 1, 0] });
     step();
     expect(state.horizontal.value).toBeCloseTo(0, 9);
     expect(state.vertical.value).toBeCloseTo(0, 9);
@@ -145,7 +145,7 @@ describe('orbitFollow.update', () => {
 
   it('waits with priming until there is a target', () => {
     const { state, target, out, step } = setup();
-    orbitFollow.activate(state, { position: [0, 0, -5] });
+    orbitFollow.start(state, { position: [0, 0, -5] });
     orbitFollow.update(out, state, null, 0.016);
     expect(state.horizontal.value).toBe(0);
     vec3.set(target.position, 0, 0, 0);
@@ -153,12 +153,12 @@ describe('orbitFollow.update', () => {
     expect(Math.abs(state.horizontal.value)).toBeCloseTo(180, 9);
   });
 
-  it('restarts the wait for recentering on activation', () => {
+  it('resets the recentering timer on restart', () => {
     const { state, target, out } = setup();
     state.horizontal.recentering = { enabled: true, wait: 0.5, time: 0.2 };
     inputAxis.setValue(state.horizontal, 30);
     state.horizontal.idleTime = 10;
-    orbitFollow.activate(state);
+    orbitFollow.start(state);
     orbitFollow.update(out, state, target, 0.016);
     expect(state.horizontal.value).toBe(30);
   });
@@ -288,9 +288,9 @@ describe('orbitFollow rotation damping bypass', () => {
     }
   });
 
-  it('is the turn of the orbit between frames, and identity on activation and without a target', () => {
+  it('is the turn of the orbit between frames, and identity on restart and without a target', () => {
     const { state, out, step } = setup();
-    orbitFollow.activate(state);
+    orbitFollow.start(state);
     orbitFollow.update(out, state, targetPose.create(), 0.016);
     expect(out.rotationDampingBypass).toEqual([0, 0, 0, 1]);
 
@@ -342,7 +342,7 @@ describe('orbitFollow threeRing', () => {
 
     const { state, step } = setup();
     state.orbitStyle = 'threeRing';
-    orbitFollow.activate(state, { position: position });
+    orbitFollow.start(state, { position: position });
     step();
     expect(state.horizontal.value).toBeCloseTo(30, 6);
     expect(state.vertical.value).toBeCloseTo(45, 4);
@@ -473,7 +473,7 @@ it('inspecting the orbit before the first sample leaves the binding unassigned',
   const orbit = orbitFollow.create({ bindingMode: 'lockToTargetOnAssign' });
   const target = targetPose.create();
   target.hasRotation = true;
-  orbitFollow.activate(orbit, { position: [1, 2, 3] });
+  orbitFollow.start(orbit, { position: [1, 2, 3] });
   orbitFollow.center(vec3.create(), orbit, target);
   orbitFollow.axesAlong(orbit, target, [1, 0, 0]);
   expect(orbit.tracker.assigned).toBe(false);

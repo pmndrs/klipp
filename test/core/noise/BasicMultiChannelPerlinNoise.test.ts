@@ -20,7 +20,7 @@ const seeded = (position: Vec3, rotation?: Vec3, seed = 3, frequencyGain = 1, am
 /** Size of the position offset one update adds to a fresh camera at the origin. */
 function offset(noise: BasicMultiChannelPerlinNoise, dt: number, restart = false) {
   const out = cameraState.create();
-  if (restart) noise.activate();
+  if (restart) noise.start();
   noise.update(out, dt);
   return vec3.length(out.position);
 }
@@ -116,13 +116,13 @@ describe('BasicMultiChannelPerlinNoise', () => {
       expect(offset(noise, 0.016)).toBeCloseTo(0, 5);
     });
 
-    it('activation jumps to the current amplitudeGain, where a plain update would ease', () => {
+    it('a restart jumps to the current amplitudeGain, where a plain update would ease', () => {
       // an undamped twin with the same seed and dt sequence gives the full-gain sample to compare against
       const run = (restart: boolean) => {
         const reference = seeded([5, 5, 5]);
         const damped = seeded([5, 5, 5], undefined, 3, 1, 0.5);
         for (const noise of [reference, damped]) {
-          noise.activate();
+          noise.start();
           noise.update(cameraState.create(), 0.1);
           noise.amplitudeGain = 0;
           noise.update(cameraState.create(), 0.016);

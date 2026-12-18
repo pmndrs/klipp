@@ -26,7 +26,7 @@ export class HardLockToTargetBody<T = TargetPose | null> implements HardLockToTa
   }
 
   readonly pendingStart = pendingPosition(this.state);
-  activate = (from?: Readonly<Partial<CameraState>>): void => hardLockToTarget.activate(this.state, from);
+  start = (from?: Readonly<Partial<CameraState>>): void => hardLockToTarget.start(this.state, from);
 
   update = (out: CameraState, dt: number): void => {
     hardLockToTarget.update(out, this, this.readTarget()?.position ?? null, dt);

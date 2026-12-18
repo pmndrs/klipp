@@ -104,7 +104,7 @@ describe('GroupFramingExtensionThree', () => {
     const extension = new GroupFramingExtensionThree(new TargetGroup(unit()), { padding: 0, aspect: 1, damping: 0.5 });
     const out = camera();
     out.fov = 0;
-    extension.activate();
+    extension.start();
     extension.update(out, 0.1);
     expect(out.position).toEqual([0, 0, 0]);
 
@@ -615,11 +615,11 @@ describe('GroupFramingExtensionThree', () => {
           damping: 0.5,
         });
         const out = camera();
-        extension.activate();
+        extension.start();
         extension.update(out, 0.1);
         extension.update(out, 0.1);
         group.members[0].radius = 10;
-        if (restart) extension.activate();
+        if (restart) extension.start();
         extension.update(out, 0.1);
         return out.position[2];
       };
@@ -636,13 +636,13 @@ describe('GroupFramingExtensionThree', () => {
         damping: 0.5,
       });
       const out = camera();
-      extension.activate();
+      extension.start();
       extension.update(out, 0.1);
       extension.update(out, 0.1);
 
       const members = group.members;
       group.members = [];
-      extension.activate();
+      extension.start();
       extension.update(out, 0.1);
       group.members = [{ ...members[0], radius: 10 }];
       extension.update(out, 0.1);

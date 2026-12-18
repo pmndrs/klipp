@@ -84,7 +84,7 @@ const piece = /* @__PURE__ */ definePiece<PositionComposerParams, PositionCompos
   }),
   positionStart,
 );
-export const { create, createParams, createState, activate } = piece;
+export const { create, createParams, createState, start } = piece;
 export const schema = /* @__PURE__ */ dataSchema(create, { damping: 'damping', maxSpeed: 'number' });
 
 /** Only extents with a dead zone or hard limit are read, so callers can skip resolving them otherwise. */
@@ -113,7 +113,7 @@ export function update(out: CameraState, params: Input, targetPose: TargetPose |
   const state = piece.stateOf(params);
   if (!targetPose || !cameraSpace.hasView(out, params.orthographic)) return;
   const from = positionStart.take(state);
-  const activating = !state.hasActiveDesiredPosition;
+  const firstSample = !state.hasActiveDesiredPosition;
   if (from) {
     vec3.copy(out.position, from);
     damping.start(state.depthDamper);
@@ -149,8 +149,8 @@ export function update(out: CameraState, params: Input, targetPose: TargetPose |
   let desiredDepth = params.cameraDistance;
   let insideDepthDeadZone = false;
 
-  // A fresh activation has no meaningful previous camera position for this check.
-  if (!activating && params.depthDeadZone > 0) {
+  // The first sample has no previous camera position for this check.
+  if (!firstSample && params.depthDeadZone > 0) {
     const depthError = currentDepth - params.cameraDistance;
     insideDepthDeadZone = Math.abs(depthError) <= params.depthDeadZone;
     if (!insideDepthDeadZone) {
@@ -185,8 +185,8 @@ export function update(out: CameraState, params: Input, targetPose: TargetPose |
   let desiredScreenY = params.screenPosition[1];
   let insideDeadZone = false;
 
-  // A fresh activation has no meaningful previous camera position for this check.
-  if (!activating && (params.deadZone[0] > 0 || params.deadZone[1] > 0)) {
+  // The first sample has no previous camera position for this check.
+  if (!firstSample && (params.deadZone[0] > 0 || params.deadZone[1] > 0)) {
     const halfDeadWidth = params.deadZone[0];
     const halfDeadHeight = params.deadZone[1];
     // Cap the extent to prevent an oversized target from overshooting the zone.

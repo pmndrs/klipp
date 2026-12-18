@@ -33,7 +33,7 @@ export class FollowBody<T = TargetPose | null> implements FollowParams {
   }
 
   readonly pendingStart = pendingPosition(this.state);
-  activate = (from?: Readonly<Partial<CameraState>>): void => follow.activate(this.state, from);
+  start = (from?: Readonly<Partial<CameraState>>): void => follow.start(this.state, from);
 
   update = (out: CameraState, dt: number): void => {
     if (this.target !== this.lastTarget) {

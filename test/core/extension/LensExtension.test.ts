@@ -112,10 +112,10 @@ describe('LensExtension', () => {
       expect(extension.update(out, 0.1)).toBe(false);
     });
 
-    it('activate starts from the inherited lens as seen through the zoom', () => {
+    it('inherits the lens as seen through the zoom', () => {
       const extension = new LensExtension({ fov: 50, orthographicSize: 4, fovDamping: 1, orthographicSizeDamping: 1 });
       extension.zoom.setValue(Math.log(2));
-      extension.activate({ fov: 60, orthographicSize: 2 });
+      extension.start({ fov: 60, orthographicSize: 2 });
       const out = cameraState.create();
       extension.update(out, 1e-9);
       expect(out.fov).toBeCloseTo(60, 6);
@@ -221,7 +221,7 @@ describe('LensExtension', () => {
         nearDamping: 1,
       });
       const out = cameraState.create();
-      extension.activate({ fov: 30, orthographicSize: 2 });
+      extension.start({ fov: 30, orthographicSize: 2 });
 
       extension.update(out, 0.1);
       expect(out.fov).toBeGreaterThan(30);
@@ -231,20 +231,20 @@ describe('LensExtension', () => {
       expect(out.near).toBe(5);
 
       extension.fov = 20;
-      extension.activate();
+      extension.start();
       extension.update(out, 0.1);
       expect(out.fov).toBe(20);
     });
 
-    it('activation snaps to a changed value, where a plain update would ease', () => {
+    it('a restart snaps to a changed value, where a plain update would ease', () => {
       const run = (restart: boolean) => {
         const extension = new LensExtension({ fov: 50, fovDamping: 0.5 });
         const out = cameraState.create();
-        extension.activate();
+        extension.start();
         extension.update(out, 0.1);
         extension.update(out, 0.1);
         extension.fov = 100;
-        if (restart) extension.activate();
+        if (restart) extension.start();
         extension.update(out, 0.1);
         return out.fov;
       };
@@ -258,13 +258,13 @@ describe('LensExtension', () => {
 it('a later partial start replaces every pending lens field', () => {
   const lens = new LensExtension({ fov: 90, near: 1, fovDamping: 1, nearDamping: 1 });
   const out = cameraState.create();
-  lens.activate({ fov: 30, near: 0.1 });
-  lens.activate({ near: 0.2 });
+  lens.start({ fov: 30, near: 0.1 });
+  lens.start({ near: 0.2 });
   lens.update(out, 1 / 60);
   expect(out.fov).toBe(90);
   expect(out.near).toBeGreaterThan(0.2);
   expect(out.near).toBeLessThan(0.21);
-  lens.activate();
+  lens.start();
   lens.update(out, 1 / 60);
   expect(out.near).toBe(1);
 });

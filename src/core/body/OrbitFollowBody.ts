@@ -70,7 +70,7 @@ export class OrbitFollowBody<T = TargetPose | null> implements OrbitFollowParams
   }
 
   readonly pendingStart = pendingPosition(this.state);
-  activate = (from?: Readonly<Partial<CameraState>>): void => orbitFollow.activate(this.state, from);
+  start = (from?: Readonly<Partial<CameraState>>): void => orbitFollow.start(this.state, from);
 
   private resolveTarget(): TargetPose | null {
     if (this.target !== this.lastTarget) {

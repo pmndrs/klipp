@@ -43,7 +43,7 @@ export class RotationComposerAim<T = TargetPose | null> implements RotationCompo
   }
 
   readonly pendingStart = pendingRotation(this.state);
-  activate = (from?: Readonly<Partial<CameraState>>): void => rotationComposer.activate(this.state, from);
+  start = (from?: Readonly<Partial<CameraState>>): void => rotationComposer.start(this.state, from);
 
   update = (out: CameraState, dt: number): void => {
     const pose = this.lookAt === 'body' ? this.readBodyTarget(out) : this.readTarget();

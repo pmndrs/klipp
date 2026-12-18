@@ -73,7 +73,7 @@ function frame(dt: number) {
 
 The first frame with a target snaps to it. Change a setting like `body.damping` in place to keep the current motion. When switching targets, call `follow.retarget(body)` to capture the new target's orientation while keeping the damping.
 
-Call `follow.activate(body)` to start over or `follow.activate(body, previousShot)` to ease from a copy of the shot's position. Only the latest start applies. It waits for a target, even if you reuse `previousShot` in the meantime.
+Call `follow.start(body)` to start over or `follow.start(body, previousShot)` to ease from a copy of the shot's position. Only the latest start applies. It waits for a target, even if you reuse `previousShot` in the meantime.
 
 In a scene with another [up](/api/klipp#up), pass it as the last argument of a Body's `update` and of `klippState.tick`, like `follow.update(camera, body, player, dt, [0, 0, 1])`.
 
@@ -97,7 +97,8 @@ function frame(dt: number) {
 
 - `create()` works without arguments. Each call produces independent defaults, including vectors and axes.
 - `schema` describes the fields of `create()` using [Standard JSON Schema](https://standardschema.dev/json-schema).
-- `activate(store, from?)` starts a new run for a piece with memory. It clears smoothing history and preserves settings and controls.
+- `start(store, from?)` starts a new run for a piece with memory. It clears smoothing history and preserves settings and controls. A fresh store can go straight into `update`.
+- Only use targets and dolly placements supplied this frame. For example, check `dolly.hasPlacement` before using `dolly.distance` to bank the camera.
 - A frame reads its inputs from the arguments. For example, `impulseListener.update` takes the impulse field and time. The noise seed is a setting.
 
 Klipp's tests hold every piece to these, and compare a camera composed from the namespaces to a `VirtualCamera` with the same pieces, frame for frame. That camera also shows the order a frame runs in:
@@ -149,9 +150,9 @@ function frame(dt: number) {
 }
 ```
 
-Call `follow.create()` once per camera so each owns its vectors and tracker. Write through a live query row. For example, `follow.activate(world.query(FollowCamera).get(camera), previousShot)` starts the camera from a copy of the previous position.
+Call `follow.create()` once per camera so each owns its vectors and tracker. Write through a live query row. For example, `follow.start(world.query(FollowCamera).get(camera), previousShot)` starts the camera from a copy of the previous position.
 
-The query above pauses disabled cameras. To start fresh on re-enable, call `follow.activate(row)` unless `row.hasInitialPosition` is still waiting for a pose. Call `follow.retarget(row)` when the relation changes.
+The query above pauses disabled cameras. To start fresh on re-enable, call `follow.start(row)` unless `row.hasInitialPosition` is still waiting for a pose. Call `follow.retarget(row)` when the relation changes.
 
 The complete system in `examples/koota/FollowCamera.ts` uses a queryable `FollowRunning` tag, handles deferred changes and excludes disabled cameras from selection.
 

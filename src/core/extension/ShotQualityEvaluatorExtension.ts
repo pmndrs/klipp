@@ -38,7 +38,7 @@ export class ShotQualityEvaluatorExtension implements ShotQualityEvaluatorParams
     Object.assign(this, shotQualityEvaluator.createParams(options));
   }
 
-  activate = (from?: Readonly<Partial<CameraState>>): void => shotQualityEvaluator.activate(this.state, from);
+  start = (from?: Readonly<Partial<CameraState>>): void => shotQualityEvaluator.start(this.state, from);
 
   update = (out: CameraState): void =>
     shotQualityEvaluator.update(out, this, this.obstacles ?? this.camera?.klipp?.obstacles ?? null);

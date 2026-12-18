@@ -27,18 +27,20 @@ camera.addNoise({ update });     // stacks
 
 ## Optional members
 
+A piece can start in standby and keep running through several camera switches. Use `start` and `stop` for the piece’s run. Use `onCameraActivated` for a move that restarts each time the mixer picks the camera.
+
 | Member | What it does |
 | ------ | ------------ |
-| `activate(from?)` | Reset smoothing when a run starts. Copy any fields you need from the optional `Readonly<Partial<CameraState>>` before returning. |
-| `deactivate()` | Release resources once when the piece is disabled, removed, restarted or its camera stops. An outgoing camera can keep running through a blend. |
-| `pendingStart` | If inheritance can wait for input, store a copy in `capture(from?)` while disabled. On re-enable, `read()` supplies any unconsumed fields to `activate`. |
+| `start(from?)` | Reset smoothing when a run starts. Copy any fields you need from the optional `Readonly<Partial<CameraState>>` before returning. |
+| `stop()` | Release resources once when the piece is disabled, removed, restarted or its camera stops. An outgoing camera can keep running through a blend. |
+| `pendingStart` | If inheritance can wait for input, store a copy in `capture(from?)` while disabled. On re-enable, `read()` supplies any unconsumed fields to `start`. |
 | `aspect` | Kept up to date with the aspect ratio of the part of the viewport the [insets](/api/klipp#insets) leave free. |
 | `freeHeight` | Kept up to date with the share of the viewport's height the insets leave free. Multiply the view's height by it to frame in that part. |
 | `orthographic` | Kept up to date with whether the camera is [orthographic](/api/klipp#orthographic-cameras). |
 | `cameraBody` | Kept up to date with the camera's Body, for a piece that follows what the Body does. |
 | `inputAxes` | Axes an [input controller](/input/input-controller) can drive, by name. |
 | `camera` | Set to the camera the piece is on, to ask for a frame: `this.camera?.klipp?.requestFrame()`. |
-| `onActivated` | Called each time the camera becomes the active one among its siblings, before its next update. For a move that starts over with every shot. |
+| `onCameraActivated` | Called when the mixer selects the camera, before the piece’s next update. |
 | `applyAfter` | When an Extension runs: `'start'` before the Body, to set the lens; `'body'` right after the Body, to limit where it put the camera; `'aim'`, the default, after the Aim; `'finalize'` last, after the Noise, to judge the finished shot. With `'start'` and `'body'`, only set the lens or limit the position: an offset would carry over to the next frame. |
 | `enabled` | `false` skips the piece, keeping its place. A running piece starts fresh when enabled again. |
 
@@ -60,7 +62,7 @@ export function pointerDrift(pointer: { x: number; y: number }, strength = 6, da
   let pitch = 0;
 
   return {
-    activate: () => {
+    start: () => {
       yawDamper.reset();
       pitchDamper.reset();
     },

@@ -117,7 +117,7 @@ function withFunctions(): CameraState[] {
     quat.identity(shot.rotationDampingBypass);
     shot.shotQuality = 1;
 
-    // No `activate` anywhere before the first frame: a new state has not started yet.
+    // No `start` anywhere before the first frame: a new state has not started yet.
     lens.update(shot, camera.lens, dt);
     follow.update(shot, camera.follow, target, dt, shot.referenceUp);
     rotateWithFollowTarget.update(shot, camera.turn, target.rotation, dt);
@@ -132,7 +132,7 @@ function withFunctions(): CameraState[] {
       camera.wasOff = true;
     } else {
       // Back on is a new activation.
-      if (camera.wasOff) basicMultiChannelPerlin.activate(camera.noise);
+      if (camera.wasOff) basicMultiChannelPerlin.start(camera.noise);
       camera.wasOff = false;
       basicMultiChannelPerlin.update(shot, camera.noise, dt);
     }

@@ -23,7 +23,7 @@ const piece = /* @__PURE__ */ definePiece<HardLockToTargetParams, HardLockToTarg
   () => ({ ...positionStart.create(), damper: damping.createVector3State() }),
   positionStart,
 );
-export const { create, createParams, createState, activate } = piece;
+export const { create, createParams, createState, start } = piece;
 export const schema = /* @__PURE__ */ dataSchema(create, { damping: 'damping', maxSpeed: 'number' });
 
 /** Moves `out` onto `targetPosition`, optionally damped. A `null` target leaves `out` as is. */

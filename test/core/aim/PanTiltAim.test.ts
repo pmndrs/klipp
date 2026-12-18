@@ -6,6 +6,8 @@ import * as cameraState from '../../../src/core/cameraState';
 import * as inputAxis from '../../../src/core/input/axis';
 import * as targetPose from '../../../src/core/targetPose';
 import { PanTiltAim } from '../../../src/core/aim/PanTiltAim';
+import { BlendCurves } from '../../../src/core/blend/BlendCurves';
+import { BlendHints } from '../../../src/core/blend/BlendHints';
 import { Klipp } from '../../../src/core/Klipp';
 import { VirtualCamera } from '../../../src/core/VirtualCamera';
 
@@ -27,6 +29,66 @@ describe('PanTiltAim', () => {
 
   const forward = (out: { quaternion: [number, number, number, number] }): Vec3 =>
     vec3.transformQuat(vec3.create(), [0, 0, -1], out.quaternion);
+
+  it.each(['lookAt', 'setFromRotation', 'delta', 'setValue'] as const)(
+    'honors %s after an inherited start and before the first frame',
+    (command) => {
+      const quaternion = quat.setAxisAngle(quat.create(), [0, 1, 0], -Math.PI / 4);
+      const camera = new VirtualCamera('look', { initialState: { quaternion } });
+      const aim = new PanTiltAim();
+      camera.aim = aim;
+      if (command === 'lookAt') aim.lookAt([1, 0, 0]);
+      if (command === 'setFromRotation') aim.setFromRotation([0, -Math.SQRT1_2, 0, Math.SQRT1_2]);
+      if (command === 'delta') aim.pan.applyDelta(45);
+      if (command === 'setValue') aim.pan.setValue(90);
+
+      camera.update(camera.state, 1 / 60);
+      expect(aim.pan.value).toBeCloseTo(90);
+      camera.update(camera.state, 1 / 60);
+      expect(aim.pan.value).toBeCloseTo(90);
+    },
+  );
+
+  it('preserves input received while an inherited start waits for re-enable', () => {
+    const quaternion = quat.setAxisAngle(quat.create(), [0, 1, 0], -Math.PI / 4);
+    const camera = new VirtualCamera('look', { initialState: { quaternion } });
+    const aim = new PanTiltAim();
+    aim.enabled = false;
+    camera.aim = aim;
+    camera.update(camera.state, 1 / 60);
+    aim.pan.applyDelta(10);
+    aim.enabled = true;
+    camera.update(camera.state, 1 / 60);
+    expect(aim.pan.value).toBeCloseTo(55);
+  });
+
+  it('eases a new command from the inherited direction', () => {
+    const aim = new PanTiltAim();
+    const out = cameraState.create();
+    aim.start({ quaternion: quat.setAxisAngle(quat.create(), [0, 1, 0], -Math.PI / 4) });
+    aim.lookAt([1, 0, 0], { damping: 0.3 });
+    aim.update(out, 0);
+    expect(aim.pan.value).toBeCloseTo(45);
+    aim.update(out, 1 / 60);
+    expect(aim.pan.value).toBeGreaterThan(45.01);
+    expect(aim.pan.value).toBeLessThan(90);
+  });
+
+  it('inherits the world direction in the receiving camera’s frame', () => {
+    const klipp = new Klipp({ defaultBlend: { curve: BlendCurves.cut, time: 0 } });
+    const outgoing = new VirtualCamera('out', {
+      priority: 10,
+      initialState: { referenceUp: [0, Math.SQRT1_2, Math.SQRT1_2] },
+    });
+    const incoming = new VirtualCamera('in', { priority: 1, hints: BlendHints.inheritPosition });
+    incoming.aim = new PanTiltAim();
+    klipp.add(outgoing);
+    klipp.add(incoming);
+    klipp.update(1 / 60);
+    incoming.priority = 20;
+    klipp.update(1 / 60);
+    expect(forward(incoming.state)[2]).toBeCloseTo(-1);
+  });
 
   it('looks at a point from where the camera is on the next frame, right away or eased', () => {
     const aim = new PanTiltAim();

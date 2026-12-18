@@ -55,7 +55,7 @@ const piece = /* @__PURE__ */ definePiece<DeoccluderParams, DeoccluderState>(
     occludedTime: 0,
   }),
 );
-export const { create, createParams, createState, activate } = piece;
+export const { create, createParams, createState, start } = piece;
 export const schema = /* @__PURE__ */ dataSchema(create, {
   dampingWhenOccluded: 'damping',
   damping: 'damping',

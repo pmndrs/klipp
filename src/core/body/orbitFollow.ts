@@ -128,7 +128,7 @@ const piece = /* @__PURE__ */ definePiece<OrbitFollowParams, OrbitFollowState>(
     },
   },
 );
-export const { create, createParams, createState, activate } = piece;
+export const { create, createParams, createState, start } = piece;
 export const schema = /* @__PURE__ */ dataSchema(
   create,
   { damping: 'damping', rotationDamping: 'damping', maxSpeed: 'number' },

@@ -38,9 +38,9 @@ test('last start wins even when deferred and the original shot mutates', () => {
   const start = cameraState.create();
   world.defer(() => {
     start.position[0] = 20;
-    follow.activate(bodies.get(camera), start);
+    follow.start(bodies.get(camera), start);
     start.position[0] = 40;
-    follow.activate(bodies.get(camera), start);
+    follow.start(bodies.get(camera), start);
     start.position[0] = 90;
   });
   assert.ok(camera.get(FollowCamera)!.hasInitialPosition);
@@ -56,8 +56,8 @@ test('last start wins even when deferred and the original shot mutates', () => {
   assert.ok(x < 40 && x > 39);
   frame(dt);
   assert.ok(camera.get(Shot)!.position[0] < x);
-  follow.activate(bodies.get(camera), start);
-  follow.activate(bodies.get(camera));
+  follow.start(bodies.get(camera), start);
+  follow.start(bodies.get(camera));
   assert.ok(camera.has(FollowRunning));
   assert.ok(!camera.get(FollowCamera)!.hasInitialPosition);
   frame(dt);
@@ -77,7 +77,7 @@ test('restart clears history before a pose exists, retains settings and tracker 
   const mem = camera.get(FollowCamera)!.tracker;
   assert.equal(mem.assigned, true);
   target.remove(Pose);
-  follow.activate(bodies.get(camera));
+  follow.start(bodies.get(camera));
   assert.equal(camera.get(FollowCamera)!.tracker, mem);
   assert.deepEqual(mem, tracker.createState());
   assert.equal(camera.get(FollowCamera)!.damping, 0.6);
@@ -101,7 +101,7 @@ test('changing target preserves damping, losing a target preserves history and p
   frame(dt);
   assert.ok(camera.has(FollowRunning));
   assert.equal(camera.get(Shot)!.hasTarget, false);
-  follow.activate(bodies.get(camera), { position: [20, 0, 10] });
+  follow.start(bodies.get(camera), { position: [20, 0, 10] });
   frame(dt);
   assert.ok(camera.get(FollowCamera)!.hasInitialPosition);
   camera.add(Follows(target));
@@ -154,9 +154,9 @@ test('class, standalone and live rows agree across missing inputs and repeated s
       const source = cameraState.create();
       source.position[0] = i * 3;
       const from = i === 70 ? undefined : source;
-      follow.activate(bodies.get(camera), from);
-      follow.activate(body, from);
-      classBody.activate(from);
+      follow.start(bodies.get(camera), from);
+      follow.start(body, from);
+      classBody.start(from);
       source.position[0] = -10000;
     }
     out.hasTarget = false;
@@ -179,7 +179,7 @@ test('deferred removal and re-addition starts a fresh run, keeping the target', 
   const target = world.spawn(Pose);
   const camera = world.spawn(Shot, FollowCamera(follow.create()), Follows(target));
   frame(dt);
-  follow.activate(bodies.get(camera), { position: [20, 0, 10] });
+  follow.start(bodies.get(camera), { position: [20, 0, 10] });
   world.defer(() => {
     camera.remove(FollowCamera);
     camera.add(FollowCamera(follow.create({ damping: 0.4 })));
@@ -230,7 +230,7 @@ test('born disabled can receive inheritance before the first update', () => {
   const target = world.spawn(Pose);
   const camera = world.spawn(Shot, Disabled, FollowCamera(follow.create({ damping: 0.4 })), Follows(target));
   assert.ok(!camera.has(FollowRunning));
-  follow.activate(bodies.get(camera), { position: [40, 0, 10] });
+  follow.start(bodies.get(camera), { position: [40, 0, 10] });
   frame(dt);
   assert.ok(camera.get(FollowCamera)!.hasInitialPosition);
   assert.equal(camera.get(Shot)!.position[0], 0);
@@ -243,7 +243,9 @@ test('born disabled can receive inheritance before the first update', () => {
 
 for (const first of [true, false])
   test(
-    'deferred ' + (first ? 'disable then inherit' : 'inherit then disable') + ' retains source through a missing pose',
+    'deferred ' +
+      (first ? 'disable then inherit' : 'inherit then disable') +
+      ' keeps the starting position through a missing pose',
     () => {
       const { world, bodies, frame } = createScene();
       const target = world.spawn(Pose);
@@ -251,7 +253,7 @@ for (const first of [true, false])
       frame(dt);
       world.defer(() => {
         if (first) camera.add(Disabled);
-        follow.activate(bodies.get(camera), { position: [40, 0, 10] });
+        follow.start(bodies.get(camera), { position: [40, 0, 10] });
         if (!first) camera.add(Disabled);
       });
       assert.ok(camera.get(FollowCamera)!.hasInitialPosition);
@@ -308,7 +310,7 @@ test('disable a group at once and keep the inherited start of just one member', 
   frame(dt);
   world.defer(() => {
     for (const e of cams) e.add(Disabled);
-    follow.activate(bodies.get(cams[2]), { position: [100, 0, 0] });
+    follow.start(bodies.get(cams[2]), { position: [100, 0, 0] });
   });
   assert.deepEqual(
     cams.filter((c) => c.get(FollowCamera)!.hasInitialPosition),
@@ -391,14 +393,14 @@ test('a live row writes scalar history and resets only the selected camera', () 
   const a = world.spawn(Shot, Lens(klipp.lens.create({ fov: 45, fovDamping: 0.5 })));
   const b = world.spawn(Shot, Lens(klipp.lens.create({ fov: 60, fovDamping: 0.5 })));
   world.query(Shot, Lens).each((shot, lens) => {
-    klipp.lens.activate(lens, { fov: 30 });
+    klipp.lens.start(lens, { fov: 30 });
     klipp.lens.update(shot, lens, dt);
   });
   const lenses = world.query(Lens);
   const before = b.get(Lens)!.currentFov;
   assert.ok(before > 30 && before < 60);
   assert.equal(a.get(Lens)!.currentFov, a.get(Shot)!.fov);
-  klipp.lens.activate(lenses.get(a));
+  klipp.lens.start(lenses.get(a));
   assert.equal(a.get(Lens)!.currentFov, 0);
   assert.equal(a.get(Lens)!.fov, 45);
   assert.equal(b.get(Lens)!.currentFov, before);

@@ -101,7 +101,7 @@ const piece = /* @__PURE__ */ definePiece<RotationComposerParams, RotationCompos
   }),
   rotationStart,
 );
-export const { create, createParams, createState, activate } = piece;
+export const { create, createParams, createState, start } = piece;
 export const schema = /* @__PURE__ */ dataSchema(
   create,
   { damping: 'damping', maxSpeed: 'number' },
@@ -254,7 +254,7 @@ export function update(out: CameraState, params: Input, targetPose: TargetPose |
   const state = piece.stateOf(params);
   if (!targetPose || !cameraSpace.hasView(out, params.orthographic)) return;
   const from = rotationStart.take(state);
-  const activating = !state.hasActiveDesiredRotation;
+  const firstSample = !state.hasActiveDesiredRotation;
   if (from) {
     quat.copy(out.quaternion, from);
     damping.startVector3(state.damper);
@@ -274,7 +274,7 @@ export function update(out: CameraState, params: Input, targetPose: TargetPose |
   vec3.add(target, target, vec3.transformQuat(scratchOffset, params.targetOffset, scratchTargetRotation));
 
   const { position, referenceUp, quaternion: rotation, rotationDampingBypass: bypass } = out;
-  if (!activating && bypass[3] !== 1) {
+  if (!firstSample && bypass[3] !== 1) {
     turnWithOrbit(rotation, bypass, position, target, referenceUp);
     quat.normalize(
       state.publishedLookRotation,
@@ -317,8 +317,8 @@ export function update(out: CameraState, params: Input, targetPose: TargetPose |
   let desiredY = screenPosition[1];
   let insideDeadZone = false;
 
-  // A fresh activation has no meaningful previous orientation for a dead-zone check.
-  if (!activating && (deadZone[0] > 0 || deadZone[1] > 0)) {
+  // The first sample has no previous orientation for a dead-zone check.
+  if (!firstSample && (deadZone[0] > 0 || deadZone[1] > 0)) {
     // Measure the target using the orientation from before this update.
     const screenPoint = computeScreenPoint(out, target, params);
     const depth = screenPoint[2];

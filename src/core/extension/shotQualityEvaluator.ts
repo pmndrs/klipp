@@ -52,7 +52,7 @@ const piece = /* @__PURE__ */ definePiece<ShotQualityEvaluatorParams, ShotQualit
   }),
   () => ({ occluded: false, offScreen: false }),
 );
-export const { create, createParams, createState, activate } = piece;
+export const { create, createParams, createState, start } = piece;
 export const schema = /* @__PURE__ */ dataSchema(create);
 
 /** Share of the shot quality left when the camera doesn't see its target. */

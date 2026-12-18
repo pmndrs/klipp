@@ -25,6 +25,7 @@ export class InputAxis implements InputAxisData {
   declare rawValue: number;
   declare idleTime: number;
   declare hadDelta: boolean;
+  declare pendingDelta: number | null;
   declare readonly damper: DamperState;
   declare easing: boolean;
   declare easeGoal: number;

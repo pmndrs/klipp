@@ -82,6 +82,8 @@ export type InputAxisData = InputAxisParams & {
   idleTime: number;
   /** Whether a delta arrived since the last update. Internal. */
   hadDelta: boolean;
+  /** Input accumulated while waiting for an inherited value, before range clamping. Internal. */
+  pendingDelta: number | null;
   /** Internal. */
   damper: DamperState;
   /** Whether a move from `easeTo` is under way. Internal. */
@@ -112,6 +114,7 @@ export function create(settings?: InputAxisSettings & { value?: number }): Input
     rawValue: params.value,
     idleTime: 0,
     hadDelta: false,
+    pendingDelta: null,
     damper,
     easing: false,
     easeGoal: 0,
@@ -129,6 +132,7 @@ const clampToRange = (axis: InputAxisData, value: number): number =>
 /** Add an input delta to the axis target. */
 export function applyDelta(axis: InputAxisData, delta: number): void {
   if (delta === 0) return;
+  if (axis.pendingDelta !== null) axis.pendingDelta += delta;
   axis.rawValue = axis.wrap ? axis.rawValue + delta : clampToRange(axis, axis.rawValue + delta);
   axis.idleTime = 0;
   axis.hadDelta = true;
@@ -137,6 +141,7 @@ export function applyDelta(axis: InputAxisData, delta: number): void {
 /** Jump straight to `value`, without easing and without counting as input. Stops a move from `easeTo`. */
 export function setValue(axis: InputAxisData, value: number): void {
   const next = axis.wrap ? value : clampToRange(axis, value);
+  axis.pendingDelta = null;
   axis.value = next;
   axis.rawValue = next;
   axis.damper.velocity = 0;

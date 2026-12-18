@@ -56,7 +56,7 @@ export type Piece<Data = object> = {
   create: () => Data;
   schema: StandardJSONSchemaV1<object, Data>;
   settings?: (data: Data) => void;
-  activate?: (data: Data) => void;
+  start?: (data: Data) => void;
   place?: (out: CameraState, frame: Frame) => void;
   step: (out: CameraState, data: Data, frame: Frame) => unknown;
 };

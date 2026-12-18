@@ -45,9 +45,9 @@ function runFocusPull(retargetAtTick: number | null, reactivateOntoSameTargetFir
   function tickBoth(restartFocused: boolean): void {
     defaultBody.update(defaultState, dt);
     defaultAim.update(defaultState);
-    if (restartFocused) focusedBody.activate();
+    if (restartFocused) focusedBody.start();
     focusedBody.update(focusedState, dt);
-    if (restartFocused) focusedAim.activate();
+    if (restartFocused) focusedAim.start();
     focusedAim.update(focusedState, dt);
   }
 

@@ -43,10 +43,12 @@ export type SplineDollyParams = {
 export type SplineDollyState = PositionStart & {
   /** Where on the path the camera heads this frame, in `positionUnits`: `position`, or the automatic dolly's. */
   currentPosition: number;
-  /** Seconds since activation, and whole runs of a `duration` dolly since then. */
+  /** Seconds since playback started, and whole runs of a `duration` dolly since then. */
   elapsed: number;
   runs: number;
 
+  /** Whether the dolly placed the camera this frame. */
+  hasPlacement: boolean;
   /** Distance along the path the camera stands at, after damping. */
   distance: number;
   damper: DamperState;
@@ -69,12 +71,13 @@ const piece = /* @__PURE__ */ definePiece<SplineDollyParams, SplineDollyState>(
     elapsed: 0,
     runs: 0,
 
+    hasPlacement: false,
     distance: 0,
     damper: damping.createState(),
   }),
   positionStart,
 );
-export const { create, createParams, createState, activate } = piece;
+export const { create, createParams, createState, start } = piece;
 export const schema = /* @__PURE__ */ dataSchema(
   create,
   { damping: 'damping' },
@@ -100,6 +103,7 @@ export function update(
   up: Vec3 = basis.up,
 ): boolean {
   const state = piece.stateOf(params);
+  state.hasPlacement = false;
   const path = params.spline;
   if (!path || path.knots.length === 0 || (params.automaticDolly?.method === 'nearestPointToTarget' && !targetPosition))
     return false;
@@ -113,6 +117,7 @@ export function update(
 
   spline.pointAt(out.position, path, state.distance);
   addOffset(out.position, path, state.distance, params.splineOffset, up);
+  state.hasPlacement = true;
   if (targetPosition) {
     vec3.copy(out.target, targetPosition);
     out.hasTarget = true;
@@ -240,10 +245,10 @@ export function startOver(params: Input): void {
   const state = piece.stateOf(params);
   const method = params.automaticDolly?.method;
   if (method !== 'fixedSpeed' && method !== 'duration') return;
-  if (state.damper.hasUpdated) activate(state);
+  if (state.damper.hasUpdated) start(state);
 }
 
-/** Start the next activation from the point of the path nearest to `position` instead of snapping. */
+/** Start at the point on the path nearest to `position`. */
 function inheritPosition(state: SplineDollyState, params: SplineDollyParams, position: Vec3): void {
   const path = params.spline;
   if (!path) return;

@@ -43,7 +43,7 @@ export class GroupFramingExtension implements GroupFramingParams {
     Object.assign(this, groupFraming.createParams(options));
   }
 
-  activate = (from?: Readonly<Partial<CameraState>>): void => groupFraming.activate(this.state, from);
+  start = (from?: Readonly<Partial<CameraState>>): void => groupFraming.start(this.state, from);
 
   update = (out: CameraState, dt: number): boolean => {
     const members = this.readMembers();

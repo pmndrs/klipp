@@ -20,8 +20,8 @@ import {
   setHints,
   setPriority,
   skip,
-  startFresh,
   started,
+  stopRun,
   subscribeDisabled,
   subscribeFrameEnd,
 } from './internal';
@@ -139,7 +139,7 @@ export class VirtualCameraBase<
 
   /**
    * Whether this camera takes part. Turned off on screen, it keeps moving until the blend away from it ends. Turned
-   * back on after that, it starts fresh, like a first activation.
+   * back on after that, it starts fresh.
    */
   get active(): boolean {
     return this._active;
@@ -277,7 +277,7 @@ export class VirtualCameraBase<
     if (this.unregister) this.skippedTime += dt;
   }
 
-  [startFresh](): void {
+  protected resetTiming(): void {
     this[started] = false;
     this.skippedTime = 0;
   }
@@ -317,7 +317,6 @@ export class VirtualCameraBase<
       if (this.unregister) {
         mixer[rejoin](this);
       } else {
-        this[startFresh]();
         this.unregister = mixer[register](this.registration());
       }
     } else if (this.unregister && !mixer?.[leave](this)) {
@@ -328,6 +327,11 @@ export class VirtualCameraBase<
   private release(): void {
     this.unregister?.();
     this.unregister = null;
+    this[stopRun]();
+  }
+
+  [stopRun](): void {
+    this.resetTiming();
     this.stopped();
   }
 

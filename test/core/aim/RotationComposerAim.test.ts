@@ -55,7 +55,7 @@ describe('RotationComposerAim', () => {
     const out = cameraState.create();
     out.orthographicSize = 10;
 
-    aim.activate();
+    aim.start();
     aim.update(out, 1 / 60);
 
     expect(out.quaternion.every(Number.isFinite)).toBe(true);
@@ -97,7 +97,7 @@ describe('RotationComposerAim', () => {
     vec3.set(pose.position, 0, 0, -5);
     const aim = new RotationComposerAim(pose, { damping: 1000 });
     const out = cameraState.create();
-    aim.activate();
+    aim.start();
     aim.update(out, 1 / 60);
     const before = quat.copy(quat.create(), out.quaternion);
 

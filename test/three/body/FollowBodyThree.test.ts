@@ -86,15 +86,15 @@ describe('FollowBodyThree', () => {
     });
   });
 
-  it('activation snaps to a new target from a stale position, where a plain update would ease', () => {
+  it('a restart snaps to a new target from a stale position, where a plain update would ease', () => {
     const run = (restart: boolean) => {
       const body = new FollowBodyThree(new Vector3(10, 0, 0), { offset: [0, 0, 0], damping: 0.5 });
       const out = cameraState.create();
-      body.activate();
+      body.start();
       body.update(out, 0.016);
       body.update(out, 0.016);
       body.target = new Vector3(-40, 12, 3);
-      if (restart) body.activate();
+      if (restart) body.start();
       body.update(out, 0.016);
       return out.position;
     };
@@ -107,15 +107,15 @@ describe('FollowBodyThree', () => {
     const body = new FollowBodyThree(new Vector3(), { offset: [0, 0, 0], damping: 0.5 });
     const out = cameraState.create();
     vec3.set(out.position, -50, 0, 0);
-    body.activate(out);
+    body.start(out);
 
     body.update(out, 0.016);
     expect(out.position[0]).toBeGreaterThan(-50);
     expect(out.position[0]).toBeLessThan(0);
 
     body.target = new Vector3(-40, 12, 3);
-    body.activate();
-    body.update(out, 0.016); // a later activation snaps as usual
+    body.start();
+    body.update(out, 0.016); // a later restart snaps as usual
     expect(out.position).toEqual([-40, 12, 3]);
   });
 
@@ -214,7 +214,7 @@ describe('FollowBodyThree', () => {
       expectVec3Close(out.position, [5, 1, 8]);
     });
 
-    it('lockToTargetOnAssign captures the rotation again on entering the mode and on activation', () => {
+    it('lockToTargetOnAssign captures the rotation again on entering the mode and on restart', () => {
       const target = new Object3D();
       const { body, out } = follow(target, 'lockToTargetOnAssign');
       expectVec3Close(out.position, [0, 1, 8]);
@@ -229,7 +229,7 @@ describe('FollowBodyThree', () => {
 
       target.rotation.set(0, 0, 0);
       target.updateMatrixWorld();
-      body.activate();
+      body.start();
       body.update(out, 0.1);
       expectVec3Close(out.position, [0, 1, 8]);
     });

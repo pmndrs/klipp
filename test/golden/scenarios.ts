@@ -392,7 +392,7 @@ export const scenarios: Scenario[] = [
     });
     let frames = 0;
     c.addExtension({
-      activate: lens.activate,
+      start: lens.start,
       update: (out, dt) => {
         if (++frames === 100) {
           lens.fov = 70;

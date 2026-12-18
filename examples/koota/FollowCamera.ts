@@ -28,7 +28,7 @@ export function createScene() {
     ready,
     whenSettled(() => {
       incoming.each((camera, body) => {
-        if (!body.hasInitialPosition) follow.activate(body);
+        if (!body.hasInitialPosition) follow.start(body);
         camera.add(FollowRunning);
       });
     }),

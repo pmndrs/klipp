@@ -27,7 +27,7 @@ const camera = world.spawn(Shot, FollowCamera(body), Follows(player));
 
 frame(1 / 60);
 camera.add(Disabled);
-follow.activate(bodies.get(camera), { position: [5, 2, 8] });
+follow.start(bodies.get(camera), { position: [5, 2, 8] });
 camera.remove(Disabled);
 frame(1 / 60);
 world.destroy();
@@ -37,5 +37,5 @@ world.destroy();
 - `camera.add(Follows(other))` replaces the subject. Removing the relation or losing the pose pauses tracking.
 - Query `FollowRunning` to find enabled runs, including cameras waiting for a target.
 - `Disabled` excludes a camera from selection and updates. Enabling it starts fresh unless a starting position is still waiting for a pose.
-- Call `follow.activate(bodies.get(camera), previousShot)` to inherit a position or omit the shot to restart. A live query row writes scalar fields back to their columns.
+- Call `follow.start(bodies.get(camera), previousShot)` to inherit a position or omit the shot to restart. A live query row writes scalar fields back to their columns.
 - Finish deferred edits before calling `frame`. Each enabled camera updates once per frame.

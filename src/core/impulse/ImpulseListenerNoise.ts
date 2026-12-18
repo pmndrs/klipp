@@ -33,9 +33,9 @@ export class ImpulseListenerNoise implements ImpulseListenerParams {
     this.shake = options?.shake;
   }
 
-  activate = (): void => {
+  start = (): void => {
     this.lastTime = NaN;
-    this.shake?.activate();
+    this.shake?.start();
   };
 
   /** Apply the current impulse effect and report whether events remain active and their clock moves. */

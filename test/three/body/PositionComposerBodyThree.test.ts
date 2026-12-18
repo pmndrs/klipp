@@ -94,7 +94,7 @@ describe('PositionComposerBodyThree', () => {
         const out = cameraState.create();
         out.orthographicSize = 0;
         out.fov = 0;
-        body.activate();
+        body.start();
         body.update(out, 0.1);
         expect(out.position).toEqual([0, 0, 0]);
 
@@ -137,7 +137,7 @@ describe('PositionComposerBodyThree', () => {
       });
       const out = cameraState.create();
       out.orthographicSize = 2;
-      body.activate();
+      body.start();
       body.update(out, 0.1);
 
       target.x = 0.7;
@@ -228,7 +228,7 @@ describe('PositionComposerBodyThree', () => {
       const out = cameraState.create();
 
       // the first frame centers the target whatever the dead zone, so let it pass on a camera of its own
-      body.activate();
+      body.start();
       body.update(cameraState.create(), 0.1);
       body.update(out, 0.1);
       expect(projectToScreen(out, 1, target).x).toBeCloseTo(0.1, 4);
@@ -263,7 +263,7 @@ describe('PositionComposerBodyThree', () => {
         const target = new Vector3(0, 0, -20);
         const body = new PositionComposerBodyThree(target, { deadZone: [0.6, 0.6], damping: 0.5 });
         const out = cameraState.create();
-        body.activate();
+        body.start();
         body.update(out, 0.016);
         target.set(20, 0, -20);
         while (out.position[0] < 12) body.update(out, 0.016);
@@ -286,7 +286,7 @@ describe('PositionComposerBodyThree', () => {
           damping,
         });
         const out = cameraState.create();
-        body.activate();
+        body.start();
         body.update(out, 0.016);
         target.x = 5;
         for (let i = 0; i < 600; i++) body.update(out, 0.016);
@@ -332,7 +332,7 @@ describe('PositionComposerBodyThree', () => {
       const out = cameraState.create();
 
       // the first frame centers the target whatever the dead zone, so let it pass on a camera of its own
-      body.activate();
+      body.start();
       body.update(cameraState.create(), 0.1);
       body.update(out, 0.1);
 
@@ -351,7 +351,7 @@ describe('PositionComposerBodyThree', () => {
       const out = cameraState.create();
 
       // the first frame centers the target whatever the dead zone, so let it pass on a camera of its own
-      body.activate();
+      body.start();
       body.update(cameraState.create(), 0.1);
       body.update(out, 0.1);
 
@@ -402,7 +402,7 @@ describe('PositionComposerBodyThree', () => {
     });
   });
 
-  describe('activation', () => {
+  describe('restart', () => {
     it('snaps to the composed shot from a stale position, where a plain update would ease', () => {
       const run = (restart: boolean) => {
         const target = new Vector3(0, 0, -20);
@@ -414,11 +414,11 @@ describe('PositionComposerBodyThree', () => {
           damping: 0.5,
         });
         const out = cameraState.create();
-        body.activate();
+        body.start();
         body.update(out, 0.016);
         body.update(out, 0.016);
         target.set(40, -12, -30);
-        if (restart) body.activate();
+        if (restart) body.start();
         body.update(out, 0.016);
         return projectToScreen(out, 1, target);
       };
@@ -441,11 +441,11 @@ describe('PositionComposerBodyThree', () => {
       });
       body.depthDeadZone = 5;
       const out = cameraState.create();
-      body.activate();
+      body.start();
       body.update(out, 0.016);
 
       target.set(0.5, 0, -23);
-      body.activate();
+      body.start();
       body.update(out, 0.016);
 
       expect(projectToScreen(out, 1, target).x).toBeCloseTo(0, 4);
@@ -453,18 +453,18 @@ describe('PositionComposerBodyThree', () => {
     });
   });
 
-  it('a reactivation snaps even when the target only resolves a frame later (real bug: it eased from the old shot)', () => {
+  it('a restart snaps even when the target only resolves a frame later (real bug: it eased from the old shot)', () => {
     const ref: { current: Object3D | null } = { current: new Object3D() };
     ref.current!.position.set(0, 0, -20);
     const body = new PositionComposerBodyThree(ref, { cameraDistance: 10, deadZone: [0.9, 0.9], damping: 0.5 });
     const out = cameraState.create();
-    body.activate();
+    body.start();
     body.update(out, 0.016);
     ref.current!.position.set(5, 0, -20);
     for (let i = 0; i < 5; i++) body.update(out, 0.016);
 
     ref.current = null;
-    body.activate();
+    body.start();
     body.update(out, 0.016);
     ref.current = new Object3D();
     ref.current.position.set(40, -12, -30);
@@ -494,7 +494,7 @@ describe('PositionComposerBodyThree', () => {
     expect(run(2)).toBeLessThan(run(Infinity));
   });
 
-  describe('activate', () => {
+  describe('start', () => {
     it('eases once from the inherited position', () => {
       const target = new Vector3(0, 0, -20);
       const body = new PositionComposerBodyThree(target, {
@@ -506,15 +506,15 @@ describe('PositionComposerBodyThree', () => {
       });
       const out = cameraState.create();
       vec3.set(out.position, 0, 0, 50);
-      body.activate(out);
+      body.start(out);
 
       body.update(out, 0.016);
       expect(out.position[2]).toBeLessThan(50);
       expect(out.position[2]).toBeGreaterThan(-10);
 
       target.set(40, -12, -30);
-      body.activate();
-      body.update(out, 0.016); // a later activation snaps as usual
+      body.start();
+      body.update(out, 0.016); // a later restart snaps as usual
       expect(projectToScreen(out, 1, target).x).toBeCloseTo(0, 4);
     });
 
@@ -525,12 +525,12 @@ describe('PositionComposerBodyThree', () => {
       );
       const out = cameraState.create();
       vec3.set(out.position, 0, 0, 50);
-      body.activate(out);
+      body.start(out);
       body.update(out, 0.016);
       expect(out.position).toEqual([0, 0, 50]);
 
       body.target = new Vector3(0, 0, -20);
-      body.activate();
+      body.start();
       body.update(out, 0.016);
       expect(out.position[2]).toBeCloseTo(-10, 5);
     });
@@ -539,7 +539,7 @@ describe('PositionComposerBodyThree', () => {
       const body = new PositionComposerBodyThree({ current: null }, { cameraDistance: 10, damping: 0.5 });
       const out = cameraState.create();
       vec3.set(out.position, 0, 0, 50);
-      body.activate(out);
+      body.start(out);
       body.update(out, 0.016);
 
       body.target = new Vector3(0, 0, -20);
@@ -632,7 +632,7 @@ describe('PositionComposerBodyThree', () => {
       const out = cameraState.create();
       out.fov = 90;
       // the first frame centers the target whatever the dead zone, so let it pass on a camera of its own
-      body.activate();
+      body.start();
       body.update(cameraState.create(), 0.1);
       body.update(out, 0.1);
       expect(projectToScreen(out, 1, mesh.position.clone()).x).toBeCloseTo(0.5, 4); // half-extent 1 detected
@@ -689,7 +689,7 @@ describe('PositionComposerBodyThree', () => {
         radius: 2,
       });
       const out = cameraState.create();
-      body.activate();
+      body.start();
       body.update(out, 0.1);
 
       target.set(0.3, 0, -20);
@@ -808,7 +808,7 @@ describe('PositionComposerBodyThree', () => {
       body.lookaheadSmoothing = 10;
       setup(body);
       const out = cameraState.create();
-      body.activate();
+      body.start();
       body.update(out, dt);
       return { target, body, out };
     }
@@ -840,13 +840,13 @@ describe('PositionComposerBodyThree', () => {
       expect(out.target[0] - target.x).toBeCloseTo(5, 1);
     });
 
-    it('starts over on activation and when the target changes', () => {
+    it('clears prediction on restart and when the target changes', () => {
       const { target, body, out } = moving(() => {});
       for (let i = 0; i < 60; i++) {
         target.x += 10 * dt;
         body.update(out, dt);
       }
-      body.activate();
+      body.start();
       body.update(out, dt);
       expect(out.target[0]).toBeCloseTo(target.x, 4);
 

@@ -23,7 +23,7 @@ import {
   setHints,
   setPriority,
   skip,
-  startFresh,
+  stopRun,
 } from './internal';
 import type { Insets, Klipp } from './Klipp';
 import type {
@@ -194,8 +194,12 @@ export class CameraMixer extends EventDispatcher<CameraTransitionEventMap> imple
     for (const camera of this.cameras) camera[attachTo](this);
   }
 
-  [startFresh](): void {
-    for (const camera of this.cameras) camera[startFresh]();
+  [stopRun](): void {
+    for (const camera of this.cameras) {
+      // A stopped group can no longer hold a child in an outgoing blend.
+      if (this.leaving.delete(camera)) camera[left]();
+      else if (camera.active) camera[stopRun]();
+    }
   }
 
   get [members](): ReadonlySet<VirtualCameraBase> {

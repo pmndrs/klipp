@@ -1077,7 +1077,7 @@ function recording(klipp: Klipp, name: string, options: VirtualCameraOptions) {
   const camera = addCamera(klipp, name, options);
   let started = false;
   camera.body = {
-    activate: () => {
+    start: () => {
       started = true;
     },
     update: (_out, dt) => {

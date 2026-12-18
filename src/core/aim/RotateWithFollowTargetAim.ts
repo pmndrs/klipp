@@ -26,7 +26,7 @@ export class RotateWithFollowTargetAim<T = TargetPose | null> implements RotateW
   }
 
   readonly pendingStart = pendingRotation(this.state);
-  activate = (from?: Readonly<Partial<CameraState>>): void => rotateWithFollowTarget.activate(this.state, from);
+  start = (from?: Readonly<Partial<CameraState>>): void => rotateWithFollowTarget.start(this.state, from);
 
   update = (out: CameraState, dt: number): void => {
     const pose = this.readTarget();

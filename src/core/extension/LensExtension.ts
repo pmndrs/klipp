@@ -46,11 +46,11 @@ export class LensExtension implements LensParams, InputAxisOwner {
   }
 
   readonly pendingStart: PendingStart = {
-    capture: (from) => lens.activate(this.state, from),
+    capture: (from) => lens.start(this.state, from),
     read: () => this.state.initialLens,
   };
 
-  activate = (from?: Readonly<Partial<CameraState>>): void => lens.activate(this.state, from);
+  start = (from?: Readonly<Partial<CameraState>>): void => lens.start(this.state, from);
 
   update = (out: CameraState, dt: number): boolean => {
     return lens.update(out, this, dt);

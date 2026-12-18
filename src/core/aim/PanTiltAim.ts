@@ -43,21 +43,24 @@ export class PanTiltAim<T = TargetPose | null> implements InputAxisOwner {
     }
   }
 
-  readonly pendingStart = pendingRotation(this.state, this.state.initialUp);
-  activate = (from?: Readonly<Partial<CameraState>>): void => panTilt.activate(this.state, from);
+  start = (from?: Readonly<Partial<CameraState>>): void => panTilt.start(this.state, from);
+  readonly pendingStart = pendingRotation(this.state, this.start);
 
   update = (out: CameraState, dt: number): boolean => {
+    const target = this.targetRotation();
     const request = this.lookRequest;
     if (request.pending) {
       request.pending = false;
-      panTilt.lookAt(this.state, this.targetRotation(), out.position, request.point, out.referenceUp, request.damping);
+      panTilt.lookAt(this.state, target, out.position, request.point, out.referenceUp, request.damping);
     }
-    return panTilt.update(out, this.state, this.targetRotation(), dt);
+    return panTilt.update(out, this.state, target, dt);
   };
 
   /** Moves `pan` and `tilt` toward `rotation`, around the last frame's `referenceUp`. */
   setFromRotation(rotation: Quat, { damping = 0 }: EaseOptions = noOptions): void {
-    panTilt.setFromRotation(this.state, this.targetRotation(), rotation, this.state.referenceUp, damping);
+    this.lookRequest.pending = false;
+    const up = this.state.hasInitialRotation && this.camera ? this.camera.state.referenceUp : this.state.referenceUp;
+    panTilt.setFromRotation(this.state, this.targetRotation(), rotation, up, damping);
     this.camera?.klipp?.requestFrame();
   }
 

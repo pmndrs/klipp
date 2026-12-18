@@ -25,7 +25,7 @@ describe('SplineDollyBodyThree', () => {
       target,
       spline: line,
       automaticDolly: { method: 'nearestPointToTarget' },
-    }).activate();
+    }).start();
     new SplineDollyBodyThree({
       target,
       spline: line,
@@ -59,7 +59,7 @@ describe('SplineDollyBodyThree', () => {
     expect(fromPoints.spline?.segmentCount).toBe(3);
 
     const out = cameraState.create();
-    fromCurve.activate();
+    fromCurve.start();
     fromCurve.update(out, 0.1);
     expect(out.position[1]).toBeCloseTo(1, 6);
   });

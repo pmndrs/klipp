@@ -110,16 +110,16 @@ describe('RotateWithFollowTargetAimThree', () => {
     });
   });
 
-  it('activation snaps to a new target rotation from a stale one, where a plain update would ease', () => {
+  it('a restart snaps to a new target rotation from a stale one, where a plain update would ease', () => {
     const gap = (restart: boolean) => {
       const target = rotatedTarget(0, Math.PI / 2, 0);
       const aim = new RotateWithFollowTargetAimThree(target, { damping: 0.5 });
       const out = cameraState.create();
-      aim.activate();
+      aim.start();
       aim.update(out, 0.016);
       aim.update(out, 0.016);
       target.rotation.set(1.2, -0.5, 0.3);
-      if (restart) aim.activate();
+      if (restart) aim.start();
       aim.update(out, 0.016);
       return rotationOf(out).angleTo(target.quaternion);
     };
@@ -128,33 +128,33 @@ describe('RotateWithFollowTargetAimThree', () => {
     expect(gap(false)).toBeGreaterThan(0.01);
   });
 
-  describe('activate', () => {
+  describe('start', () => {
     it('eases once from the inherited rotation', () => {
       const target = rotatedTarget(0, Math.PI / 2, 0);
       const aim = new RotateWithFollowTargetAimThree(target, { damping: 0.5 });
       const out = cameraState.create();
-      aim.activate(out);
+      aim.start(out);
 
       aim.update(out, 0.016);
       expect(rotationOf(out).angleTo(new Quaternion())).toBeGreaterThan(0);
       expect(rotationOf(out).angleTo(target.quaternion)).toBeGreaterThan(0.01);
 
       target.rotation.set(1.2, -0.5, 0.3);
-      aim.activate();
-      aim.update(out, 0.016); // a later activation snaps as usual
+      aim.start();
+      aim.update(out, 0.016); // a later restart snaps as usual
       expect(rotationOf(out).angleTo(target.quaternion)).toBeLessThan(1e-9);
     });
 
     it('discards an inherited start when restarted before a target resolves', () => {
       const aim = new RotateWithFollowTargetAimThree({ current: null }, { damping: 0.5 });
       const out = cameraState.create();
-      aim.activate(out);
+      aim.start(out);
       aim.update(out, 0.016);
       expect(out.quaternion).toEqual([0, 0, 0, 1]);
 
       const target = rotatedTarget(1.2, -0.5, 0.3);
       aim.target = target;
-      aim.activate();
+      aim.start();
       aim.update(out, 0.016);
       expect(rotationOf(out).angleTo(target.quaternion)).toBeLessThan(1e-9);
     });

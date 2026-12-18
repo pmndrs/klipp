@@ -48,7 +48,7 @@ const piece = /* @__PURE__ */ definePiece<SplineDollyLookAtTargetsParams, Spline
     pan: NaN,
   }),
 );
-export const { create, createState, activate } = piece;
+export const { create, createState, start } = piece;
 export const schema = /* @__PURE__ */ dataSchema(create, { pan: 'number' });
 
 const scratchTangent: Vec3 = [0, 0, 0];

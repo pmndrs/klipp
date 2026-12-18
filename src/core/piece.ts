@@ -1,6 +1,5 @@
 import { quat, vec3, type Quat, type Vec3 } from 'math';
 
-import * as basis from './basis';
 import type { CameraState } from './cameraState';
 import { withDefaults } from './params';
 
@@ -32,8 +31,7 @@ export type RotationStart = { initialRotation: Quat; hasInitialRotation: boolean
 export const rotationStart = {
   create: (): RotationStart => ({ initialRotation: [0, 0, 0, 1], hasInitialRotation: false }),
   keep: ['initialRotation', 'hasInitialRotation'] as const,
-  capture(state: RotationStart, from?: Shot, referenceUp?: Vec3) {
-    if (referenceUp) vec3.copy(referenceUp, from?.referenceUp ?? basis.up);
+  capture(state: RotationStart, from?: Shot) {
     state.hasInitialRotation = !!from?.quaternion;
     if (from?.quaternion) quat.copy(state.initialRotation, from.quaternion);
     else quat.identity(state.initialRotation);
@@ -45,7 +43,7 @@ export const rotationStart = {
   },
 };
 
-// A disabled piece and a direct activation must write to the same snapshot.
+// A disabled piece and a direct start must write to the same snapshot.
 export type PendingStart = {
   capture: (from?: Shot) => void;
   read: () => Shot | undefined;
@@ -59,10 +57,13 @@ export function pendingPosition(state: PositionStart): PendingStart {
   };
 }
 
-export function pendingRotation(state: RotationStart, referenceUp?: Vec3): PendingStart {
-  const shot = { quaternion: state.initialRotation, referenceUp };
+export function pendingRotation(
+  state: RotationStart,
+  capture: PendingStart['capture'] = (from) => rotationStart.capture(state, from),
+): PendingStart {
+  const shot = { quaternion: state.initialRotation };
   return {
-    capture: (from) => rotationStart.capture(state, from, referenceUp),
+    capture,
     read: () => (state.hasInitialRotation ? shot : undefined),
   };
 }
@@ -118,12 +119,12 @@ export function definePiece<P extends object, S extends object>(
     return Object.assign(createParams(overrides), createState());
   }
 
-  function activate(state: S, from?: Shot): void {
+  function start(state: S, from?: Shot): void {
     // The inherited shot may alias the history we're about to clear.
     options.capture?.(state, from);
     restore(state);
     options.onReset?.(state);
   }
 
-  return { createParams, createState, create, activate, stateOf };
+  return { createParams, createState, create, start, stateOf };
 }
