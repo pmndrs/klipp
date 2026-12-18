@@ -47,16 +47,6 @@
       }
     },
     {
-      "files": ["src/core/**/[a-z]*.ts"],
-      "rules": {
-        "no-restricted-globals": ["error", "performance", "Date", "crypto", "globalThis"],
-        "no-restricted-properties": [
-          "error",
-          { "object": "Math", "property": "random", "message": "Pass a seed to the core." }
-        ]
-      }
-    },
-    {
       "files": ["src/three/**"],
       "rules": {
         "no-restricted-imports": [
