@@ -9,6 +9,7 @@ All notable changes to `@pmndrs/klipp` are listed here. Versions follow [semver]
 - Import `lerpCameraState` from `@pmndrs/klipp` and call `lerpCameraState(out, a, b, t)` in place of `cameraState.lerp(out, a, b, t)`. Using `cameraState` alone no longer brings in blending code. ([#227](https://github.com/pmndrs/klipp/pull/227))
 - The React groups `Aim`, `Body`, `Extension` and `Noise` are read-only ES module namespaces. To add your own components, copy the group first, for example `const MyBody = { ...Body, CustomFollow }`. ([#227](https://github.com/pmndrs/klipp/pull/227))
 - `inputMapping.feedAxes` takes a list as its first argument, where it keeps the axes it holds between calls: `feedAxes(held, config, input, enabled)`. `inputMapping.release(held)` lets go of them.
+- Move `field` out of `ImpulseListenerParams`. Call `impulseListener.update(out, params, field.state, field.clock())` with an `ImpulseField`, or pass a plain field state and the time in seconds. The class and React APIs still accept `field`. ([#228](https://github.com/pmndrs/klipp/pull/228))
 
 ### ⚡ Performance
 
