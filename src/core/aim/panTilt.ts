@@ -53,8 +53,6 @@ const piece = /* @__PURE__ */ definePiece<Record<never, never>, PanTiltState>(
   {
     keep: [...rotationStart.keep, 'pan', 'tilt'],
     capture(state, from) {
-      // Re-enabling a piece can hand its own pending snapshot back to it.
-      if (state.hasInitialRotation && from?.quaternion === state.initialRotation) return;
       rotationStart.capture(state, from);
       state.pan.pendingDelta = state.tilt.pendingDelta = state.hasInitialRotation ? 0 : null;
     },

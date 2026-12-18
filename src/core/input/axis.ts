@@ -42,7 +42,7 @@ export type InputAxisParams = {
   /** Response time to the input. */
   damping: DampingConstant;
   /** Maximum change per second. */
-  maxSpeed: number;
+  maxSpeed: number | null;
   /** Whether to normalize a wrapped axis after it settles. */
   autoNormalize: boolean;
 };
@@ -66,7 +66,7 @@ export const createParams = ({
   ...settings
 }: InputAxisSettings & { value?: number } = {}): InputAxisParams => ({
   ...withDefaults<Omit<InputAxisParams, 'recentering' | 'autoMove'>>(
-    { value: 0, center: 0, range: null, wrap: false, damping: 0, maxSpeed: Infinity, autoNormalize: false },
+    { value: 0, center: 0, range: null, wrap: false, damping: 0, maxSpeed: null, autoNormalize: false },
     settings,
   ),
   recentering: withDefaults({ enabled: false, wait: 1, time: 1 }, recentering),
@@ -136,8 +136,8 @@ export const easeOptionsSchema = /* @__PURE__ */ standardSchema<EaseOptions>(() 
 export const schema = /* @__PURE__ */ dataSchema(create, {
   range: (options) => ({ anyOf: [vector(options, 2), { type: 'null' }] }),
   damping: 'damping',
-  maxSpeed: 'number',
-  pendingDelta: () => ({ type: ['number', 'null'] }),
+  maxSpeed: 'nullableNumber',
+  pendingDelta: 'nullableNumber',
   easeDamping: 'damping',
 });
 export const paramsSchema = /* @__PURE__ */ selectSchema(schema, createParams);

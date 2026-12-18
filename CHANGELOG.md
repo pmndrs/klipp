@@ -6,6 +6,8 @@ All notable changes to `@pmndrs/klipp` are listed here. Versions follow [semver]
 
 ### ⚠️ Breaking Changes
 
+- A camera piece belongs to one slot at a time. Moving it ends the previous run. Use a separate instance per camera for independent updates. ([#225](https://github.com/pmndrs/klipp/pull/225))
+- Unbounded speed, distance and orthographic size settings now default to `null`. Use `limit ?? Infinity` for arithmetic. Unset angle and obstacle history also use `null`. Timed blends accept curve names, and the default uses `'easeInOut'`. Resolve a string with `BlendCurves[name]` if you call the curve directly. ([#225](https://github.com/pmndrs/klipp/pull/225))
 - `inputMapping.feedAxes` takes a list as its first argument, where it keeps the axes it holds between calls: `feedAxes(held, config, input, enabled)`. `inputMapping.release(held)` lets go of them.
 - Piece namespaces take one flat store. Replace separate settings and state with `const body = follow.create(settings)` and call `follow.update(out, body, target, dt)`. Orbit helpers also take the flat store, as in `orbitFollow.center(out, orbit, target)`. The first usable frame starts automatically. Replace `prime` and `justActivated` with `follow.start(body, previousShot)` to inherit a shot or `follow.start(body)` to start fresh. ([#225](https://github.com/pmndrs/klipp/pull/225))
 - Classes and custom pieces now use `update(out, dt)`. Move any reset logic and `primeFrom` handling into `start(from?)`, where `from` is a partial camera state. Rename the piece hook `onActivated` to `onCameraActivated`. React event props keep `onActivated`. ([#225](https://github.com/pmndrs/klipp/pull/225))

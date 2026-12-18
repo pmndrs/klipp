@@ -22,7 +22,7 @@ export type FollowParams = {
   /** Rotation frame used to interpret `offset`. */
   bindingMode: BindingMode;
   /** Maximum damping speed, in world units/sec. */
-  maxSpeed: number;
+  maxSpeed: number | null;
 };
 
 export type FollowState = PositionStart & { tracker: TrackerState };
@@ -35,7 +35,7 @@ const piece = /* @__PURE__ */ definePiece<FollowParams, FollowState>(
     damping: 0,
     rotationDamping: 0,
     bindingMode: 'lockToTarget',
-    maxSpeed: Infinity,
+    maxSpeed: null,
   }),
   () => ({ ...positionStart.create(), tracker: tracker.createState() }),
   positionStart,
@@ -43,7 +43,7 @@ const piece = /* @__PURE__ */ definePiece<FollowParams, FollowState>(
 export const { create, createParams, createState, start } = piece;
 export const schema = /* @__PURE__ */ dataSchema(
   create,
-  { damping: 'damping', rotationDamping: 'damping', maxSpeed: 'number' },
+  { damping: 'damping', rotationDamping: 'damping', maxSpeed: 'nullableNumber' },
   { bindingMode: bindingModes },
 );
 export const paramsSchema = /* @__PURE__ */ selectSchema(schema, createParams);

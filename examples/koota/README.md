@@ -34,9 +34,10 @@ world.destroy();
 ```
 
 - Write through `query.each` or `query.get(entity)`. The scalar fields in `entity.get(Trait)` are a snapshot.
+- To resume a saved camera, spawn `Shot(saved.shot)`, `FollowCamera(saved.body)` and `Follows(player)` together. The next frame continues damping with the saved binding. Call `follow.retarget` if the player has changed.
 - `FollowCamera` holds settings and history. Change settings with `camera.set(FollowCamera, { damping: 0.2 })`.
 - `camera.add(Follows(other))` replaces the subject. Removing the relation or losing the pose pauses tracking.
 - Query `FollowRunning` to find enabled runs, including cameras waiting for a target.
-- `Disabled` excludes a camera from selection and updates. Enabling it starts fresh unless a starting position is still waiting for a pose.
+- `Disabled` excludes a camera from selection and updates. A settled disable clears history unless a starting position is still waiting for a pose.
 - Call `follow.start(bodies.get(camera), previousShot)` to inherit a position or omit the shot to restart. A live query row writes scalar fields back to their columns.
 - Finish deferred edits before calling `frame`. Each enabled camera updates once per frame.

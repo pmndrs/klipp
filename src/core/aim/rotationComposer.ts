@@ -43,7 +43,7 @@ export type RotationComposerParams = {
   /** Response time when the target leaves the `deadZone`. */
   damping: DampingConstant;
   /** Maximum turn speed, in degrees/sec. */
-  maxSpeed: number;
+  maxSpeed: number | null;
   /** Maximum allowed target drift, enforced immediately. */
   hardLimit: [number, number];
   /** Offset from the target, in the target's local space. */
@@ -81,7 +81,7 @@ const piece = /* @__PURE__ */ definePiece<RotationComposerParams, RotationCompos
     orthographic: false,
     deadZone: [0, 0],
     damping: 0,
-    maxSpeed: Infinity,
+    maxSpeed: null,
     hardLimit: [0, 0],
     targetOffset: [0, 0, 0],
     lookaheadTime: 0,
@@ -104,7 +104,7 @@ const piece = /* @__PURE__ */ definePiece<RotationComposerParams, RotationCompos
 export const { create, createParams, createState, start } = piece;
 export const schema = /* @__PURE__ */ dataSchema(
   create,
-  { damping: 'damping', maxSpeed: 'number' },
+  { damping: 'damping', maxSpeed: 'nullableNumber' },
   { lookAt: ['target', 'body'] },
 );
 export const paramsSchema = /* @__PURE__ */ selectSchema(schema, createParams);
@@ -241,7 +241,7 @@ function turnToward(
   const goal = anglesOf(scratchGoalAngles, desired, scratchFrameInverse);
   goal[1] = angles[1] + deltaAngle(angles[1], goal[1]);
   goal[2] = 0;
-  damping.dampVector3(angles, damper, goal, params.damping, dt, degreesToRadians(params.maxSpeed));
+  damping.dampVector3(angles, damper, goal, params.damping, dt, degreesToRadians(params.maxSpeed ?? Infinity));
   scratchEuler[0] = angles[0];
   scratchEuler[1] = angles[1];
   scratchEuler[2] = angles[2];
@@ -296,7 +296,7 @@ export function update(out: CameraState, params: Input, targetPose: TargetPose |
     scratchLookRotation,
     params.damping,
     dt,
-    degreesToRadians(params.maxSpeed),
+    degreesToRadians(params.maxSpeed ?? Infinity),
   );
   const targetDistance = vec3.distance(position, target);
   state.lookAtDistanceDamper.value = state.publishedDistance;

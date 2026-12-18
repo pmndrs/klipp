@@ -66,6 +66,21 @@ function warnDoubleRegistration(slot: 'Body' | 'Aim', name: string): void {
 
 const noop = (): void => {};
 
+type Attachment = {
+  remove: () => void;
+  running: boolean;
+  deferred?: Readonly<Partial<CameraState>>;
+};
+
+// A piece occupies one slot on one camera. Old cleanup callbacks belong to the old attachment.
+const attachments = new WeakMap<CameraPiece, Attachment>();
+
+function stopPiece(piece: CameraPiece, attachment: Attachment): void {
+  if (!attachment.running) return;
+  attachment.running = false;
+  piece.stop?.();
+}
+
 // Pieces that hold their own inheritance can take a snapshot even while disabled.
 function needsSnapshot(piece: CameraPiece): boolean {
   return piece.enabled === false && !!piece.start && !piece.pendingStart;
@@ -104,12 +119,8 @@ export class VirtualCamera<TEventMap extends CameraTransitionEventMap = CameraTr
 
   private _body: BodyPiece | null = null;
   private _aim: AimPiece | null = null;
-  private removeBody: () => void = noop;
-  private removeAim: () => void = noop;
   private readonly extensions = new Set<ExtensionPiece>();
   private readonly noises = new Set<CameraPiece>();
-  private readonly running = new Set<CameraPiece>();
-  private readonly deferredStarts = new Map<CameraPiece, Readonly<Partial<CameraState>>>();
   private _inputAxes: Record<string, InputAxisData> | null = null;
   private readonly inherited = cameraState.create();
   private readonly raw = cameraState.create();
@@ -122,8 +133,7 @@ export class VirtualCamera<TEventMap extends CameraTransitionEventMap = CameraTr
     (this as VirtualCamera).addEventListener('activated', () => {
       for (const piece of this.pieces) {
         if (piece.enabled === false) continue;
-        this.ensureStarted(piece);
-        piece.onCameraActivated?.();
+        if (this.ensureStarted(piece)) piece.onCameraActivated?.();
       }
     });
   }
@@ -140,7 +150,7 @@ export class VirtualCamera<TEventMap extends CameraTransitionEventMap = CameraTr
   /** Replace the Body. */
   set body(body: BodyPiece | null) {
     if (body === this._body) return;
-    this.removeBody();
+    if (this._body) this.removePiece(this._body);
     this.setBody(body);
   }
 
@@ -151,58 +161,40 @@ export class VirtualCamera<TEventMap extends CameraTransitionEventMap = CameraTr
   /** Replace the Aim. */
   set aim(aim: AimPiece | null) {
     if (aim === this._aim) return;
-    this.removeAim();
+    if (this._aim) this.removePiece(this._aim);
     this.setAim(aim);
   }
 
   /** Add the Body. A second one replaces it with a warning. Returns a function that removes it, unless replaced. */
   setBody(body: BodyPiece | null): () => void {
-    if (body && body === this._body) return this.removeBody;
+    if (body && body === this._body) return attachments.get(body)!.remove;
     if (this._body) {
       if (body) warnDoubleRegistration('Body', this.name);
       this.removePiece(this._body);
     }
-    this._body = body;
-    if (!body) return (this.removeBody = noop);
-    this.addPiece(body);
-    return (this.removeBody = () => {
-      if (this._body !== body) return;
-      this.removePiece(body);
-      this._body = null;
-      this.removeBody = noop;
-    });
+    return body ? this.addPiece(body, 'body') : noop;
   }
 
   /** Add the Aim. Like `setBody`, a second one replaces it with a warning. */
   setAim(aim: AimPiece | null): () => void {
-    if (aim && aim === this._aim) return this.removeAim;
+    if (aim && aim === this._aim) return attachments.get(aim)!.remove;
     if (this._aim) {
       if (aim) warnDoubleRegistration('Aim', this.name);
       this.removePiece(this._aim);
     }
-    this._aim = aim;
-    if (!aim) return (this.removeAim = noop);
-    this.addPiece(aim);
-    return (this.removeAim = () => {
-      if (this._aim !== aim) return;
-      this.removePiece(aim);
-      this._aim = null;
-      this.removeAim = noop;
-    });
+    return aim ? this.addPiece(aim, 'aim') : noop;
   }
 
   /** Add an Extension. They run in the order added, slot by slot. Returns a function that removes it. */
   addExtension(extension: ExtensionPiece): () => void {
-    this.addPiece(extension);
-    this.extensions.add(extension);
-    return () => this.removePiece(extension);
+    if (this.extensions.has(extension)) return attachments.get(extension)!.remove;
+    return this.addPiece(extension, 'extension');
   }
 
   /** Add a Noise. They run in the order added, after every Extension. Returns a function that removes it. */
   addNoise(noise: CameraPiece): () => void {
-    this.addPiece(noise);
-    this.noises.add(noise);
-    return () => this.removePiece(noise);
+    if (this.noises.has(noise)) return attachments.get(noise)!.remove;
+    return this.addPiece(noise, 'noise');
   }
 
   override [attachTo](mixer: CameraMixer | null): void {
@@ -214,27 +206,26 @@ export class VirtualCamera<TEventMap extends CameraTransitionEventMap = CameraTr
   }
 
   private startPiece(piece: CameraPiece, from?: Readonly<Partial<CameraState>>): void {
-    this.stopPiece(piece);
-    this.deferredStarts.delete(piece);
+    const attachment = attachments.get(piece)!;
+    stopPiece(piece, attachment);
+    if (attachment !== attachments.get(piece)) return;
+    attachment.deferred = undefined;
     if (piece.enabled === false) {
       if (piece.pendingStart) piece.pendingStart.capture(from);
-      else if (from && piece.start) this.deferredStarts.set(piece, from);
+      else if (piece.start) attachment.deferred = from;
       return;
     }
-    this.running.add(piece);
+    attachment.running = true;
     piece.start?.(from);
-  }
-
-  private stopPiece(piece: CameraPiece): void {
-    if (this.running.delete(piece)) piece.stop?.();
   }
 
   protected override stopped(): void {
     for (const piece of this.pieces) {
-      this.stopPiece(piece);
-      piece.pendingStart?.capture();
+      const attachment = attachments.get(piece)!;
+      attachment.deferred = undefined;
+      if (piece.pendingStart?.isPending()) piece.pendingStart.capture();
+      stopPiece(piece, attachment);
     }
-    this.deferredStarts.clear();
   }
 
   private startPieces(from: CameraState): void {
@@ -281,19 +272,35 @@ export class VirtualCamera<TEventMap extends CameraTransitionEventMap = CameraTr
 
   /** Called when a piece is removed, for layers that hold per-piece resources. */
   protected removePiece(piece: CameraPiece): void {
-    this.pieces.delete(piece);
+    if (!this.pieces.delete(piece)) return;
+    const attachment = attachments.get(piece)!;
+    attachments.delete(piece);
+    if (this._body === piece) this._body = null;
+    if (this._aim === piece) this._aim = null;
     this.extensions.delete(piece);
     this.noises.delete(piece);
-    this.deferredStarts.delete(piece);
-    this.stopPiece(piece);
+    stopPiece(piece, attachment);
     this.targetsReadBy?.[releaseTargets](this, piece);
-    this.claim(piece, false);
+    if (!this.pieces.has(piece)) this.claim(piece, false);
     this._inputAxes = null;
     this.klipp?.requestFrame();
   }
 
-  private addPiece(piece: CameraPiece): void {
-    if (this.pieces.has(piece)) return;
+  private addPiece(piece: CameraPiece, slot: 'body' | 'aim' | 'extension' | 'noise'): () => void {
+    attachments.get(piece)?.remove();
+    // A stop hook can itself move the piece.
+    if (attachments.has(piece)) return noop;
+    const attachment: Attachment = {
+      remove: () => {
+        if (attachments.get(piece) === attachment) this.removePiece(piece);
+      },
+      running: false,
+    };
+    attachments.set(piece, attachment);
+    if (slot === 'body') this._body = piece;
+    else if (slot === 'aim') this._aim = piece;
+    else if (slot === 'extension') this.extensions.add(piece);
+    else this.noises.add(piece);
     this.pieces.add(piece);
     this.claim(piece, true);
     let from = this.hasRaw ? undefined : this.initialState;
@@ -301,6 +308,7 @@ export class VirtualCamera<TEventMap extends CameraTransitionEventMap = CameraTr
     this.startPiece(piece, from && needsSnapshot(piece) ? structuredClone(from) : from);
     this._inputAxes = null;
     this.klipp?.requestFrame();
+    return attachment.remove;
   }
 
   /** Points `piece` and its axes at this camera, or back at none unless another camera has taken them since. */
@@ -318,19 +326,22 @@ export class VirtualCamera<TEventMap extends CameraTransitionEventMap = CameraTr
     return stillInFlight;
   }
 
-  private ensureStarted(piece: CameraPiece): void {
-    if (this.running.has(piece)) return;
-    this.startPiece(piece, piece.pendingStart?.read() ?? this.deferredStarts.get(piece));
+  private ensureStarted(piece: CameraPiece): boolean {
+    const attachment = attachments.get(piece)!;
+    if (!attachment.running) {
+      if (piece.pendingStart?.isPending()) attachment.running = true;
+      else this.startPiece(piece, attachment.deferred);
+    }
+    return attachment.running;
   }
 
   private runEnabled(piece: CameraPiece, out: CameraState, dt: number): boolean {
     if (piece.enabled === false) {
-      this.stopPiece(piece);
+      stopPiece(piece, attachments.get(piece)!);
       return false;
     }
     if ('cameraBody' in piece) piece.cameraBody = this._body;
-    this.ensureStarted(piece);
-    return piece.update(out, dt) === true;
+    return this.ensureStarted(piece) && piece.update(out, dt) === true;
   }
 
   private collectInputAxes(): Record<string, InputAxisData> {

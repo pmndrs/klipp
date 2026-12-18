@@ -84,13 +84,14 @@ Register each piece in `test/core/pieces.ts`. The [piece contract](design/piece-
   for settings and memory. Each call returns fresh data. The default row from `create()` must support `structuredClone`.
 - Expose Standard JSON Schema for every plain core data record. Use `schema` for the primary record and
   `xSchema` for a distinct `createX()` result. Use `selectSchema` to reuse a store’s settings or memory fields.
-  `dataSchema(create)` derives nested records and tuples. Declare nullable fields, lists, damping, non-finite
-  defaults and string choices explicitly. Keep schema conversion out of frame updates.
+  `dataSchema(create)` derives nested records and tuples. Declare nullable fields, lists, damping and string
+  choices explicitly. Use JSON-safe defaults, including `null` for unbounded limits and unset history. Keep schema conversion out of frame updates.
 - Settings and memory have distinct keys. All memory resets in place except fields explicitly kept, such as axes.
 - `start(store, from?)` captures the latest start. Only consume it once the required inputs resolve.
-- A fresh store is ready for `update`. Infer first use from the solver's own history. Store only the fields the
+- Fresh and restored stores are ready for `update`. Infer first use from the solver's own history. Store only the fields the
   solver needs from an inherited shot. Class pieces can expose an unconsumed snapshot through `pendingStart`.
-- The host owns scheduling. `VirtualCamera` pairs each run with one optional `stop()` for cleanup.
+- The host owns scheduling. A piece occupies one slot on one camera. `VirtualCamera` pairs each run with one
+  optional `stop()` for cleanup. Resume a pending start without recapturing the shot.
   `onCameraActivated()` signals selection, which can happen many times during a run.
 - Use dependencies published this frame. Resolve inherited directions in the receiving frame before applying newer input.
 - Keep clocks, shared services and random values out of namespace logic. Pass them as inputs or settings.

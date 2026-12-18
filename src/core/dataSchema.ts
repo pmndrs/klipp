@@ -6,7 +6,7 @@ type Input<T, K extends keyof T> = Partial<T> & Pick<T, K | References<T>>;
 
 type Options = StandardJSONSchemaV1.Options;
 type Property = Record<string, unknown>;
-type Field = 'number' | 'damping' | StandardJSONSchemaV1 | ((options: Options) => Property);
+type Field = 'nullableNumber' | 'damping' | StandardJSONSchemaV1 | ((options: Options) => Property);
 
 export function objectSchema(properties: Record<string, Property>, required = Object.keys(properties)) {
   return { type: 'object', properties, required, additionalProperties: false };
@@ -40,11 +40,25 @@ export function dampingProperty() {
   return { anyOf: [{ type: 'number' }, objectSchema({ into: { type: 'number' }, from: { type: 'number' } })] };
 }
 
+// A composed record supplies its own defaults, such as wrap on a pan axis.
+function applyDefaults(schema: Property, value: unknown): void {
+  if ('default' in schema) schema.default = value;
+  if (!schema.properties || !value || typeof value !== 'object') return;
+  const properties = schema.properties as Record<string, Property>;
+  for (const [key, nested] of Object.entries(value)) {
+    if (properties[key]) applyDefaults(properties[key], nested);
+  }
+}
+
 function property(value: unknown, options: Options, field?: Field): Property {
   if (field === 'damping') return dampingProperty();
-  if (field === 'number' || (value === undefined && !field)) return { type: 'number' };
-  if (typeof field === 'function') return field(options);
-  if (field) return field['~standard'].jsonSchema.output(options);
+  if (field === 'nullableNumber') return { type: ['number', 'null'] };
+  if (field) {
+    const description = typeof field === 'function' ? field(options) : field['~standard'].jsonSchema.output(options);
+    applyDefaults(description, value);
+    return description;
+  }
+  if (value === undefined) return { type: 'number' };
   if (Array.isArray(value) && value.length) {
     return tuple(
       options,
@@ -54,7 +68,7 @@ function property(value: unknown, options: Options, field?: Field): Property {
   if (typeof value === 'object' && value && Object.getPrototypeOf(value) === Object.prototype) {
     return describe(value, options, true);
   }
-  if (typeof value === 'number' && !Number.isFinite(value)) return { type: 'number' };
+  if (typeof value === 'number' && !Number.isFinite(value)) throw new TypeError('Use a finite default or null.');
   if (typeof value === 'boolean' || typeof value === 'number' || typeof value === 'string') {
     return { type: typeof value, default: value };
   }
@@ -80,7 +94,7 @@ function describe<T extends object>(
   return objectSchema(properties, required);
 }
 
-/** Mutable fields, non-finite numbers and values with more than one shape need an explicit input. */
+/** Mutable fields and values with more than one shape need an explicit input. */
 export function dataSchema<T extends object, K extends keyof T = never>(
   create: () => T,
   fields?: Record<K, Field>,

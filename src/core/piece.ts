@@ -43,29 +43,18 @@ export const rotationStart = {
   },
 };
 
-// A disabled piece and a direct start must write to the same snapshot.
+// A prepared start lives in the solver until the first usable frame.
 export type PendingStart = {
   capture: (from?: Shot) => void;
-  read: () => Shot | undefined;
+  isPending: () => boolean;
 };
 
-export function pendingPosition(state: PositionStart): PendingStart {
-  const shot = { position: state.initialPosition };
-  return {
-    capture: (from) => positionStart.capture(state, from),
-    read: () => (state.hasInitialPosition ? shot : undefined),
-  };
+export function pendingPosition(state: PositionStart, capture: PendingStart['capture']): PendingStart {
+  return { capture, isPending: () => state.hasInitialPosition };
 }
 
-export function pendingRotation(
-  state: RotationStart,
-  capture: PendingStart['capture'] = (from) => rotationStart.capture(state, from),
-): PendingStart {
-  const shot = { quaternion: state.initialRotation };
-  return {
-    capture,
-    read: () => (state.hasInitialRotation ? shot : undefined),
-  };
+export function pendingRotation(state: RotationStart, capture: PendingStart['capture']): PendingStart {
+  return { capture, isPending: () => state.hasInitialRotation };
 }
 
 // Compile the fixed shape once. Only history fields are visited, even on a flat ECS row.

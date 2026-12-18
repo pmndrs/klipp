@@ -17,7 +17,7 @@ Turns the camera to keep the target at `screenPosition` on screen. With a `deadZ
 | `deadZone` | How far the target can drift from `screenPosition` to each side before the camera turns: `[0.2, 0.1]` is a box `0.4` wide and `0.2` tall. | `[0, 0]` |
 | `hardLimit` | How far the target can ever drift to each side, even while catching up. `[0, 0]` turns it off. | `[0, 0]` |
 | `damping` | Seconds to catch up once the target leaves the dead zone. See [Damping](/getting-started/core-concepts#damping). | `0` |
-| `maxSpeed` | Maximum turn speed, in degrees per second. | `Infinity` |
+| `maxSpeed` | Maximum turn speed, in degrees per second. | `null` (no limit) |
 | `lookaheadTime` | Seconds ahead of a moving target to frame. | `0` |
 | `lookaheadSmoothing` | Seconds to smooth the target's speed for lookahead. | `1` |
 | `lookaheadIgnoreY` | Look ahead only horizontally, for jumping characters. | `false` |

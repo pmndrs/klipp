@@ -18,7 +18,7 @@ export type TrackerParams = {
   /** Response time for turning with the target, for every `bindingMode` but `worldSpace`. */
   rotationDamping: DampingConstant;
   /** Maximum damping speed, in world units/sec. */
-  maxSpeed: number;
+  maxSpeed: number | null;
 };
 
 export type TrackerState = {
@@ -54,7 +54,7 @@ export const paramsSchema = /* @__PURE__ */ standardSchema<TrackerParams>(() =>
     bindingMode: { enum: bindingModes },
     damping: dampingProperty(),
     rotationDamping: dampingProperty(),
-    maxSpeed: { type: 'number' },
+    maxSpeed: { type: ['number', 'null'] },
   }),
 );
 export const schema = /* @__PURE__ */ dataSchema(createState);

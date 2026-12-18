@@ -27,10 +27,10 @@ export class LensExtension implements LensParams, InputAxisOwner {
   declare orthographicSizeDamping: DampingConstant;
   declare nearDamping: DampingConstant;
   declare farDamping: DampingConstant;
-  declare fovMaxSpeed: number;
-  declare orthographicSizeMaxSpeed: number;
-  declare nearMaxSpeed: number;
-  declare farMaxSpeed: number;
+  declare fovMaxSpeed: number | null;
+  declare orthographicSizeMaxSpeed: number | null;
+  declare nearMaxSpeed: number | null;
+  declare farMaxSpeed: number | null;
 
   readonly zoom = new InputAxis();
   /** What `lens` works on, with the axis above as its `zoom`. */
@@ -45,12 +45,14 @@ export class LensExtension implements LensParams, InputAxisOwner {
     this.zoom.setValue(this.zoom.center);
   }
 
-  readonly pendingStart: PendingStart = {
-    capture: (from) => lens.start(this.state, from),
-    read: () => this.state.initialLens,
-  };
-
   start = (from?: Readonly<Partial<CameraState>>): void => lens.start(this.state, from);
+  readonly pendingStart: PendingStart = {
+    capture: this.start,
+    isPending: () => {
+      const { fov, orthographicSize, near, far } = this.state.initialLens;
+      return fov !== undefined || orthographicSize !== undefined || near !== undefined || far !== undefined;
+    },
+  };
 
   update = (out: CameraState, dt: number): boolean => {
     return lens.update(out, this, dt);

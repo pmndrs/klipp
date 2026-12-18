@@ -100,7 +100,7 @@ export const terrainResolutionSchema = /* @__PURE__ */ dataSchema(() => createPa
   damping: 'damping',
 });
 export const schema = /* @__PURE__ */ dataSchema(create, {
-  heldTime: 'number',
+  heldTime: 'nullableNumber',
   decollision: decollisionSchema,
   terrainResolution: terrainResolutionSchema,
 });

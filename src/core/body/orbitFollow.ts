@@ -47,7 +47,7 @@ export type OrbitFollowParams = {
   /** Response time for turning with the target, for every `bindingMode` but `worldSpace`. */
   rotationDamping: DampingConstant;
   /** Maximum damping speed, in world units/sec. */
-  maxSpeed: number;
+  maxSpeed: number | null;
   /** What `horizontal.center` is measured from: the binding frame, or the side behind the target's forward. */
   recenteringTarget: RecenteringTarget;
 };
@@ -106,7 +106,7 @@ const piece = /* @__PURE__ */ definePiece<OrbitFollowParams, OrbitFollowState>(
     bindingMode: 'worldSpace',
     damping: 0,
     rotationDamping: 0,
-    maxSpeed: Infinity,
+    maxSpeed: null,
     recenteringTarget: 'trackingTarget',
   }),
   () => {
@@ -139,7 +139,7 @@ export const schema = /* @__PURE__ */ dataSchema(
   {
     damping: 'damping',
     rotationDamping: 'damping',
-    maxSpeed: 'number',
+    maxSpeed: 'nullableNumber',
     horizontal: inputAxis.schema,
     vertical: inputAxis.schema,
     radial: inputAxis.schema,

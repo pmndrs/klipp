@@ -127,6 +127,13 @@ describe('the piece contract', () => {
     expect(together).toEqual(alone);
   });
 
+  it.each(named(pieces))('%s: a JSON snapshot continues from the same frame', (_name, piece) => {
+    const original = createRun(piece);
+    play(piece, original, 0, FRAMES / 2);
+    const restored = JSON.parse(JSON.stringify(original));
+    expect(play(piece, restored, FRAMES / 2, FRAMES)).toEqual(play(piece, original, FRAMES / 2, FRAMES));
+  });
+
   it.each(named(withState))('%s: a copy of its state goes on the same way', (_name, piece) => {
     const original = createRun(piece);
     play(piece, original, 0, FRAMES / 2);

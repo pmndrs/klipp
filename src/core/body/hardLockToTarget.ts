@@ -11,7 +11,7 @@ export type HardLockToTargetParams = {
   /** Response time for following the target position. */
   damping: DampingConstant;
   /** Maximum damping speed, in world units/sec. */
-  maxSpeed: number;
+  maxSpeed: number | null;
 };
 
 export type HardLockToTargetState = PositionStart & { damper: Vector3DamperState };
@@ -19,12 +19,12 @@ export type HardLockToTargetState = PositionStart & { damper: Vector3DamperState
 export type HardLockToTarget = HardLockToTargetParams & HardLockToTargetState;
 type Input = PieceInput<HardLockToTargetParams, HardLockToTargetState>;
 const piece = /* @__PURE__ */ definePiece<HardLockToTargetParams, HardLockToTargetState>(
-  () => ({ damping: 0, maxSpeed: Infinity }),
+  () => ({ damping: 0, maxSpeed: null }),
   () => ({ ...positionStart.create(), damper: damping.createVector3State() }),
   positionStart,
 );
 export const { create, createParams, createState, start } = piece;
-export const schema = /* @__PURE__ */ dataSchema(create, { damping: 'damping', maxSpeed: 'number' });
+export const schema = /* @__PURE__ */ dataSchema(create, { damping: 'damping', maxSpeed: 'nullableNumber' });
 export const paramsSchema = /* @__PURE__ */ selectSchema(schema, createParams);
 export const stateSchema = /* @__PURE__ */ selectSchema(schema, createState);
 

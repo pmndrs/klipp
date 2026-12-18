@@ -15,6 +15,8 @@ camera.addNoise({ update });     // stacks
 
 `addExtension` and `addNoise` return a function that removes the piece, and so do `setBody` and `setAim`, which also warn if the camera already has one. A class with an `update` field works too.
 
+A piece belongs to one slot on one camera. Assigning it elsewhere ends its old run before starting the new one. The previous removal function can safely be called later. Use a separate instance for each camera that needs to run the piece independently.
+
 ## The update function
 
 ```ts
@@ -33,7 +35,7 @@ A piece can start in standby and keep running through several camera switches. U
 | ------ | ------------ |
 | `start(from?)` | Reset smoothing when a run starts. Copy any fields you need from the optional `Readonly<Partial<CameraState>>` before returning. |
 | `stop()` | Release resources once when the piece is disabled, removed, restarted or its camera stops. An outgoing camera can keep running through a blend. |
-| `pendingStart` | If inheritance can wait for input, store a copy in `capture(from?)` while disabled. On re-enable, `read()` supplies any unconsumed fields to `start`. |
+| `pendingStart` | Use `capture(from?)` to prepare a start while disabled. Clear it when called without a shot. While `isPending()` returns true, re-enabling continues with that prepared data and skips a second `start`. |
 | `aspect` | Kept up to date with the aspect ratio of the part of the viewport the [insets](/api/klipp#insets) leave free. |
 | `freeHeight` | Kept up to date with the share of the viewport's height the insets leave free. Multiply the view's height by it to frame in that part. |
 | `orthographic` | Kept up to date with whether the camera is [orthographic](/api/klipp#orthographic-cameras). |

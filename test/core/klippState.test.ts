@@ -11,7 +11,7 @@ const types = (events: { type: string }[]) => events.map((event) => event.type);
 describe('klipp state', () => {
   it('createParams defaults to a 2 s ease-in-out blend and no custom blends', () => {
     expect(klippState.createParams()).toEqual({
-      defaultBlend: { curve: BlendCurves.easeInOut, time: 2 },
+      defaultBlend: { curve: 'easeInOut', time: 2 },
       customBlends: [],
     });
     expect(klippState.createParams({ defaultBlend: params.defaultBlend }).defaultBlend).toBe(params.defaultBlend);

@@ -31,6 +31,30 @@ test('attaching and detaching FollowCamera starts and ends its run', () => {
   world.destroy();
 });
 
+test('restoring a running plain record preserves damping and the original target binding', () => {
+  const { world, frame } = createScene();
+  const pose = targetPose.create();
+  pose.hasRotation = true;
+  const body = follow.create({ damping: 0.5, bindingMode: 'lockToTargetOnAssign' });
+  const out = cameraState.create();
+  for (const x of [0, 15, 30]) {
+    pose.position[0] = x;
+    follow.update(out, body, pose, dt);
+  }
+  pose.rotation = [0, 1, 0, 0];
+  const packet = JSON.parse(JSON.stringify({ pose, body, out }));
+  const target = world.spawn(Pose(packet.pose));
+  const camera = world.spawn(Shot(packet.out), FollowCamera(packet.body), Follows(target));
+  assert.deepEqual(camera.get(FollowCamera), body);
+  for (let i = 0; i < 30; i++) {
+    frame(dt);
+    follow.update(out, body, pose, dt);
+    assert.deepEqual(camera.get(Shot), out);
+    assert.deepEqual(camera.get(FollowCamera), body);
+  }
+  world.destroy();
+});
+
 test('last start wins even when deferred and the original shot mutates', () => {
   const { world, bodies, frame } = createScene();
   const target = world.spawn();

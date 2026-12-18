@@ -24,7 +24,7 @@ export class RotationComposerAim<T = TargetPose | null> implements RotationCompo
   declare orthographic: boolean;
   declare deadZone: [number, number];
   declare damping: DampingConstant;
-  declare maxSpeed: number;
+  declare maxSpeed: number | null;
   declare hardLimit: [number, number];
   declare targetOffset: Vec3;
   declare lookaheadTime: number;
@@ -42,8 +42,8 @@ export class RotationComposerAim<T = TargetPose | null> implements RotationCompo
     Object.assign(this, rotationComposer.createParams(options));
   }
 
-  readonly pendingStart = pendingRotation(this.state);
   start = (from?: Readonly<Partial<CameraState>>): void => rotationComposer.start(this.state, from);
+  readonly pendingStart = pendingRotation(this.state, this.start);
 
   update = (out: CameraState, dt: number): void => {
     const pose = this.lookAt === 'body' ? this.readBodyTarget(out) : this.readTarget();

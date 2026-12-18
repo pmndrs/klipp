@@ -97,7 +97,7 @@ function frame(dt: number) {
 
 - `create()` works without arguments. Each call produces independent defaults, including vectors and axes.
 - `schema` describes the fields of `create()` using [Standard JSON Schema](https://standardschema.dev/json-schema).
-- `start(store, from?)` starts a new run for a piece with memory. It clears smoothing history and preserves settings and controls. A fresh store can go straight into `update`.
+- `start(store, from?)` starts a new run for a piece with memory. It clears smoothing history and preserves settings and controls. A fresh or restored store goes straight into `update`.
 - Only use targets and dolly placements supplied this frame. For example, check `dolly.hasPlacement` before using `dolly.distance` to bank the camera.
 - A frame reads its inputs from the arguments. For example, `impulseListener.update` takes the impulse field and time. The noise seed is a setting.
 
@@ -122,7 +122,7 @@ A `VirtualCamera` also gives `placed` its own lens and `referenceUp` back in ste
 
 ### Describing a packet
 
-Each plain data record has a [Standard JSON Schema](https://standardschema.dev/json-schema). Use the output description for a complete record. For example, a packet can contain a camera shot and its subject’s pose.
+Each plain data record has a [Standard JSON Schema](https://standardschema.dev/json-schema). Use the output description for a complete record. For example, a follow camera can send its shot, subject pose and damping history together.
 
 ```ts
 const options = { target: 'draft-2020-12' } as const;
@@ -131,15 +131,18 @@ const packet = {
   properties: {
     shot: cameraState.schema['~standard'].jsonSchema.output(options),
     pose: targetPose.schema['~standard'].jsonSchema.output(options),
+    body: follow.schema['~standard'].jsonSchema.output(options),
   },
-  required: ['shot', 'pose'],
+  required: ['shot', 'pose', 'body'],
   additionalProperties: false,
 };
 ```
 
 Use `follow.paramsSchema` to send settings, `follow.stateSchema` for history or `follow.schema` for both. The descriptions cover nested data and support draft-07 and draft 2020-12. Pass them to a JSON Schema validator.
 
-Choose finite values for JSON, such as `follow.create({ maxSpeed: 100 })`. JSON turns `Infinity` and `NaN` into `null`. Keep functions such as custom curves local.
+After validating the packet, call `follow.update(shot, body, pose, dt)` to continue the saved movement. Calling `follow.start(body)` would clear the history.
+
+For JSON, use `null` for an unlimited speed or distance and a name such as `'easeInOut'` for a built-in blend curve. Keep custom functions local.
 
 ### With an ECS
 
@@ -175,7 +178,7 @@ function frame(dt: number) {
 
 Call each factory once per entity so vectors and history stay independent. Write through a live query row. For example, `follow.start(world.query(FollowCamera).get(camera), previousShot)` starts the camera from a copy of the previous position.
 
-The query above pauses disabled cameras. To start fresh on re-enable, call `follow.start(row)` unless `row.hasInitialPosition` is still waiting for a pose. Call `follow.retarget(row)` when the relation changes.
+The query above pauses disabled cameras. To end a run on disable, call `follow.start(row)` when the disable settles unless the row still holds a starting position. Call `follow.retarget(row)` when the old relation is removed. This keeps a restored binding intact when the relation is first attached.
 
 The complete system in `examples/koota/FollowCamera.ts` uses a queryable `FollowRunning` tag, handles deferred changes and excludes disabled cameras from selection.
 

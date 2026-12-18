@@ -17,7 +17,7 @@ describe('dataSchema', () => {
       bindingMode: { default: 'lockToTarget', enum: expect.arrayContaining(['worldSpace', 'lockToTarget']) },
       offset: { minItems: 3, maxItems: 3, items: false, prefixItems: Array(3).fill({ type: 'number' }) },
       damping: { anyOf: [{ type: 'number' }, { type: 'object', required: ['into', 'from'] }] },
-      maxSpeed: { type: 'number' },
+      maxSpeed: { type: ['number', 'null'] },
       hasInitialPosition: { type: 'boolean', default: false },
       tracker: { type: 'object' },
     });
@@ -52,6 +52,7 @@ describe('public data records', () => {
         const field = suffix ? suffix[0].toLowerCase() + suffix.slice(1) + 'Schema' : 'schema';
         const schema = Reflect.get(namespace, field) ?? Reflect.get(namespace, 'schema');
         const row = create();
+        expect(JSON.parse(JSON.stringify(row))).toEqual(row);
         for (const target of ['draft-07', 'draft-2020-12']) {
           const { jsonSchema } = schema['~standard'];
           for (const description of [jsonSchema.input({ target }), jsonSchema.output({ target })]) {
@@ -63,6 +64,21 @@ describe('public data records', () => {
       });
     }
   }
+
+  it('uses the defaults of the enclosing record for nested input axes', () => {
+    const output = (schema: StandardJSONSchemaV1) => schema['~standard'].jsonSchema.output({ target });
+    for (const record of [
+      core.orbitFollow.schema,
+      core.orbitFollow.axisSettingsSchema,
+      core.controls.axisSettingsSchema,
+    ]) {
+      expect(output(record).properties).toMatchObject({ horizontal: { properties: { wrap: { default: true } } } });
+    }
+    for (const record of [core.panTilt.schema, core.panTilt.axisSettingsSchema]) {
+      expect(output(record).properties).toMatchObject({ pan: { properties: { wrap: { default: true } } } });
+    }
+    expect(output(core.inputAxis.schema).properties).toMatchObject({ wrap: { default: false } });
+  });
 
   it('describes the fields of a complete shot, pose and follow packet', () => {
     const fields = (schema: StandardJSONSchemaV1) => schema['~standard'].jsonSchema.output({ target });

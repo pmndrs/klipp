@@ -18,6 +18,15 @@ function roundTrip(targetRotation: Quat | null, rotation: Quat, upFromTarget = t
 const expectSameRotation = (a: Quat, b: Quat) => expect(Math.abs(quat.dot(a, b))).toBeCloseTo(1, 9);
 
 describe('panTilt.start', () => {
+  it.each([true, false])('a new start replaces older input even if its rotation aliases state = %s', (alias) => {
+    const state = panTilt.create();
+    panTilt.start(state, { quaternion: quat.create() });
+    inputAxis.applyDelta(state.pan, 25);
+    panTilt.start(state, { quaternion: alias ? state.initialRotation : quat.clone(state.initialRotation) });
+    panTilt.update(cameraState.create(), state, null, 1 / 60);
+    expect(state.pan.value).toBeCloseTo(0);
+  });
+
   it('applies new input to the inherited angles before clamping, including on a cloned store', () => {
     const state = panTilt.create();
     inputAxis.setValue(state.tilt, 90);

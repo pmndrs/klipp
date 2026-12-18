@@ -45,7 +45,7 @@ export function damp(
   target: number,
   damping: DampingConstant,
   dt: number,
-  maxSpeed = Infinity,
+  maxSpeed: number | null = null,
   epsilon = EPSILON,
 ): DamperState {
   if (!state.hasUpdated) {
@@ -71,6 +71,7 @@ export function damp(
     typeof damping === 'number' ? damping : distance > state.previousDistance ? damping.into : damping.from;
   state.previousDistance = distance;
 
+  maxSpeed ??= Infinity;
   if (smoothTime <= 0 && dt > 0 && maxSpeed === Infinity) {
     state.value = target;
     state.velocity = 0;
@@ -126,11 +127,12 @@ export function dampVector3(
   target: Vec3,
   damping: DampingConstant,
   dt: number,
-  maxSpeed = Infinity,
+  maxSpeed: number | null = null,
 ): Vec3 {
   if (isInstant(damping)) return vec3.copy(out, target);
 
   let goal = target;
+  maxSpeed ??= Infinity;
   if (maxSpeed !== Infinity && state.x.hasUpdated) {
     const time = Math.max(0.0001, typeof damping === 'number' ? damping : Math.min(damping.into, damping.from));
     const maxChange = maxSpeed * Math.max(time, dt);
@@ -161,7 +163,7 @@ export function dampQuaternion(
   target: Quat,
   damping: DampingConstant,
   dt: number,
-  maxSpeed = Infinity,
+  maxSpeed: number | null = null,
 ): Quat {
   if (isInstant(damping)) return vec4.copy(out, target);
 

@@ -35,7 +35,7 @@ export type SplineDollyLookAtTargetsState = {
   /** The targets the view last turned between, by index, and how far round it turned from one to the other. */
   behind: number;
   ahead: number;
-  pan: number;
+  pan: number | null;
 };
 
 export type SplineDollyLookAtTargets = SplineDollyLookAtTargetsParams & SplineDollyLookAtTargetsState;
@@ -45,7 +45,7 @@ const piece = /* @__PURE__ */ definePiece<SplineDollyLookAtTargetsParams, Spline
     lookAt: [0, 0, 0],
     behind: -1,
     ahead: -1,
-    pan: NaN,
+    pan: null,
   }),
 );
 export const { create, createState, start } = piece;
@@ -53,7 +53,7 @@ export const targetSchema = /* @__PURE__ */ standardSchema<SplineDollyLookAtTarg
   objectSchema({ position: { type: 'number' }, lookAt: vector(options, 3) }),
 );
 export const schema = /* @__PURE__ */ dataSchema(create, {
-  pan: 'number',
+  pan: 'nullableNumber',
   targets: list(targetSchema),
 });
 export const paramsSchema = /* @__PURE__ */ selectSchema(schema, createParams);
@@ -144,7 +144,7 @@ function lookPoint(
   if (behind !== state.behind || ahead !== state.ahead) {
     state.behind = behind;
     state.ahead = ahead;
-    state.pan = NaN;
+    state.pan = null;
   }
   if (behind < 0 || ahead < 0 || behind === ahead) {
     vec3.copy(state.lookAt, targets[behind < 0 ? ahead : behind].lookAt);
@@ -166,7 +166,7 @@ function turnBetween(state: SplineDollyLookAtTargetsState, camera: CameraState, 
   const fromLength = vec3.length(vec3.subtract(scratchFromDirection, from, camera.position));
   const toLength = vec3.length(vec3.subtract(scratchToDirection, to, camera.position));
   if (fromLength === 0 || toLength === 0) {
-    state.pan = NaN;
+    state.pan = null;
     vec3.lerp(out, from, to, t);
     return;
   }
@@ -175,14 +175,15 @@ function turnBetween(state: SplineDollyLookAtTargetsState, camera: CameraState, 
   vec3.scaleAndAdd(scratchFlatFrom, scratchFromDirection, up, -vec3.dot(scratchFromDirection, up));
   vec3.scaleAndAdd(scratchFlatTo, scratchToDirection, up, -vec3.dot(scratchToDirection, up));
   if (vec3.squaredLength(scratchFlatFrom) < 1e-12 || vec3.squaredLength(scratchFlatTo) < 1e-12) {
-    state.pan = NaN;
+    state.pan = null;
     vec3.lerp(out, from, to, t);
     return;
   }
   vec3.normalize(scratchFlatFrom, scratchFlatFrom);
   vec3.normalize(scratchFlatTo, scratchFlatTo);
   const shortest = vec3.signedAngle(scratchFlatFrom, scratchFlatTo, up);
-  const kept = Number.isNaN(state.pan) ? shortest : state.pan + deltaAngle(state.pan, shortest);
+  const last = state.pan ?? NaN;
+  const kept = Number.isNaN(last) ? shortest : last + deltaAngle(last, shortest);
   // Going the short way instead jumps the view by the difference times `t`; it's worth it only if it still turns less.
   const switchTurn = Math.abs(kept - shortest) * t + Math.abs(shortest) * (1 - t);
   state.pan = switchTurn < Math.abs(kept) * (1 - t) ? shortest : kept;

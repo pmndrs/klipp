@@ -9,8 +9,8 @@ export type ObstacleDistanceState = {
   distance: number;
   /** The nearest distance obstacles moved the camera to within the last `smoothingTime`. */
   heldDistance: number;
-  /** Seconds since `heldDistance` was set. */
-  heldTime: number;
+  /** Seconds since `heldDistance` was set, or `null` before the first hold. */
+  heldTime: number | null;
   damper: DamperState;
   hasPrevious: boolean;
 };
@@ -19,7 +19,7 @@ export const createState = (): ObstacleDistanceState => ({
   displacement: 0,
   distance: 0,
   heldDistance: 0,
-  heldTime: Infinity,
+  heldTime: null,
   damper: damping.createState(),
   hasPrevious: false,
 });
@@ -27,7 +27,7 @@ export const createState = (): ObstacleDistanceState => ({
 /** Forgets the last frames, so the next one starts undamped. */
 export function reset(state: ObstacleDistanceState): void {
   state.hasPrevious = false;
-  state.heldTime = Infinity;
+  state.heldTime = null;
   state.displacement = 0;
   damping.reset(state.damper);
 }
@@ -45,13 +45,13 @@ export function update(
   back: DampingConstant,
   dt: number,
 ): boolean {
-  if (goal < distance && (state.heldTime >= smoothingTime || goal < state.heldDistance)) {
+  if (goal < distance && (state.heldTime === null || state.heldTime >= smoothingTime || goal < state.heldDistance)) {
     state.heldDistance = goal;
     state.heldTime = 0;
   }
-  const holding = state.heldTime < smoothingTime && state.heldDistance < goal;
+  const holding = state.heldTime !== null && state.heldTime < smoothingTime && state.heldDistance < goal;
   if (holding) goal = state.heldDistance;
-  state.heldTime += dt;
+  if (state.heldTime !== null) state.heldTime += dt;
 
   const displacement = distance - goal;
   const time = displacement > state.displacement ? toward : back;

@@ -38,7 +38,8 @@ export const createState = (): ThreeRingState => ({
   knots: createPoints(knotCount),
   ctrl1: createPoints(knotCount - 1),
   ctrl2: createPoints(knotCount - 1),
-  builtFor: new Array<number>(7).fill(Number.NaN),
+  // Zero settings produce the zero knots and control points above.
+  builtFor: new Array<number>(7).fill(0),
 });
 
 export const schema = /* @__PURE__ */ dataSchema(createState);

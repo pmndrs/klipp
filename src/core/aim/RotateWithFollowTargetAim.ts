@@ -15,7 +15,7 @@ export class RotateWithFollowTargetAim<T = TargetPose | null> implements RotateW
   enabled = true;
   target: T;
   declare damping: DampingConstant;
-  declare maxSpeed: number;
+  declare maxSpeed: number | null;
 
   readonly state = rotateWithFollowTarget.createState();
   readonly [pieceState] = this.state;
@@ -25,8 +25,8 @@ export class RotateWithFollowTargetAim<T = TargetPose | null> implements RotateW
     Object.assign(this, rotateWithFollowTarget.createParams(options));
   }
 
-  readonly pendingStart = pendingRotation(this.state);
   start = (from?: Readonly<Partial<CameraState>>): void => rotateWithFollowTarget.start(this.state, from);
+  readonly pendingStart = pendingRotation(this.state, this.start);
 
   update = (out: CameraState, dt: number): void => {
     const pose = this.readTarget();

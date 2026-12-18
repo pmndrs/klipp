@@ -3,8 +3,7 @@ import { clamp } from 'math';
 import { dataSchema, list, objectSchema, standardSchema } from '../dataSchema';
 import { withDefaults } from '../params';
 
-import { BlendCurves } from '../blend/BlendCurves';
-import { definitionSchema, type BlendDefinition } from '../blend/BlendDefinition';
+import { defaultBlend, definitionSchema, type BlendDefinition } from '../blend/BlendDefinition';
 
 export type SequencerInstruction = {
   /** Name of the child camera to show. */
@@ -27,10 +26,7 @@ export type SequencerParams = {
 
 /** Every setting from `settings`, or its default. */
 export const createParams = (settings?: Partial<SequencerParams>): SequencerParams =>
-  withDefaults(
-    { instructions: [], loop: false, paused: false, defaultBlend: { curve: BlendCurves.easeInOut, time: 2 } },
-    settings,
-  );
+  withDefaults({ instructions: [], loop: false, paused: false, defaultBlend: defaultBlend() }, settings);
 
 /** The current instruction, `-1` until the sequence starts, and how long it has been held. */
 export type SequencerState = { index: number; held: number };

@@ -39,8 +39,8 @@ export class SplineDollyBody<T = TargetPose | null> implements SplineDollyParams
     return this.state.hasPlacement;
   }
 
-  readonly pendingStart = pendingPosition(this.state);
   start = (from?: Readonly<Partial<CameraState>>): void => splineDolly.start(this.state, from);
+  readonly pendingStart = pendingPosition(this.state, this.start);
 
   update = (out: CameraState, dt: number): boolean => {
     return splineDolly.update(out, this, this.readTarget()?.position ?? null, dt, out.referenceUp);

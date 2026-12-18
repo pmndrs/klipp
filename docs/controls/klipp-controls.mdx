@@ -31,7 +31,7 @@ The camera's own settings, `name`, `priority`, `active`, `hints`, `initialState`
 | `target` | What to orbit. See [Targets](/getting-started/core-concepts#targets). Without one, the world origin. | |
 | `distance` | Distance from the center of the orbit while `zoom` is at its center. | `10` |
 | `minDistance` | How close zooming in brings the camera. | `0` |
-| `maxDistance` | How far zooming out takes the camera. | `Infinity` |
+| `maxDistance` | How far zooming out takes the camera. | `null` (no limit) |
 | `infinityDolly` | Zooming past `minDistance` or `maxDistance` moves the center of the orbit forward or back instead, so the camera keeps going, up to `panBounds`. `reset` brings it back. Perspective only. | `false` |
 | `panBounds` | A box or a sphere in world space the center of the orbit stays in. See [How it moves](#how-it-moves). | `null` |
 | `panSlowingDistance` | Width of the zone inside the edge of `panBounds` where panning toward the edge slows down, in world units. `0` stops it at the edge. | `0` |

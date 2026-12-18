@@ -11,7 +11,7 @@ export type RotateWithFollowTargetParams = {
   /** Spring response time to the target's rotation (or `{into, from}` for asymmetric damping). */
   damping: DampingConstant;
   /** Caps how fast `damping` can close the gap, in degrees/sec. */
-  maxSpeed: number;
+  maxSpeed: number | null;
 };
 
 export type RotateWithFollowTargetState = RotationStart & { damper: DamperState };
@@ -19,12 +19,12 @@ export type RotateWithFollowTargetState = RotationStart & { damper: DamperState 
 export type RotateWithFollowTarget = RotateWithFollowTargetParams & RotateWithFollowTargetState;
 type Input = PieceInput<RotateWithFollowTargetParams, RotateWithFollowTargetState>;
 const piece = /* @__PURE__ */ definePiece<RotateWithFollowTargetParams, RotateWithFollowTargetState>(
-  () => ({ damping: 0, maxSpeed: Infinity }),
+  () => ({ damping: 0, maxSpeed: null }),
   () => ({ ...rotationStart.create(), damper: damping.createState() }),
   rotationStart,
 );
 export const { create, createParams, createState, start } = piece;
-export const schema = /* @__PURE__ */ dataSchema(create, { damping: 'damping', maxSpeed: 'number' });
+export const schema = /* @__PURE__ */ dataSchema(create, { damping: 'damping', maxSpeed: 'nullableNumber' });
 export const paramsSchema = /* @__PURE__ */ selectSchema(schema, createParams);
 export const stateSchema = /* @__PURE__ */ selectSchema(schema, createState);
 
@@ -43,6 +43,6 @@ export function update(out: CameraState, params: Input, targetRotation: Quat | n
     targetRotation,
     params.damping,
     dt,
-    degreesToRadians(params.maxSpeed),
+    degreesToRadians(params.maxSpeed ?? Infinity),
   );
 }

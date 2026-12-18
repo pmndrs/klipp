@@ -27,19 +27,20 @@ export function createScene() {
   // A deferred batch may cancel a disable or provide a new starting shot.
   world.onEnter(
     ready,
-    whenSettled(() => {
-      incoming.each((camera, body) => {
-        if (!body.hasInitialPosition) follow.start(body);
-        camera.add(FollowRunning);
-      });
-    }),
+    whenSettled(() => incoming.each((camera) => camera.add(FollowRunning))),
   );
   world.onEnter(
     stopping,
-    whenSettled(() => outgoing.each(end)),
+    whenSettled(() => {
+      outgoing.each((camera, body) => {
+        if (!body.hasInitialPosition) follow.start(body);
+        end(camera);
+      });
+    }),
   );
   world.onRemove(FollowCamera, end);
-  world.onAdd(Follows, (camera) => {
+  // Restoring a relation keeps its binding. Losing the old subject invalidates it.
+  world.onRemove(Follows, (camera) => {
     if (bodies.has(camera)) follow.retarget(bodies.get(camera));
   });
 

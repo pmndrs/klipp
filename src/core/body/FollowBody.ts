@@ -21,7 +21,7 @@ export class FollowBody<T = TargetPose | null> implements FollowParams {
   declare damping: DampingConstant;
   declare rotationDamping: DampingConstant;
   declare bindingMode: BindingMode;
-  declare maxSpeed: number;
+  declare maxSpeed: number | null;
 
   readonly state = follow.createState();
   readonly [pieceState] = this.state;
@@ -32,8 +32,8 @@ export class FollowBody<T = TargetPose | null> implements FollowParams {
     Object.assign(this, follow.createParams(options));
   }
 
-  readonly pendingStart = pendingPosition(this.state);
   start = (from?: Readonly<Partial<CameraState>>): void => follow.start(this.state, from);
+  readonly pendingStart = pendingPosition(this.state, this.start);
 
   update = (out: CameraState, dt: number): void => {
     if (this.target !== this.lastTarget) {

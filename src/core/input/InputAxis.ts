@@ -19,7 +19,7 @@ export class InputAxis implements InputAxisData {
   declare recentering: InputAxisRecentering;
   declare autoMove: InputAxisAutoMove;
   declare damping: DampingConstant;
-  declare maxSpeed: number;
+  declare maxSpeed: number | null;
   declare autoNormalize: boolean;
   declare held: boolean;
   declare rawValue: number;

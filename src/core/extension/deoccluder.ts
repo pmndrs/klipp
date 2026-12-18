@@ -59,7 +59,7 @@ export const { create, createParams, createState, start } = piece;
 export const schema = /* @__PURE__ */ dataSchema(create, {
   dampingWhenOccluded: 'damping',
   damping: 'damping',
-  heldTime: 'number',
+  heldTime: 'nullableNumber',
 });
 export const paramsSchema = /* @__PURE__ */ selectSchema(schema, createParams);
 export const stateSchema = /* @__PURE__ */ selectSchema(schema, createState);

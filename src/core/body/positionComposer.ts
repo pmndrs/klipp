@@ -33,7 +33,7 @@ export type PositionComposerParams = {
   /** Allowed target depth drift before the camera dollies. */
   depthDeadZone: number;
   /** Maximum damping speed for both stages, in world units/sec. */
-  maxSpeed: number;
+  maxSpeed: number | null;
   /** Offset from the target, in the target's local space. */
   targetOffset: Vec3;
   /** Seconds to extrapolate the target's tracked position ahead by. */
@@ -67,7 +67,7 @@ const piece = /* @__PURE__ */ definePiece<PositionComposerParams, PositionCompos
     damping: 0,
     hardLimit: [0, 0],
     depthDeadZone: 0,
-    maxSpeed: Infinity,
+    maxSpeed: null,
     targetOffset: [0, 0, 0],
     lookaheadTime: 0,
     lookaheadSmoothing: 1,
@@ -85,7 +85,7 @@ const piece = /* @__PURE__ */ definePiece<PositionComposerParams, PositionCompos
   positionStart,
 );
 export const { create, createParams, createState, start } = piece;
-export const schema = /* @__PURE__ */ dataSchema(create, { damping: 'damping', maxSpeed: 'number' });
+export const schema = /* @__PURE__ */ dataSchema(create, { damping: 'damping', maxSpeed: 'nullableNumber' });
 export const paramsSchema = /* @__PURE__ */ selectSchema(schema, createParams);
 export const stateSchema = /* @__PURE__ */ selectSchema(schema, createState);
 

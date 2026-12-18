@@ -47,7 +47,7 @@ export type GroupFramingParams = {
   /** Response time for distance, orthographic size and screen composition. */
   damping: DampingConstant;
   /** Maximum damping speed, in world units/sec. */
-  maxSpeed: number;
+  maxSpeed: number | null;
   /** Frustum offset used to compose the group on screen. */
   screenPosition: [number, number];
   /** `'ceiling'` never frames tighter than the Body and the lens do, `'rigid'` always fits the group exactly. */
@@ -55,11 +55,11 @@ export type GroupFramingParams = {
   /** Minimum fit distance, for a perspective camera. */
   minDistance: number;
   /** Maximum fit distance, for a perspective camera. */
-  maxDistance: number;
+  maxDistance: number | null;
   /** Minimum fit `orthographicSize`, for an orthographic camera. */
   minOrthographicSize: number;
   /** Maximum fit `orthographicSize`, for an orthographic camera. */
-  maxOrthographicSize: number;
+  maxOrthographicSize: number | null;
   /** Which screen dimensions the fit has to satisfy. */
   framingMode: GroupFramingMode;
 };
@@ -84,13 +84,13 @@ const piece = /* @__PURE__ */ definePiece<GroupFramingParams, GroupFramingState>
     freeHeight: 1,
     orthographic: false,
     damping: 0,
-    maxSpeed: Infinity,
+    maxSpeed: null,
     screenPosition: [0, 0],
     fitMode: 'ceiling',
     minDistance: 0,
-    maxDistance: Infinity,
+    maxDistance: null,
     minOrthographicSize: 0,
-    maxOrthographicSize: Infinity,
+    maxOrthographicSize: null,
     framingMode: 'horizontalAndVertical',
   }),
   () => ({
@@ -106,7 +106,12 @@ const piece = /* @__PURE__ */ definePiece<GroupFramingParams, GroupFramingState>
 export const { create, createParams, createState, start } = piece;
 export const schema = /* @__PURE__ */ dataSchema(
   create,
-  { damping: 'damping', maxSpeed: 'number', maxDistance: 'number', maxOrthographicSize: 'number' },
+  {
+    damping: 'damping',
+    maxSpeed: 'nullableNumber',
+    maxDistance: 'nullableNumber',
+    maxOrthographicSize: 'nullableNumber',
+  },
   {
     positionMode: ['groupCenter', 'groupAverage'],
     fitMode: ['ceiling', 'rigid'],
@@ -309,7 +314,11 @@ export function update(out: CameraState, params: Input, members: readonly GroupM
   const bodyDistance = vec3.distance(out.position, scratchGroupPosition);
   let fitted: boolean;
   if (params.orthographic) {
-    const fitSize = clamp(requiredSize / params.freeHeight, params.minOrthographicSize, params.maxOrthographicSize);
+    const fitSize = clamp(
+      requiredSize / params.freeHeight,
+      params.minOrthographicSize,
+      params.maxOrthographicSize ?? Infinity,
+    );
     const size = params.fitMode === 'rigid' ? fitSize : Math.max(out.orthographicSize, fitSize);
     state.currentOrthographicSize = dampFit(
       state.orthographicSizeDamper,
@@ -323,7 +332,7 @@ export function update(out: CameraState, params: Input, members: readonly GroupM
     state.currentDistance = Math.max(bodyDistance, nearestDistance);
     fitted = state.currentOrthographicSize === size;
   } else {
-    const fitDistance = clamp(requiredDistance, params.minDistance, params.maxDistance);
+    const fitDistance = clamp(requiredDistance, params.minDistance, params.maxDistance ?? Infinity);
     const distance = params.fitMode === 'rigid' ? fitDistance : Math.max(bodyDistance, fitDistance);
     state.currentDistance = dampFit(state.distanceDamper, state.currentDistance, distance, params, dt);
     fitted = state.currentDistance === distance;

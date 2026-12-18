@@ -25,7 +25,7 @@ export class PositionComposerBody<T = TargetPose | null> implements PositionComp
   declare damping: DampingConstant;
   declare hardLimit: [number, number];
   declare depthDeadZone: number;
-  declare maxSpeed: number;
+  declare maxSpeed: number | null;
   declare targetOffset: Vec3;
   declare lookaheadTime: number;
   declare lookaheadSmoothing: number;
@@ -40,8 +40,8 @@ export class PositionComposerBody<T = TargetPose | null> implements PositionComp
     Object.assign(this, positionComposer.createParams(options));
   }
 
-  readonly pendingStart = pendingPosition(this.state);
   start = (from?: Readonly<Partial<CameraState>>): void => positionComposer.start(this.state, from);
+  readonly pendingStart = pendingPosition(this.state, this.start);
 
   update = (out: CameraState, dt: number): void => {
     const pose = this.readTarget();

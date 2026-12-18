@@ -40,7 +40,7 @@ export class OrbitFollowBody<T = TargetPose | null> implements OrbitFollowParams
   declare bindingMode: BindingMode;
   declare damping: DampingConstant;
   declare rotationDamping: DampingConstant;
-  declare maxSpeed: number;
+  declare maxSpeed: number | null;
   declare recenteringTarget: RecenteringTarget;
 
   readonly horizontal = new InputAxis();
@@ -69,8 +69,8 @@ export class OrbitFollowBody<T = TargetPose | null> implements OrbitFollowParams
     }
   }
 
-  readonly pendingStart = pendingPosition(this.state);
   start = (from?: Readonly<Partial<CameraState>>): void => orbitFollow.start(this.state, from);
+  readonly pendingStart = pendingPosition(this.state, this.start);
 
   private resolveTarget(): TargetPose | null {
     if (this.target !== this.lastTarget) {

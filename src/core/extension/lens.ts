@@ -26,14 +26,14 @@ export type LensParams = {
   nearDamping: DampingConstant;
   /** Spring response time to `far` as it changes. `0` is instant. */
   farDamping: DampingConstant;
-  /** Caps how fast `fovDamping` can close the gap, in degrees/sec. `Infinity` means no cap. */
-  fovMaxSpeed: number;
-  /** Caps how fast `orthographicSizeDamping` can close the gap, in world units/sec. `Infinity` means no cap. */
-  orthographicSizeMaxSpeed: number;
-  /** Caps how fast `nearDamping` can close the gap, in world units/sec. `Infinity` means no cap. */
-  nearMaxSpeed: number;
-  /** Caps how fast `farDamping` can close the gap, in world units/sec. `Infinity` means no cap. */
-  farMaxSpeed: number;
+  /** Caps how fast `fovDamping` can close the gap, in degrees/sec. `null` means no cap. */
+  fovMaxSpeed: number | null;
+  /** Caps how fast `orthographicSizeDamping` can close the gap, in world units/sec. `null` means no cap. */
+  orthographicSizeMaxSpeed: number | null;
+  /** Caps how fast `nearDamping` can close the gap, in world units/sec. `null` means no cap. */
+  nearMaxSpeed: number | null;
+  /** Caps how fast `farDamping` can close the gap, in world units/sec. `null` means no cap. */
+  farMaxSpeed: number | null;
 };
 
 /** Default settings of `zoom`, the natural log of the magnification: from `1×` at `0` to `10×`. */
@@ -68,10 +68,10 @@ const piece = /* @__PURE__ */ definePiece<LensParams, LensState>(
     orthographicSizeDamping: 0,
     nearDamping: 0,
     farDamping: 0,
-    fovMaxSpeed: Infinity,
-    orthographicSizeMaxSpeed: Infinity,
-    nearMaxSpeed: Infinity,
-    farMaxSpeed: Infinity,
+    fovMaxSpeed: null,
+    orthographicSizeMaxSpeed: null,
+    nearMaxSpeed: null,
+    farMaxSpeed: null,
   }),
   () => {
     const { zoom } = createAxisSettings();
@@ -106,10 +106,10 @@ export const schema = /* @__PURE__ */ dataSchema(create, {
   orthographicSizeDamping: 'damping',
   nearDamping: 'damping',
   farDamping: 'damping',
-  fovMaxSpeed: 'number',
-  orthographicSizeMaxSpeed: 'number',
-  nearMaxSpeed: 'number',
-  farMaxSpeed: 'number',
+  fovMaxSpeed: 'nullableNumber',
+  orthographicSizeMaxSpeed: 'nullableNumber',
+  nearMaxSpeed: 'nullableNumber',
+  farMaxSpeed: 'nullableNumber',
 });
 export const paramsSchema = /* @__PURE__ */ selectSchema(schema, createParams);
 export const stateSchema = /* @__PURE__ */ selectSchema(schema, createState);
@@ -149,7 +149,7 @@ function dampLensField(
   target: number,
   dampingTime: DampingConstant,
   dt: number,
-  maxSpeed: number,
+  maxSpeed: number | null,
 ): number {
   if (damping.isInstant(dampingTime)) return target;
   damper.value = current;

@@ -19,12 +19,13 @@ Plain JavaScript and ECS hosts use the same record. A class keeps settings on it
 | Event         | Action                                                                                                 |
 | ------------- | ------------------------------------------------------------------------------------------------------ |
 | Create        | Call `create()`. The first update starts automatically.                                                |
+| Resume        | Pass a saved store to `update` with the next frame’s inputs.                                           |
 | Restart       | Call `start(store)` to clear history in place.                                                         |
 | Inherit       | Call `start(store, shot)` to replace any prior request with a snapshot of the fields the solver needs. |
 | Missing input | Keep the snapshot until the input is usable.                                                           |
 | Usable input  | Call `update` once. It consumes any snapshot, even at zero elapsed time.                               |
 
-Capture fields before clearing history because the shot may alias it. Each solver infers first use from its own history. A dolly keeps its damping history through a gap in tracking. Only `hasPlacement` tells an Aim or Extension that the distance is valid this frame. A follow camera keeps an initial position only while `hasInitialPosition` is true.
+Capture fields before clearing history because the shot may alias it. A new start always replaces the previous request, even when the caller reuses a vector or quaternion. Each solver infers first use from its own history. A dolly keeps its damping history through a gap in tracking. Only `hasPlacement` tells an Aim or Extension that the distance is valid this frame. A follow camera keeps an initial position only while `hasInitialPosition` is true.
 
 Plain stores can be cloned mid-run or while waiting. If a duration dolly uses a curve function, keep that callback outside the snapshot and reapply it after cloning.
 
@@ -32,7 +33,7 @@ Plain stores can be cloned mid-run or while waiting. If a duration dolly uses a 
 
 Compose the output schemas of the records you send. For a shot with a subject, use `cameraState.schema` and `targetPose.schema`. If the receiver needs to continue damping, include the full `follow.schema` record. Send only `follow.paramsSchema` when the receiver owns the history.
 
-Use finite numbers in JSON. For example, choose a finite `maxSpeed` when sending a follow record. JSON converts `Infinity` and `NaN` to `null`. A schema describes the data and leaves encoding to the host. Callback functions, live mixer lookups and geometry acceleration structures stay local. Only damped blend definitions are plain data. Use the impulse options to generate an event with a local shape.
+Default records round-trip through JSON. Unbounded limits and unset numeric history use `null`. Timed blends accept a curve name, such as `'easeInOut'`. Custom callbacks, live mixer lookups and geometry acceleration structures stay local. Use the impulse options to generate an event with a local shape.
 
 ## What survives a restart
 
@@ -61,8 +62,8 @@ Changing the logical subject calls `retarget` where applicable. It invalidates t
 | Has the outgoing camera left the shot? | The `deactivated` event.                                                |
 | When can a piece use its history?      | From `start(from?)` through the last `update(out, dt)` before `stop()`. |
 
-- Attaching an enabled piece starts a run. Initial fields apply to pieces present before the camera's first frame.
-- A run ends on disable, removal, restart or camera release. The camera calls an optional `stop()` once for cleanup. Re-enabling starts a fresh run. A piece can return unconsumed inheritance through `pendingStart` so it survives disabled frames.
+- A piece occupies one slot on one camera. Moving it ends the old attachment, including its run. The old cleanup cannot remove a newer attachment. Attaching an enabled piece starts a run. Initial fields apply to pieces present before the camera's first frame.
+- A run ends on disable, removal, restart or camera release. The camera calls an optional `stop()` once for cleanup. Re-enabling starts fresh unless `pendingStart.isPending()` reports a prepared start. In that case the camera resumes without replaying the request or losing later input.
 - Standby, blending out and rejoining before release keep the current run. Releasing a group ends participating child runs recursively. Direct group updates preserve history between frames. The next run after release starts fresh.
 - A camera can be selected repeatedly during one run. A timed or fixed-speed dolly restarts playback on selection. Inheriting a shot starts a new run from the current blend. Playback cannot erase that start.
 - The Body writes position and the Aim writes rotation. Their pose carries over. Only targets published this frame are valid. Late extensions and noise affect only the output shot.
@@ -71,8 +72,8 @@ Changing the logical subject calls `retarget` where applicable. It invalidates t
 
 The [runnable example](../examples/koota/README.md) defines the shot, pose and follow traits with `trait(namespace.schema)` and supplies a fresh `namespace.create()` per entity. Each top-level field gets a column. An exclusive `Follows` relation points to the entity with the pose. Replacing the relation retargets that camera. The shot and relation survive removal of the trait.
 
-Koota owns scheduling. `FollowRunning` marks an enabled run even when its target is absent. `Disabled` gates both selection and evaluation. Once deferred changes settle, the system ends disabled runs and starts newly enabled pieces. It preserves any starting position still waiting for a target. One pass updates every enabled camera once.
+Koota owns scheduling. `FollowRunning` marks an enabled run even when its target is absent. `Disabled` gates both selection and evaluation. Once deferred changes settle, the system resets history on disable unless a starting position is still waiting for a target. Attaching a record preserves its history. Removing the old relation invalidates its binding. One pass updates every enabled camera once.
 
 ## Verification
 
-[Contract tests](../test/core/pieceContract.test.ts) exercise independent storage, restart equivalence, cloning and schema coverage. [Composition tests](../test/core/composition.test.ts) compare the namespaces with the class pipeline. [Koota tests](../examples/koota/FollowCamera.test.ts) exercise the built package with real traits, relations, deferred changes and queryable tags.
+[Contract tests](../test/core/pieceContract.test.ts) exercise independent storage, restart equivalence, cloning, JSON continuation and schema coverage. [Composition tests](../test/core/composition.test.ts) compare the namespaces with the class pipeline. [Koota tests](../examples/koota/FollowCamera.test.ts) exercise the built package with real traits, relations, deferred changes and queryable tags.

@@ -149,6 +149,68 @@ describe('VirtualCamera', () => {
       return { piece, events };
     }
 
+    it('stops the old owner before another camera starts the same piece', () => {
+      const a = new VirtualCamera('a');
+      const b = new VirtualCamera('b');
+      const { piece, events } = recordRun();
+      const remove = a.setBody(piece);
+      b.addNoise(piece);
+      expect(a.body).toBeNull();
+      remove();
+      a.update(a.state, 0);
+      b.update(b.state, 0);
+      expect(events).toEqual(['start', 'end', 'start', 'frame']);
+    });
+
+    it('keeps the old camera available for cleanup until the new camera takes ownership', () => {
+      const a = new VirtualCamera('a');
+      const b = new VirtualCamera('b');
+      const piece: CameraPiece = {
+        camera: null,
+        update: () => {},
+        stop: () => expect(piece.camera).toBe(a),
+      };
+      a.addExtension(piece);
+      b.addExtension(piece);
+      expect(piece.camera).toBe(b);
+    });
+
+    it('skips a piece removed by its own start hook on re-enable', () => {
+      const camera = new VirtualCamera('a');
+      const { piece, events } = recordRun();
+      piece.enabled = false;
+      const remove = camera.addExtension(piece);
+      piece.start = remove;
+      piece.enabled = true;
+      camera.update(camera.state, 0);
+      expect(events).toEqual(['end']);
+    });
+
+    it('runs a piece in one slot even if it moves within its camera', () => {
+      const camera = new VirtualCamera('a');
+      const { piece, events } = recordRun();
+      camera.body = piece;
+      camera.aim = piece;
+      camera.update(camera.state, 0);
+      expect(camera.body).toBeNull();
+      expect(events).toEqual(['start', 'end', 'start', 'frame']);
+    });
+
+    it.each(['setBody', 'setAim', 'addExtension', 'addNoise'] as const)(
+      'a stale %s cleanup leaves a later attachment of the same instance alone',
+      (attach) => {
+        const camera = new VirtualCamera('a');
+        const { piece, events } = recordRun();
+        const remove = camera[attach](piece);
+        remove();
+        const current = camera[attach](piece);
+        remove();
+        camera.update(camera.state, 0);
+        current();
+        expect(events).toEqual(['start', 'end', 'start', 'frame', 'end']);
+      },
+    );
+
     it('pairs each enabled run with one cleanup, even when removed while disabled', () => {
       const camera = new VirtualCamera('a');
       const { piece, events } = recordRun();

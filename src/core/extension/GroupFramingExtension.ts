@@ -26,13 +26,13 @@ export class GroupFramingExtension implements GroupFramingParams {
   declare freeHeight: number;
   declare orthographic: boolean;
   declare damping: DampingConstant;
-  declare maxSpeed: number;
+  declare maxSpeed: number | null;
   declare screenPosition: [number, number];
   declare fitMode: GroupFramingFitMode;
   declare minDistance: number;
-  declare maxDistance: number;
+  declare maxDistance: number | null;
   declare minOrthographicSize: number;
-  declare maxOrthographicSize: number;
+  declare maxOrthographicSize: number | null;
   declare framingMode: GroupFramingMode;
 
   readonly state = groupFraming.createState();

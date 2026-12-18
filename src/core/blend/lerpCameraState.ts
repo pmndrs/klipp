@@ -166,18 +166,18 @@ const RADIUS_EPSILON = 1e-4;
 
 /** The way the last frame of a blend turned, carried to the next frame. */
 export type AngleContinuity = {
-  /** How far round the target it turned; `NaN` before the first frame. */
-  delta: number;
+  /** How far round the target it turned; `null` before the first frame. */
+  delta: number | null;
   /** The turn from one side's rotation to the other's; the identity before the first frame, for the shortest way. */
   turn: Quat;
 };
 
-export const createAngleContinuity = (): AngleContinuity => ({ delta: NaN, turn: quat.create() });
-export const angleContinuitySchema = /* @__PURE__ */ dataSchema(createAngleContinuity, { delta: 'number' });
+export const createAngleContinuity = (): AngleContinuity => ({ delta: null, turn: quat.create() });
+export const angleContinuitySchema = /* @__PURE__ */ dataSchema(createAngleContinuity, { delta: 'nullableNumber' });
 
 /** Starts `continuity` over, as before the first frame. */
 export function resetAngleContinuity(continuity: AngleContinuity): void {
-  continuity.delta = NaN;
+  continuity.delta = null;
   quat.identity(continuity.turn);
 }
 
@@ -197,7 +197,7 @@ function blendAngle(
   const validA = radiusA >= RADIUS_EPSILON;
   const validB = radiusB >= RADIUS_EPSILON;
   if (!validA || !validB) {
-    if (continuity) continuity.delta = NaN;
+    if (continuity) continuity.delta = null;
     out.start = out.end = out.now = validA ? angleA : angleB;
     return out.now;
   }

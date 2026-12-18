@@ -267,7 +267,7 @@ describe('lerpCameraState', () => {
     it('keeps turning with the arc the same way while the side without a target turns past half a turn', () => {
       const free = makeState({ position: [0, 0, 5] });
       const out = cameraState.create();
-      const continuity = { delta: NaN, turn: quat.create() };
+      const continuity = { delta: null, turn: quat.create() };
       for (let angle = 0; angle <= Math.PI * 2; angle += 0.05) {
         quat.setAxisAngle(free.quaternion, [0, 1, 0], angle);
         const before = quat.clone(out.quaternion);
@@ -464,7 +464,7 @@ describe('lerpCameraState', () => {
       ] as const) {
         it(`${name} keeps going the same way round instead of jumping to the other side`, () => {
           const from = around(0);
-          const continuity = { delta: NaN, turn: quat.create() };
+          const continuity = { delta: null, turn: quat.create() };
           const out = cameraState.create();
           let previous = 0;
           for (let degrees = 10; degrees <= 270; degrees += 10) {
@@ -487,7 +487,7 @@ describe('lerpCameraState', () => {
           BlendHints.sphericalPosition,
           continuity,
         );
-        expect(continuity.delta).toBeNaN();
+        expect(continuity.delta).toBeNull();
       });
     });
   });

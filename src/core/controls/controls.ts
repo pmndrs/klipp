@@ -19,7 +19,7 @@ export type ControlsParams = {
   /** How close zooming in brings the camera. An orthographic view stops where dollying this close would. */
   minDistance: number;
   /** How far zooming out takes the camera. An orthographic view stops where dollying this far would. */
-  maxDistance: number;
+  maxDistance: number | null;
   /**
    * Width of the zone inside the edge of the pan bounds where panning toward it slows down, in world units. `0` stops
    * it at the edge.
@@ -46,7 +46,7 @@ export const createParams = (settings?: Partial<ControlsParams>): ControlsParams
     {
       distance: 10,
       minDistance: 0,
-      maxDistance: Infinity,
+      maxDistance: null,
       panSlowingDistance: 0,
       infinityDolly: false,
       panLock: {},
@@ -60,7 +60,10 @@ export const panLockSchema = /* @__PURE__ */ standardSchema<PanLock>(() =>
     [],
   ),
 );
-export const schema = /* @__PURE__ */ dataSchema(createParams, { maxDistance: 'number', panLock: panLockSchema });
+export const schema = /* @__PURE__ */ dataSchema(createParams, {
+  maxDistance: 'nullableNumber',
+  panLock: panLockSchema,
+});
 
 /** The axes of `KlippControls`, or their names. */
 export type ControlsAxes<A> = { horizontal: A; vertical: A; zoom: A; panX: A; panY: A };
@@ -129,19 +132,20 @@ export const zoomAt = (params: ControlsParams, distance: number): number => Math
  */
 export function takeDollyPastLimits(zoom: InputAxisData, params: ControlsParams): number {
   const closest = zoomAt(params, params.minDistance);
-  const farthest = zoomAt(params, params.maxDistance);
+  const maxDistance = params.maxDistance ?? Infinity;
+  const farthest = zoomAt(params, maxDistance);
   const value = zoom.value;
   const past = value > closest ? value - closest : value < farthest ? value - farthest : 0;
   if (past === 0) return 0;
   zoom.value -= past;
   zoom.rawValue -= past;
   zoom.easeGoal -= past;
-  return (past > 0 ? params.minDistance : params.maxDistance) * past;
+  return (past > 0 ? params.minDistance : maxDistance) * past;
 }
 
 /** `zoom`'s range between `maxDistance` and `minDistance`. */
 export function zoomRange(out: [number, number], params: ControlsParams): [number, number] {
-  out[0] = zoomAt(params, params.maxDistance);
+  out[0] = zoomAt(params, params.maxDistance ?? Infinity);
   out[1] = zoomAt(params, params.minDistance);
   return out;
 }

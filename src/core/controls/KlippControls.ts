@@ -101,7 +101,7 @@ export class KlippControls<T = TargetPose | null, B = ConfinerBounds | null>
   panBounds: B;
   declare distance: number;
   declare minDistance: number;
-  declare maxDistance: number;
+  declare maxDistance: number | null;
   declare panSlowingDistance: number;
   declare infinityDolly: boolean;
   declare panLock: PanLock;
@@ -506,7 +506,8 @@ export class KlippControls<T = TargetPose | null, B = ConfinerBounds | null>
     }
     const pivot = source ? this.pivot : null;
     const limits = controls.zoomRange(this.zoomLimits, this);
-    const dollyPastLimits = this.infinityDolly && !this.orthographic && this.minDistance <= this.maxDistance;
+    const dollyPastLimits =
+      this.infinityDolly && !this.orthographic && this.minDistance <= (this.maxDistance ?? Infinity);
     this.zoom.range = dollyPastLimits ? this.zoomPastLimits : limits;
     // A range that shrank under a damped zoom would leave it chasing a goal it can't reach.
     const range = this.zoom.range;

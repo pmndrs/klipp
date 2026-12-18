@@ -15,7 +15,7 @@ export class HardLockToTargetBody<T = TargetPose | null> implements HardLockToTa
   enabled = true;
   target: T;
   declare damping: DampingConstant;
-  declare maxSpeed: number;
+  declare maxSpeed: number | null;
 
   readonly state = hardLockToTarget.createState();
   readonly [pieceState] = this.state;
@@ -25,8 +25,8 @@ export class HardLockToTargetBody<T = TargetPose | null> implements HardLockToTa
     Object.assign(this, hardLockToTarget.createParams(options));
   }
 
-  readonly pendingStart = pendingPosition(this.state);
   start = (from?: Readonly<Partial<CameraState>>): void => hardLockToTarget.start(this.state, from);
+  readonly pendingStart = pendingPosition(this.state, this.start);
 
   update = (out: CameraState, dt: number): void => {
     hardLockToTarget.update(out, this, this.readTarget()?.position ?? null, dt);

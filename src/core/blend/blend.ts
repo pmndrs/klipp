@@ -7,9 +7,16 @@ import { dataSchema, list, nullable } from '../dataSchema';
 import * as damping from '../damping/damping';
 import type { DamperState } from '../damping/damping';
 
+import { BlendCurves } from './BlendCurves';
 import { definitionSchema, type BlendDefinition, type CustomBlend } from './BlendDefinition';
 import { BlendHints } from './BlendHints';
-import { createAngleContinuity, lerpCameraState, resetAngleContinuity, type AngleContinuity } from './lerpCameraState';
+import {
+  angleContinuitySchema,
+  createAngleContinuity,
+  lerpCameraState,
+  resetAngleContinuity,
+  type AngleContinuity,
+} from './lerpCameraState';
 
 /** A camera a transition blends from, with its share of what it blends from. */
 export type BlendSource<Name> = {
@@ -82,8 +89,12 @@ export const create = <Name>(): BlendState<Name> => ({
 export { definitionSchema };
 
 const nullableName = () => ({ type: ['string', 'null'] });
-export const sourceSchema = /* @__PURE__ */ dataSchema(() => createSource<string>(), { name: nullableName });
+export const sourceSchema = /* @__PURE__ */ dataSchema(() => createSource<string>(), {
+  name: nullableName,
+  angle: angleContinuitySchema,
+});
 export const transitionSchema = /* @__PURE__ */ dataSchema(() => create<string>().transition, {
+  angle: angleContinuitySchema,
   sources: list(sourceSchema),
   toName: nullableName,
   definition: nullable(definitionSchema),
@@ -288,7 +299,8 @@ export function tick<Name>(
       transition.elapsed += dt;
       const rawT = definition.time <= 0 ? 1 : clamp(transition.elapsed / definition.time, 0, 1);
       done = rawT >= 1;
-      t = done ? 1 : definition.curve(rawT);
+      const curve = typeof definition.curve === 'string' ? BlendCurves[definition.curve] : definition.curve;
+      t = done ? 1 : curve(rawT);
     }
 
     if (dt > 0) transition.speed = (t - transition.weight) / dt;
