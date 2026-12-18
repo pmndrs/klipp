@@ -8,6 +8,10 @@ All notable changes to `@pmndrs/klipp` are listed here. Versions follow [semver]
 
 - `inputMapping.feedAxes` takes a list as its first argument, where it keeps the axes it holds between calls: `feedAxes(held, config, input, enabled)`. `inputMapping.release(held)` lets go of them.
 
+- The axes in `orbitFollow.createState()`, `panTilt.createState()` and `lens.createState()` are plain data from `inputAxis.create()`. Replace `state.pan.applyDelta(5)` with `inputAxis.applyDelta(state.pan, 5)`. Class instances keep their axis methods. ([#229](https://github.com/pmndrs/klipp/pull/229))
+
+- Replace `basicMultiChannelPerlin.createState(seed, amplitudeGain)` with `basicMultiChannelPerlin.createState()` and pass `{ seed, amplitudeGain }` to `basicMultiChannelPerlin.createParams()`. The default seed is `0` for the core functions and random for the class and React component. The shared noise field changes the shake for existing seeds. ([#229](https://github.com/pmndrs/klipp/pull/229))
+
 ### 🐛 Bug Fixes
 
 - An axis no longer stays held, without recentering or following `easeTo`, when its `InputController` gets another mapping or `target` during a drag.
