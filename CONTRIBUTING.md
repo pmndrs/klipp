@@ -70,17 +70,13 @@ already published. Publishing runs queue so a newer push does not cancel a pendi
 
 Core modules follow one pattern: a namespace `x` with an `XParams` type and `x.createParams(settings)`
 for defaults, an `XState` type with `x.createState()` for memory, and `x.update(out, state, params, ...)`.
+Core functions take all inputs, including mutable state, as arguments.
 Core classes are thin wrappers that take `(target, options)`, fill their fields from `x.createParams` and
 pass themselves as params. A layer extends them under the same name with its own suffix (`KlippThree`,
 `FollowBodyThree`), overriding only what it adapts, like `readTarget`, and taking three.js vectors in its
 options. Classes a layer doesn't change are used from core as they are (`LensExtension`). React components
-read their defaults from the same factory.
-
-Core functions take simulation inputs such as time, seeds and obstacle queries from their callers. Classes can
-supply defaults such as the shared impulse field and its clock. Each simulation owns its mutable state.
-Keep frame updates allocation-free. Reuse module-level scratch values for calculations that finish before
-calling application code. A callback can run another camera, so keep anything needed across that call in local
-variables or the piece's state.
+read their defaults from the same factory. Hot paths don't allocate: reuse module-level scratch values
+instead.
 
 ## Tests
 
