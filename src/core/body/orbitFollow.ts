@@ -24,8 +24,7 @@ import { InputAxis } from '../input/InputAxis';
 
 import * as threeRing from './threeRing';
 import * as tracker from './tracker';
-import type { BindingMode } from './BindingMode';
-import { inspectOrientation } from './inspectOrientation';
+import { inspectOrientation, type BindingMode } from './BindingMode';
 import { safeFromToRotation } from './safeFromToRotation';
 import type { Orbits, ThreeRingState } from './threeRing';
 import type { TrackerState } from './tracker';

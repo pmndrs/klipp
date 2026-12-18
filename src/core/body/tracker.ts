@@ -5,8 +5,7 @@ import type { TargetPose } from '../targetPose';
 import * as damping from '../damping/damping';
 import type { DamperState, DampingConstant, Vector3DamperState } from '../damping/damping';
 
-import type { BindingMode } from './BindingMode';
-import { inspectOrientation } from './inspectOrientation';
+import { inspectOrientation, type BindingMode } from './BindingMode';
 import { safeFromToRotation } from './safeFromToRotation';
 
 export type TrackerParams = {

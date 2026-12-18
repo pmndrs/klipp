@@ -3,14 +3,12 @@ import { vec3, type Vec3 } from 'math';
 import type { CameraState } from '../cameraState';
 import type { BodyPiece } from '../VirtualCamera';
 
-import { isDollyReady } from '../body/isDollyReady';
+import { isDollyReady } from '../body/SplineDollyBody';
 
 import * as splineDollyLookAtTargets from './splineDollyLookAtTargets';
 import type { SplineDollyLookAtTarget, SplineDollyLookAtTargetsParams } from './splineDollyLookAtTargets';
 
 export type SplineDollyLookAtTargetsOptions<T = Vec3> = Partial<SplineDollyLookAtTargetsParams<T>>;
-
-export type { SplineDollyLike } from '../body/isDollyReady';
 
 /**
  * Looks along the path of the camera's Body, a `SplineDollyBody` or any `SplineDollyLike`, or at the targets placed
