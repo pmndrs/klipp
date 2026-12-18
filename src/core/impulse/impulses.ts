@@ -4,12 +4,12 @@ import { smoothstep, vec3, type Vec3 } from 'math';
 export type ImpulseShape = (t: number) => number;
 
 /** Built-in impulse envelope shapes. */
-export const ImpulseShapes = Object.freeze({
+export const ImpulseShapes = {
   recoil: (t) => 1 - smoothstep(0, 1, t),
   bump: (t) => Math.min(1, t / 0.3) * Math.min(1, (1 - t) / 0.6),
   explosion: (t) => Math.min(1, t / 0.1) * Math.min(1, (1 - t) / 0.5),
   rumble: (t) => Math.min(1, t / 0.05) * Math.min(1, (1 - t) / 0.15),
-} satisfies Record<string, ImpulseShape>);
+} satisfies Record<string, ImpulseShape>;
 
 export type GenerateImpulseOptions = {
   /** World-space origin of the event. */
