@@ -3,7 +3,7 @@ import { vec3, type Vec3 } from 'math';
 import type { CameraState } from '../cameraState';
 import type { BodyPiece } from '../VirtualCamera';
 
-import { isDollyReady } from '../body/isDollyReady';
+import { isDollyReady } from '../body/SplineDollyBody';
 
 import * as splineDollyLookAtTargets from './splineDollyLookAtTargets';
 import type { SplineDollyLookAtTarget, SplineDollyLookAtTargetsParams } from './splineDollyLookAtTargets';

@@ -24,7 +24,7 @@ import type { InputAxisData, InputAxisSettings } from '../input/axis';
 
 import * as threeRing from './threeRing';
 import * as tracker from './tracker';
-import { bindingModes, type BindingMode } from './BindingMode';
+import { bindingModes, inspectOrientation, type BindingMode } from './BindingMode';
 import { safeFromToRotation } from './safeFromToRotation';
 import type { Orbits, ThreeRingState } from './threeRing';
 import type { TrackerState } from './tracker';
@@ -223,7 +223,7 @@ export function forward(out: Vec3, params: Input, flatten = false): Vec3 {
 /** The orbit's center for `target`: its position plus `targetOffset` in the binding frame. */
 export function center(out: Vec3, params: Input, target: TargetPose): Vec3 {
   const state = piece.stateOf(params);
-  tracker.inspectOrientation(scratchOrientation, state.tracker, params.bindingMode, target);
+  inspectOrientation(scratchOrientation, state.tracker, params.bindingMode, target);
   return vec3.add(out, target.position, vec3.transformQuat(out, params.targetOffset, scratchOrientation));
 }
 
@@ -237,7 +237,7 @@ function directionFrom(out: Vec3, params: Input, target: TargetPose, position: V
  */
 export function axesAlong(params: Input, target: TargetPose, direction: Vec3): [number, number] | null {
   const state = piece.stateOf(params);
-  tracker.inspectOrientation(scratchOrientation, state.tracker, params.bindingMode, target);
+  inspectOrientation(scratchOrientation, state.tracker, params.bindingMode, target);
   vec3.transformQuat(scratchDirection, direction, quat.conjugate(scratchInverse, scratchOrientation));
   const x = scratchDirection[0];
   const y = scratchDirection[1];

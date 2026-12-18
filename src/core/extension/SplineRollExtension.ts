@@ -1,7 +1,7 @@
 import type { CameraState } from '../cameraState';
 import type { BodyPiece } from '../VirtualCamera';
 
-import { isDollyReady } from '../body/isDollyReady';
+import { isDollyReady } from '../body/SplineDollyBody';
 
 import * as splineRoll from './splineRoll';
 import type { SplineRollParams, SplineRollPoint } from './splineRoll';
