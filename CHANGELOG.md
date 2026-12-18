@@ -6,6 +6,7 @@ All notable changes to `@pmndrs/klipp` are listed here. Versions follow [semver]
 
 ### ⚠️ Breaking Changes
 
+- Import `lerpCameraState` from `@pmndrs/klipp` and call `lerpCameraState(out, a, b, t)` in place of `cameraState.lerp(out, a, b, t)`. Using `cameraState` alone no longer brings in blending code. ([#227](https://github.com/pmndrs/klipp/pull/227))
 - `inputMapping.feedAxes` takes a list as its first argument, where it keeps the axes it holds between calls: `feedAxes(held, config, input, enabled)`. `inputMapping.release(held)` lets go of them.
 
 ### 🐛 Bug Fixes
