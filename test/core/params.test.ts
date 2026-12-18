@@ -36,8 +36,7 @@ describe('params factories', () => {
 
       expect(make(undefinedSettings)).toEqual(defaults);
       for (const [key, value] of Object.entries(make())) {
-        // the shared impulseField is meant to be shared
-        if (typeof value === 'object' && value !== null && key !== 'field') expect(value).not.toBe(defaults[key]);
+        if (typeof value === 'object' && value !== null) expect(value).not.toBe(defaults[key]);
       }
     },
   );

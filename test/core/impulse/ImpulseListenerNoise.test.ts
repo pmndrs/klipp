@@ -51,6 +51,18 @@ describe('ImpulseListenerNoise', () => {
     expect(near.position[0]).toBeGreaterThan(far.position[0] - 90);
   });
 
+  it('reads the clock once per update for both the impulse and its shake', () => {
+    const field = kickX(3);
+    const clock = vi.spyOn(field, 'clock');
+    const shake = new BasicMultiChannelPerlinNoise({ seed: 1 });
+    const listener = new ImpulseListenerNoise({ field, shake });
+
+    listener.update(cameraState.create(), 0.1, false);
+
+    expect(clock).toHaveBeenCalledTimes(1);
+    expect(shake.amplitudeGain).toBe(1);
+  });
+
   it('uses the shared field and the shared clock by default', () => {
     onTestFinished(() => void (impulseField.state.events.length = 0));
     impulseField.generate({ position: [0, 0, 0], direction: [7, 0, 0], shape: always, duration: 60 });

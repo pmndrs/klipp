@@ -3,10 +3,12 @@ import type { CameraState } from '../cameraState';
 import type { BasicMultiChannelPerlinNoise } from '../noise/BasicMultiChannelPerlinNoise';
 
 import * as impulseListener from './impulseListener';
-import type { ImpulseField } from './ImpulseField';
+import { impulseField, type ImpulseField } from './ImpulseField';
 import type { ImpulseListenerParams } from './impulseListener';
 
 export type ImpulseListenerOptions = Partial<ImpulseListenerParams> & {
+  /** Impulse field to sample. The shared `impulseField` when omitted. */
+  field?: ImpulseField;
   /** Perlin shake driven by the impulse strength. */
   shake?: BasicMultiChannelPerlinNoise;
 };
@@ -15,7 +17,8 @@ export type ImpulseListenerOptions = Partial<ImpulseListenerParams> & {
 export class ImpulseListenerNoise implements ImpulseListenerParams {
   /** `false` skips it, keeping its place in the camera. Enabled again, it starts over. */
   enabled = true;
-  declare field: ImpulseField;
+  /** Impulse field to sample. */
+  field: ImpulseField;
   declare channelMask: number;
   declare gain: number;
   declare cameraSpace: boolean;
@@ -26,14 +29,15 @@ export class ImpulseListenerNoise implements ImpulseListenerParams {
 
   constructor(options?: ImpulseListenerOptions) {
     Object.assign(this, impulseListener.createParams(options));
+    this.field = options?.field ?? impulseField;
     this.shake = options?.shake;
   }
 
   /** Apply the current impulse effect and report whether events remain active and their clock moves. */
   update = (out: CameraState, dt: number, justActivated: boolean): boolean => {
-    const strength = impulseListener.update(out, this);
     const { field } = this;
     const time = field.clock();
+    const strength = impulseListener.update(out, this, field.state, time);
     // Another field or clock keeps its own time.
     if (field !== this.lastField || field.clock !== this.lastClock) {
       this.lastField = field;
