@@ -1,5 +1,5 @@
 import type { CameraState } from '../cameraState';
-import { pendingRotation, pieceState } from '../piece';
+import { pieceState } from '../piece';
 import type { TargetPose } from '../targetPose';
 
 import type { DampingConstant } from '../damping/damping';
@@ -25,8 +25,9 @@ export class RotateWithFollowTargetAim<T = TargetPose | null> implements RotateW
     Object.assign(this, rotateWithFollowTarget.createParams(options));
   }
 
-  start = (from?: Readonly<Partial<CameraState>>): void => rotateWithFollowTarget.start(this.state, from);
-  readonly pendingStart = pendingRotation(this.state, this.start);
+  start = (from: Readonly<Partial<CameraState>>): void => rotateWithFollowTarget.start(this.state, from);
+  reset = (): void => rotateWithFollowTarget.reset(this.state);
+  stop = (): void => rotateWithFollowTarget.stop(this.state);
 
   update = (out: CameraState, dt: number): void => {
     const pose = this.readTarget();

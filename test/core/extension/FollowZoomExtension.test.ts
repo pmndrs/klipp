@@ -12,7 +12,7 @@ function zoomed(distance: number, options: FollowZoomOptions) {
   vec3.set(target.position, 0, 0, -distance);
   const extension = new FollowZoomExtension(target, { damping: 0, ...options });
   const out = cameraState.create();
-  extension.start();
+  extension.stop();
   extension.update(out, 0.1);
   return { out, extension, target };
 }

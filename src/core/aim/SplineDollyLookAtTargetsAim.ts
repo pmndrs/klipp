@@ -29,7 +29,9 @@ export class SplineDollyLookAtTargetsAim<T = Vec3> implements SplineDollyLookAtT
     Object.assign(this, splineDollyLookAtTargets.createParams<T>(options));
   }
 
-  start = (from?: Readonly<Partial<CameraState>>): void => splineDollyLookAtTargets.start(this.state, from);
+  start = (from: Readonly<Partial<CameraState>>): void => splineDollyLookAtTargets.start(this.state, from);
+  reset = (): void => splineDollyLookAtTargets.reset(this.state);
+  stop = (): void => splineDollyLookAtTargets.stop(this.state);
 
   update = (out: CameraState, _dt: number): void => {
     const dolly = this.cameraBody;

@@ -100,7 +100,7 @@ describe('splineDolly.update', () => {
     expectVec3(out.position, [4, 0, 0]);
 
     state.position = 0;
-    splineDolly.start(state);
+    splineDolly.stop(state);
     splineDolly.update(out, state, null, 1 / 60);
     expectVec3(out.position, [0, 0, 0]);
   });
@@ -236,7 +236,7 @@ describe('splineDolly automaticDolly: fixedSpeed', () => {
     splineDolly.startOver(state);
     splineDolly.update(out, state, null, 1);
     expect(state.currentPosition).toBe(0.5);
-    splineDolly.start(state);
+    splineDolly.stop(state);
     splineDolly.update(out, state, null, 1);
     expect(state.currentPosition).toBe(0.5);
   });
@@ -296,7 +296,7 @@ describe('splineDolly automaticDolly: duration', () => {
     splineDolly.update(out, state, null, 0.5);
     splineDolly.update(out, state, null, 0.5);
     expect(state.currentPosition).toBeCloseTo(1.5, 9);
-    splineDolly.start(state);
+    splineDolly.stop(state);
     splineDolly.update(out, state, null, 0.5);
     expect(state.currentPosition).toBe(1);
   });
@@ -351,7 +351,7 @@ describe('splineDolly automaticDolly: nearestPointToTarget', () => {
 
     state.positionUnits = 'distance';
     state.automaticDolly = { method: 'nearestPointToTarget', positionOffset: 1 };
-    splineDolly.start(state);
+    splineDolly.stop(state);
     splineDolly.update(out, state, [2.5, 3, 1], 0.1);
     expect(state.currentPosition).toBeCloseTo(3.5, 2);
   });
@@ -385,7 +385,7 @@ describe('splineDolly automaticDolly: nearestPointToTarget', () => {
       if (edge === 2) return [4 - 4 * f, 0, 5];
       return [-1, 0, 4 - 4 * f];
     };
-    splineDolly.start(state);
+    splineDolly.stop(state);
     splineDolly.update(out, state, around(3), 0.05);
     let previous = state.distance;
     for (let t = 3; t < 6; t += 0.05) {

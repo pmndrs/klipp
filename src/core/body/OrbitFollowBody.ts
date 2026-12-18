@@ -1,7 +1,7 @@
 import type { Quat, Vec3 } from 'math';
 
 import type { CameraState } from '../cameraState';
-import { pendingPosition, pieceState } from '../piece';
+import { pieceState } from '../piece';
 import type { TargetPose } from '../targetPose';
 import type { VirtualCamera } from '../VirtualCamera';
 
@@ -69,8 +69,9 @@ export class OrbitFollowBody<T = TargetPose | null> implements OrbitFollowParams
     }
   }
 
-  start = (from?: Readonly<Partial<CameraState>>): void => orbitFollow.start(this.state, from);
-  readonly pendingStart = pendingPosition(this.state, this.start);
+  start = (from: Readonly<Partial<CameraState>>): void => orbitFollow.start(this.state, from);
+  reset = (): void => orbitFollow.reset(this.state);
+  stop = (): void => orbitFollow.stop(this.state);
 
   private resolveTarget(): TargetPose | null {
     if (this.target !== this.lastTarget) {

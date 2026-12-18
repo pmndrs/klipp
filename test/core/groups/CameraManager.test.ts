@@ -137,15 +137,15 @@ describe('CameraManager', () => {
   it('keeps one child run across direct updates', () => {
     const group = new PickedCamera('group');
     const child = new VirtualCamera('a');
-    const start = vi.fn();
+    const stop = vi.fn();
     const update = vi.fn();
-    child.body = { start, update };
+    child.body = { stop, update };
     group.children.add(child);
     group.pick = 'a';
 
     group.update(group.state, 0.1);
     group.update(group.state, 0.1);
-    expect(start).toHaveBeenCalledOnce();
+    expect(stop).not.toHaveBeenCalled();
     expect(update).toHaveBeenCalledTimes(2);
   });
 
@@ -155,8 +155,8 @@ describe('CameraManager', () => {
     const inner = new PickedCamera('inner');
     const a = new VirtualCamera('a');
     const b = new VirtualCamera('b');
-    const running = { start: vi.fn(), stop: vi.fn(), update: vi.fn() };
-    const inactive = { start: vi.fn(), stop: vi.fn(), update: vi.fn() };
+    const running = { stop: vi.fn(), update: vi.fn() };
+    const inactive = { stop: vi.fn(), update: vi.fn() };
     a.body = running;
     b.body = inactive;
     inner.children.add(a);
@@ -171,11 +171,12 @@ describe('CameraManager', () => {
     expect(inactive.stop).toHaveBeenCalledOnce();
     klipp.remove(outer);
     expect(running.stop).toHaveBeenCalledOnce();
+    inactive.update.mockClear();
     klipp.add(outer);
     klipp.update(0.1);
-    expect(running.start).toHaveBeenCalledTimes(2);
+    expect(running.update).toHaveBeenCalledTimes(2);
     expect(running.stop).toHaveBeenCalledOnce();
-    expect(inactive.start).toHaveBeenCalledOnce();
+    expect(inactive.update).not.toHaveBeenCalled();
     expect(inactive.stop).toHaveBeenCalledOnce();
   });
 
@@ -183,9 +184,9 @@ describe('CameraManager', () => {
     const klipp = new Klipp();
     const group = new PickedCamera('group', { defaultBlend: { curve: BlendCurves.linear, time: 2 } });
     const outgoing = new VirtualCamera('a');
-    const start = vi.fn();
     const stop = vi.fn();
-    outgoing.body = { start, stop, update: () => {} };
+    const update = vi.fn();
+    outgoing.body = { stop, update };
     group.children.add(outgoing);
     group.children.add(fixedAt('b', 10));
     group.pick = 'a';
@@ -200,9 +201,11 @@ describe('CameraManager', () => {
     klipp.update(0.1);
     expect(stop).toHaveBeenCalledOnce();
 
+    update.mockClear();
     group.active = true;
     klipp.update(0.1);
-    expect(start).toHaveBeenCalledOnce();
+    expect(update).not.toHaveBeenCalled();
+    expect(stop).toHaveBeenCalledOnce();
     expect(group.children.state.cameras.has('a')).toBe(false);
   });
 
@@ -212,7 +215,6 @@ describe('CameraManager', () => {
     const events: string[] = [];
     const child = new VirtualCamera('a');
     child.setBody({
-      start: () => void events.push('start'),
       update: () => void events.push('frame'),
       stop: () => void events.push('stop'),
     });
@@ -227,7 +229,7 @@ describe('CameraManager', () => {
     group.active = true;
     klipp.update(0.1);
 
-    expect(events).toEqual(['start', 'frame', 'frame', 'frame', 'stop', 'start', 'frame']);
+    expect(events).toEqual(['frame', 'frame', 'frame', 'stop', 'frame']);
   });
 
   it('blends away from a child turned off on screen, which keeps running until the blend ends', () => {

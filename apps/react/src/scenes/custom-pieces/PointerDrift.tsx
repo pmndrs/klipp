@@ -37,7 +37,7 @@ function pointerDrift(
   let y = 0;
 
   return {
-    start: () => {
+    reset: () => {
       xDamper.reset();
       yDamper.reset();
     },

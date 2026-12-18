@@ -20,7 +20,7 @@ const seeded = (position: Vec3, rotation?: Vec3, seed = 3, frequencyGain = 1, am
 /** Size of the position offset one update adds to a fresh camera at the origin. */
 function offset(noise: BasicMultiChannelPerlinNoise, dt: number, restart = false) {
   const out = cameraState.create();
-  if (restart) noise.start();
+  if (restart) noise.stop();
   noise.update(out, dt);
   return vec3.length(out.position);
 }
@@ -122,7 +122,7 @@ describe('BasicMultiChannelPerlinNoise', () => {
         const reference = seeded([5, 5, 5]);
         const damped = seeded([5, 5, 5], undefined, 3, 1, 0.5);
         for (const noise of [reference, damped]) {
-          noise.start();
+          noise.stop();
           noise.update(cameraState.create(), 0.1);
           noise.amplitudeGain = 0;
           noise.update(cameraState.create(), 0.016);

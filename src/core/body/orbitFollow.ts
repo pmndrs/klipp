@@ -133,7 +133,7 @@ const piece = /* @__PURE__ */ definePiece<OrbitFollowParams, OrbitFollowState>(
     },
   },
 );
-export const { create, createParams, createState, start } = piece;
+export const { create, createParams, createState, reset, start, stop } = piece;
 export const schema = /* @__PURE__ */ dataSchema(
   create,
   {

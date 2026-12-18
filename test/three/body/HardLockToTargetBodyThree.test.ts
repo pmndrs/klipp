@@ -37,13 +37,13 @@ describe('HardLockToTargetBodyThree', () => {
     const ref: { current: Object3D | null } = { current: new Object3D() };
     const body = new HardLockToTargetBodyThree(ref, { damping: 0.5 });
     const out = cameraState.create();
-    body.start();
+    body.stop();
     body.update(out, 0.016);
     ref.current!.position.set(10, 0, 0);
     for (let i = 0; i < 5; i++) body.update(out, 0.016);
 
     ref.current = null;
-    body.start();
+    body.stop();
     body.update(out, 0.016);
     ref.current = new Object3D();
     ref.current.position.set(-20, 0, 0);
@@ -116,7 +116,7 @@ describe('HardLockToTargetBodyThree', () => {
     expect(out.position[0]).toBeLessThan(0);
 
     body.target = new Vector3(-40, 12, 3);
-    body.start();
+    body.stop();
     body.update(out, 0.016);
     expect(out.position).toEqual([-40, 12, 3]);
   });
@@ -125,11 +125,11 @@ describe('HardLockToTargetBodyThree', () => {
     const run = (restart: boolean) => {
       const body = new HardLockToTargetBodyThree(new Vector3(10, 0, 0), { damping: 0.5 });
       const out = cameraState.create();
-      body.start();
+      body.stop();
       body.update(out, 0.016);
       body.update(out, 0.016);
       body.target = new Vector3(-40, 12, 3);
-      if (restart) body.start();
+      if (restart) body.stop();
       body.update(out, 0.016);
       return out.position;
     };

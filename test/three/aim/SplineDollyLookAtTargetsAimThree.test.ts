@@ -32,9 +32,9 @@ describe('SplineDollyLookAtTargetsAimThree', () => {
     });
     aim.cameraBody = dolly;
     const out = cameraState.create();
-    dolly.start();
+    dolly.stop();
     dolly.update(out, 1 / 60);
-    aim.start();
+    aim.stop();
     aim.update(out, 1 / 60);
     expect(aim.state.lookAt.map((v) => Number(v.toFixed(6)))).toEqual([5, 0, 7.071068]);
   });

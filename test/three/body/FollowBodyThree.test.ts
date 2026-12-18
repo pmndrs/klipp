@@ -90,11 +90,11 @@ describe('FollowBodyThree', () => {
     const run = (restart: boolean) => {
       const body = new FollowBodyThree(new Vector3(10, 0, 0), { offset: [0, 0, 0], damping: 0.5 });
       const out = cameraState.create();
-      body.start();
+      body.stop();
       body.update(out, 0.016);
       body.update(out, 0.016);
       body.target = new Vector3(-40, 12, 3);
-      if (restart) body.start();
+      if (restart) body.stop();
       body.update(out, 0.016);
       return out.position;
     };
@@ -114,7 +114,7 @@ describe('FollowBodyThree', () => {
     expect(out.position[0]).toBeLessThan(0);
 
     body.target = new Vector3(-40, 12, 3);
-    body.start();
+    body.stop();
     body.update(out, 0.016); // a later restart snaps as usual
     expect(out.position).toEqual([-40, 12, 3]);
   });
@@ -229,7 +229,7 @@ describe('FollowBodyThree', () => {
 
       target.rotation.set(0, 0, 0);
       target.updateMatrixWorld();
-      body.start();
+      body.stop();
       body.update(out, 0.1);
       expectVec3Close(out.position, [0, 1, 8]);
     });

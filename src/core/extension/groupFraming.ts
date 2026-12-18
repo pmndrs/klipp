@@ -103,7 +103,7 @@ const piece = /* @__PURE__ */ definePiece<GroupFramingParams, GroupFramingState>
     currentScreenPosition: [0, 0],
   }),
 );
-export const { create, createParams, createState, start } = piece;
+export const { create, createParams, createState, reset, start, stop } = piece;
 export const schema = /* @__PURE__ */ dataSchema(
   create,
   {

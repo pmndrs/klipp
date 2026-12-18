@@ -158,7 +158,7 @@ describe('orbitFollow.update', () => {
     state.horizontal.recentering = { enabled: true, wait: 0.5, time: 0.2 };
     inputAxis.setValue(state.horizontal, 30);
     state.horizontal.idleTime = 10;
-    orbitFollow.start(state);
+    orbitFollow.stop(state);
     orbitFollow.update(out, state, target, 0.016);
     expect(state.horizontal.value).toBe(30);
   });
@@ -290,7 +290,7 @@ describe('orbitFollow rotation damping bypass', () => {
 
   it('is the turn of the orbit between frames, and identity on restart and without a target', () => {
     const { state, out, step } = setup();
-    orbitFollow.start(state);
+    orbitFollow.stop(state);
     orbitFollow.update(out, state, targetPose.create(), 0.016);
     expect(out.rotationDampingBypass).toEqual([0, 0, 0, 1]);
 

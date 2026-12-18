@@ -38,6 +38,6 @@ world.destroy();
 - `FollowCamera` holds settings and history. Change settings with `camera.set(FollowCamera, { damping: 0.2 })`.
 - `camera.add(Follows(other))` replaces the subject. Removing the relation or losing the pose pauses tracking.
 - Query `FollowRunning` to find enabled runs, including cameras waiting for a target.
-- `Disabled` excludes a camera from selection and updates. A settled disable clears history unless a starting position is still waiting for a pose.
-- Call `follow.start(bodies.get(camera), previousShot)` to inherit a position or omit the shot to restart. A live query row writes scalar fields back to their columns.
+- `Disabled` excludes a camera from selection and updates. A settled disable calls `follow.reset`, which clears history and keeps a starting position that is still waiting for a pose.
+- Call `follow.start(bodies.get(camera), previousShot)` to inherit a position, or `follow.stop(bodies.get(camera))` to leave the camera like a new one. A live query row writes scalar fields back to their columns.
 - Finish deferred edits before calling `frame`. Each enabled camera updates once per frame.

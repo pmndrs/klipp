@@ -54,7 +54,7 @@ function setup(settings: Partial<DeoccluderParams> = {}) {
   const out = cameraState.create();
   const state = deoccluder.create({ cameraRadius: 0.2, damping: 0, dampingWhenOccluded: 0, ...settings });
   const frame = (obstacles: Obstacles | null, z = 10, restart = false) => {
-    if (restart) deoccluder.start(state);
+    if (restart) deoccluder.stop(state);
     return deoccluder.update(shot(out, z), state, obstacles, 0.1);
   };
   return { out, state, frame };

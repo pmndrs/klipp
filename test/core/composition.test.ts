@@ -96,7 +96,6 @@ function withFunctions(): CameraState[] {
     turn: rotateWithFollowTarget.create(from.turn),
     offset: cameraOffset.create(from.offset),
     noise: basicMultiChannelPerlin.create(from.noise),
-    wasOff: false,
   };
 
   const shots = [];
@@ -128,14 +127,9 @@ function withFunctions(): CameraState[] {
     vec3.copy(placed.referenceUp, referenceUp);
 
     cameraOffset.update(shot, camera.offset);
-    if (noiseOff(index)) {
-      camera.wasOff = true;
-    } else {
-      // Back on is a new activation.
-      if (camera.wasOff) basicMultiChannelPerlin.start(camera.noise);
-      camera.wasOff = false;
-      basicMultiChannelPerlin.update(shot, camera.noise, dt);
-    }
+    // A paused piece keeps no history.
+    if (noiseOff(index)) basicMultiChannelPerlin.reset(camera.noise);
+    else basicMultiChannelPerlin.update(shot, camera.noise, dt);
     shots.push(structuredClone(shot));
   }
   return shots;

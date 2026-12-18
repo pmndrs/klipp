@@ -29,13 +29,13 @@ A piece belongs to one slot on one camera. Assigning it elsewhere ends its old r
 
 ## Optional members
 
-A piece can start in standby and keep running through several camera switches. Use `start` and `stop` for the piece’s run. Use `onCameraActivated` for a move that restarts each time the mixer picks the camera.
+A piece can start in standby and keep running through several camera switches. Its run begins with its first frame and ends with `stop`. Disabling a piece pauses its run. Use `onCameraActivated` for a move that restarts each time the mixer picks the camera.
 
 | Member | What it does |
 | ------ | ------------ |
-| `start(from?)` | Reset smoothing when a run starts. Copy any fields you need from the optional `Readonly<Partial<CameraState>>` before returning. |
-| `stop()` | Release resources once when the piece is disabled, removed, restarted or its camera stops. An outgoing camera can keep running through a blend. |
-| `pendingStart` | Use `capture(from?)` to prepare a start while disabled. Clear it when called without a shot. While `isPending()` returns true, re-enabling continues with that prepared data and skips a second `start`. |
+| `reset()` | Clear smoothing. Called once when the piece is disabled, and when its run ends if the piece has no `stop`. Keep anything `start` copied that the piece has not used yet. |
+| `start(from)` | Begin from a shot: the one the camera inherits when the mixer picks it, or its `initialState` before its first frame. Also called while the piece is disabled. Clear smoothing, and copy the fields you need from the `Readonly<Partial<CameraState>>` before returning. |
+| `stop()` | End the run: release resources and leave the piece as it was when new. Called once when the piece is removed, when its camera stops and before the camera inherits another shot. An outgoing camera can keep running through a blend. |
 | `aspect` | Kept up to date with the aspect ratio of the part of the viewport the [insets](/api/klipp#insets) leave free. |
 | `freeHeight` | Kept up to date with the share of the viewport's height the insets leave free. Multiply the view's height by it to frame in that part. |
 | `orthographic` | Kept up to date with whether the camera is [orthographic](/api/klipp#orthographic-cameras). |
@@ -44,7 +44,7 @@ A piece can start in standby and keep running through several camera switches. U
 | `camera` | Set to the camera the piece is on, to ask for a frame: `this.camera?.klipp?.requestFrame()`. |
 | `onCameraActivated` | Called when the mixer selects the camera, before the piece’s next update. |
 | `applyAfter` | When an Extension runs: `'start'` before the Body, to set the lens; `'body'` right after the Body, to limit where it put the camera; `'aim'`, the default, after the Aim; `'finalize'` last, after the Noise, to judge the finished shot. With `'start'` and `'body'`, only set the lens or limit the position: an offset would carry over to the next frame. |
-| `enabled` | `false` skips the piece, keeping its place. A running piece starts fresh when enabled again. |
+| `enabled` | `false` skips the piece, keeping its place and its run. Its smoothing is cleared, so it starts fresh when enabled again. |
 
 ## Example: drift toward the pointer
 
@@ -64,7 +64,7 @@ export function pointerDrift(pointer: { x: number; y: number }, strength = 6, da
   let pitch = 0;
 
   return {
-    start: () => {
+    reset: () => {
       yawDamper.reset();
       pitchDamper.reset();
     },

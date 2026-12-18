@@ -9,18 +9,18 @@ export const Follows = relation({ exclusive: true });
 export const FollowRunning = trait();
 
 const ready = createQuery(Self, FollowCamera, Not(Disabled), Not(FollowRunning));
-const stopping = createQuery(Self, FollowCamera, FollowRunning, Disabled);
+const pausing = createQuery(Self, FollowCamera, FollowRunning, Disabled);
 
 export function createScene() {
   const world = createWorld();
   const poses = world.query(Pose);
   const bodies = world.query(FollowCamera);
   const incoming = world.query(ready);
-  const outgoing = world.query(stopping);
+  const outgoing = world.query(pausing);
   const eligible = world.query(Shot, Not(Disabled));
   const cameras = world.query(Self, Shot, FollowCamera, FollowRunning, Not(Disabled));
 
-  function end(camera: Entity) {
+  function notRunning(camera: Entity) {
     if (camera.has(FollowRunning)) camera.remove(FollowRunning);
   }
 
@@ -30,15 +30,15 @@ export function createScene() {
     whenSettled(() => incoming.each((camera) => camera.add(FollowRunning))),
   );
   world.onEnter(
-    stopping,
+    pausing,
     whenSettled(() => {
       outgoing.each((camera, body) => {
-        if (!body.hasInitialPosition) follow.start(body);
-        end(camera);
+        follow.reset(body);
+        notRunning(camera);
       });
     }),
   );
-  world.onRemove(FollowCamera, end);
+  world.onRemove(FollowCamera, notRunning);
   // Restoring a relation keeps its binding. Losing the old subject invalidates it.
   world.onRemove(Follows, (camera) => {
     if (bodies.has(camera)) follow.retarget(bodies.get(camera));

@@ -2,7 +2,7 @@ import { vec3, type Vec3 } from 'math';
 
 import * as targetPose from '../targetPose';
 import type { CameraState } from '../cameraState';
-import { pendingRotation, pieceState } from '../piece';
+import { pieceState } from '../piece';
 import type { TargetPose } from '../targetPose';
 
 import type { DampingConstant } from '../damping/damping';
@@ -42,8 +42,9 @@ export class RotationComposerAim<T = TargetPose | null> implements RotationCompo
     Object.assign(this, rotationComposer.createParams(options));
   }
 
-  start = (from?: Readonly<Partial<CameraState>>): void => rotationComposer.start(this.state, from);
-  readonly pendingStart = pendingRotation(this.state, this.start);
+  start = (from: Readonly<Partial<CameraState>>): void => rotationComposer.start(this.state, from);
+  reset = (): void => rotationComposer.reset(this.state);
+  stop = (): void => rotationComposer.stop(this.state);
 
   update = (out: CameraState, dt: number): void => {
     const pose = this.lookAt === 'body' ? this.readBodyTarget(out) : this.readTarget();

@@ -115,11 +115,11 @@ describe('RotateWithFollowTargetAimThree', () => {
       const target = rotatedTarget(0, Math.PI / 2, 0);
       const aim = new RotateWithFollowTargetAimThree(target, { damping: 0.5 });
       const out = cameraState.create();
-      aim.start();
+      aim.stop();
       aim.update(out, 0.016);
       aim.update(out, 0.016);
       target.rotation.set(1.2, -0.5, 0.3);
-      if (restart) aim.start();
+      if (restart) aim.stop();
       aim.update(out, 0.016);
       return rotationOf(out).angleTo(target.quaternion);
     };
@@ -140,7 +140,7 @@ describe('RotateWithFollowTargetAimThree', () => {
       expect(rotationOf(out).angleTo(target.quaternion)).toBeGreaterThan(0.01);
 
       target.rotation.set(1.2, -0.5, 0.3);
-      aim.start();
+      aim.stop();
       aim.update(out, 0.016); // a later restart snaps as usual
       expect(rotationOf(out).angleTo(target.quaternion)).toBeLessThan(1e-9);
     });
@@ -154,7 +154,7 @@ describe('RotateWithFollowTargetAimThree', () => {
 
       const target = rotatedTarget(1.2, -0.5, 0.3);
       aim.target = target;
-      aim.start();
+      aim.stop();
       aim.update(out, 0.016);
       expect(rotationOf(out).angleTo(target.quaternion)).toBeLessThan(1e-9);
     });

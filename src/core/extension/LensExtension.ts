@@ -1,5 +1,5 @@
 import type { CameraState } from '../cameraState';
-import { pieceState, type PendingStart } from '../piece';
+import { pieceState } from '../piece';
 
 import type { DampingConstant } from '../damping/damping';
 import { applyAxisSettings } from '../input/applyAxisSettings';
@@ -45,14 +45,9 @@ export class LensExtension implements LensParams, InputAxisOwner {
     this.zoom.setValue(this.zoom.center);
   }
 
-  start = (from?: Readonly<Partial<CameraState>>): void => lens.start(this.state, from);
-  readonly pendingStart: PendingStart = {
-    capture: this.start,
-    isPending: () => {
-      const { fov, orthographicSize, near, far } = this.state.initialLens;
-      return fov !== undefined || orthographicSize !== undefined || near !== undefined || far !== undefined;
-    },
-  };
+  start = (from: Readonly<Partial<CameraState>>): void => lens.start(this.state, from);
+  reset = (): void => lens.reset(this.state);
+  stop = (): void => lens.stop(this.state);
 
   update = (out: CameraState, dt: number): boolean => {
     return lens.update(out, this, dt);

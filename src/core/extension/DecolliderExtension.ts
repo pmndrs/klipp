@@ -42,7 +42,9 @@ export class DecolliderExtension implements DecolliderParams {
     Object.assign(this, decollider.createParams(settings));
   }
 
-  start = (from?: Readonly<Partial<CameraState>>): void => decollider.start(this.state, from);
+  start = (from: Readonly<Partial<CameraState>>): void => decollider.start(this.state, from);
+  reset = (): void => decollider.reset(this.state);
+  stop = (): void => decollider.stop(this.state);
 
   update = (out: CameraState, dt: number): boolean => {
     return decollider.update(out, this, this.obstacles ?? this.camera?.klipp?.obstacles ?? null, this.terrain, dt);

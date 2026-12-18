@@ -152,10 +152,13 @@ export class KlippControls<T = TargetPose | null, B = ConfinerBounds | null>
   };
 
   private readonly orbitPiece: BodyPiece = {
-    pendingStart: this.orbit.pendingStart,
     update: (out, dt) => this.updateOrbit(out, dt),
     start: (from) => {
       this.orbit.start(from);
+      this.holdAxes();
+    },
+    stop: () => {
+      this.orbit.stop();
       this.holdAxes();
     },
     inputAxes: {

@@ -48,7 +48,7 @@ const piece = /* @__PURE__ */ definePiece<SplineDollyLookAtTargetsParams, Spline
     pan: null,
   }),
 );
-export const { create, createState, start } = piece;
+export const { create, createState, reset, start, stop } = piece;
 export const targetSchema = /* @__PURE__ */ standardSchema<SplineDollyLookAtTarget>((options) =>
   objectSchema({ position: { type: 'number' }, lookAt: vector(options, 3) }),
 );

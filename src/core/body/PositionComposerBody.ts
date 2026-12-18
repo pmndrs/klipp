@@ -1,7 +1,7 @@
 import type { Vec3 } from 'math';
 
 import type { CameraState } from '../cameraState';
-import { pendingPosition, pieceState } from '../piece';
+import { pieceState } from '../piece';
 import type { TargetPose } from '../targetPose';
 
 import type { DampingConstant } from '../damping/damping';
@@ -40,8 +40,9 @@ export class PositionComposerBody<T = TargetPose | null> implements PositionComp
     Object.assign(this, positionComposer.createParams(options));
   }
 
-  start = (from?: Readonly<Partial<CameraState>>): void => positionComposer.start(this.state, from);
-  readonly pendingStart = pendingPosition(this.state, this.start);
+  start = (from: Readonly<Partial<CameraState>>): void => positionComposer.start(this.state, from);
+  reset = (): void => positionComposer.reset(this.state);
+  stop = (): void => positionComposer.stop(this.state);
 
   update = (out: CameraState, dt: number): void => {
     const pose = this.readTarget();

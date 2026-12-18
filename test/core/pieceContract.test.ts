@@ -34,6 +34,15 @@ function play(piece: Piece, run: Run, from: number, to: number, variant = 0): un
 }
 
 const withState = pieces.filter((piece) => piece.start);
+
+/** A shot unlike anything the scripted scene produces, to begin a run from. */
+function createShot(): CameraState {
+  const shot = cameraState.create();
+  shot.position = [5, 2, 8];
+  shot.quaternion = [0, 1, 0, 0];
+  shot.fov = 25;
+  return shot;
+}
 const named = (list: Piece[]) => list.map((piece) => [piece.name, piece] as const);
 
 describe('the piece contract', () => {
@@ -106,8 +115,11 @@ describe('the piece contract', () => {
     const run = createRun(piece);
     const host = { phase: 'paused', source: [1, 2, 3] };
     Object.assign(run.data, structuredClone(host));
-    piece.start!(run.data);
+    piece.start!(run.data, createShot());
     step(piece, run, 0);
+    piece.reset!(run.data);
+    step(piece, run, 1);
+    piece.stop!(run.data);
     expect(run.data).toMatchObject(host);
   });
 
@@ -141,35 +153,76 @@ describe('the piece contract', () => {
     expect(play(piece, copy, FRAMES / 2, FRAMES)).toEqual(play(piece, original, FRAMES / 2, FRAMES));
   });
 
+  const clears = withState.flatMap((piece) =>
+    (['stop', 'reset'] as const).map((verb) => [piece.name, verb, piece] as const),
+  );
+
+  it.each(clears)('%s: %s on a warm solver matches a fresh run with the same controls', (name, verb, piece) => {
+    const warm = createRun(piece);
+    play(piece, warm, 0, 15);
+    const fresh = createRun(piece);
+    const keep: Record<string, string[]> = {
+      orbitFollow: ['horizontal', 'vertical', 'radial'],
+      panTilt: ['pan', 'tilt'],
+      lens: ['zoom'],
+      basicMultiChannelPerlin: ['positionPhase', 'rotationPhase'],
+    };
+    for (const field of keep[name] ?? []) {
+      const value = structuredClone(Reflect.get(warm.data, field));
+      if (name === 'orbitFollow') value.idleTime = 0;
+      Reflect.set(fresh.data, field, value);
+    }
+    piece[verb]!(warm.data);
+    expect(warm.data).toEqual(fresh.data);
+    warm.out = structuredClone(fresh.out);
+    expect(play(piece, warm, 15, 30, 1)).toEqual(play(piece, fresh, 15, 30, 1));
+  });
+
+  // The pieces that take something from the shot they start from.
+  const inheriting = new Set([
+    ...bodies.map((piece) => piece.name),
+    'panTilt',
+    'rotateWithFollowTarget',
+    'rotationComposer',
+    'lens',
+  ]);
+
   it.each(named(withState))(
-    '%s: restarting a warm solver matches a fresh run with the same controls',
-    (name, piece) => {
+    '%s: start on a warm solver matches a new one started from the same shot',
+    (_name, piece) => {
       const warm = createRun(piece);
       play(piece, warm, 0, 15);
       const fresh = createRun(piece);
-      const keep: Record<string, string[]> = {
-        orbitFollow: ['horizontal', 'vertical', 'radial'],
-        panTilt: ['pan', 'tilt'],
-        lens: ['zoom'],
-        basicMultiChannelPerlin: ['positionPhase', 'rotationPhase'],
-      };
-      for (const field of keep[name] ?? []) {
-        const value = structuredClone(Reflect.get(warm.data, field));
-        if (name === 'orbitFollow') value.idleTime = 0;
-        Reflect.set(fresh.data, field, value);
+      for (const key of Object.keys(fresh.data)) {
+        // Settings and controls outlive a run, so both stores get the warm ones.
+        Reflect.set(fresh.data, key, structuredClone(Reflect.get(warm.data, key)));
       }
-      piece.start!(warm.data);
+      piece.stop!(fresh.data);
+      piece.start!(warm.data, createShot());
+      piece.start!(fresh.data, createShot());
       expect(warm.data).toEqual(fresh.data);
-      warm.out = structuredClone(fresh.out);
-      expect(play(piece, warm, 15, 30, 1)).toEqual(play(piece, fresh, 15, 30, 1));
     },
   );
 
-  it.each(named(withState))('%s: a new store behaves like a fresh start', (_name, piece) => {
+  it.each(named(withState))('%s: reset keeps a start that waits for its first frame', (name, piece) => {
+    const { data } = createRun(piece);
+    piece.start!(data, createShot());
+    const waiting = structuredClone(data);
+    const fresh = createRun(piece).data;
+    if (inheriting.has(name)) expect(waiting).not.toEqual(fresh);
+    else expect(waiting).toEqual(fresh);
+    piece.reset!(data);
+    expect(data).toEqual(waiting);
+  });
+
+  it.each(named(withState))('%s: stop drops a start that waits, leaving a store like a new one', (_name, piece) => {
     const fresh = createRun(piece);
-    const started = createRun(piece);
-    piece.start!(started.data);
-    expect(started.data).toEqual(fresh.data);
-    expect(play(piece, started, 0, FRAMES)).toEqual(play(piece, fresh, 0, FRAMES));
+    const stopped = createRun(piece);
+    piece.stop!(stopped.data);
+    expect(stopped.data).toEqual(fresh.data);
+    piece.start!(stopped.data, createShot());
+    piece.stop!(stopped.data);
+    expect(stopped.data).toEqual(fresh.data);
+    expect(play(piece, stopped, 0, FRAMES)).toEqual(play(piece, fresh, 0, FRAMES));
   });
 });

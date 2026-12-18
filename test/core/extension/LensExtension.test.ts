@@ -231,7 +231,7 @@ describe('LensExtension', () => {
       expect(out.near).toBe(5);
 
       extension.fov = 20;
-      extension.start();
+      extension.stop();
       extension.update(out, 0.1);
       expect(out.fov).toBe(20);
     });
@@ -240,11 +240,11 @@ describe('LensExtension', () => {
       const run = (restart: boolean) => {
         const extension = new LensExtension({ fov: 50, fovDamping: 0.5 });
         const out = cameraState.create();
-        extension.start();
+        extension.stop();
         extension.update(out, 0.1);
         extension.update(out, 0.1);
         extension.fov = 100;
-        if (restart) extension.start();
+        if (restart) extension.stop();
         extension.update(out, 0.1);
         return out.fov;
       };
@@ -264,7 +264,7 @@ it('a later partial start replaces every pending lens field', () => {
   expect(out.fov).toBe(90);
   expect(out.near).toBeGreaterThan(0.2);
   expect(out.near).toBeLessThan(0.21);
-  lens.start();
+  lens.stop();
   lens.update(out, 1 / 60);
   expect(out.near).toBe(1);
 });

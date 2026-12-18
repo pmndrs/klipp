@@ -35,7 +35,9 @@ export class BasicMultiChannelPerlinNoise implements BasicMultiChannelPerlinPara
     this.seed = options?.seed ?? Math.random() * 10000;
   }
 
-  start = (from?: Readonly<Partial<CameraState>>): void => basicMultiChannelPerlin.start(this.state, from);
+  start = (from: Readonly<Partial<CameraState>>): void => basicMultiChannelPerlin.start(this.state, from);
+  reset = (): void => basicMultiChannelPerlin.reset(this.state);
+  stop = (): void => basicMultiChannelPerlin.stop(this.state);
 
   update = (out: CameraState, dt: number): void => {
     basicMultiChannelPerlin.update(out, this, dt);

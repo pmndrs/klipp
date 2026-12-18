@@ -1,7 +1,7 @@
 import type { Vec3 } from 'math';
 
 import type { CameraState } from '../cameraState';
-import { pendingPosition, pieceState } from '../piece';
+import { pieceState } from '../piece';
 import type { Spline, SplinePositionUnits } from '../spline';
 import type { TargetPose } from '../targetPose';
 import type { BodyPiece } from '../VirtualCamera';
@@ -55,8 +55,9 @@ export class SplineDollyBody<T = TargetPose | null> implements SplineDollyParams
     return this.state.hasPlacement;
   }
 
-  start = (from?: Readonly<Partial<CameraState>>): void => splineDolly.start(this.state, from);
-  readonly pendingStart = pendingPosition(this.state, this.start);
+  start = (from: Readonly<Partial<CameraState>>): void => splineDolly.start(this.state, from);
+  reset = (): void => splineDolly.reset(this.state);
+  stop = (): void => splineDolly.stop(this.state);
 
   update = (out: CameraState, dt: number): boolean => {
     return splineDolly.update(out, this, this.readTarget()?.position ?? null, dt, out.referenceUp);

@@ -87,11 +87,14 @@ Register each piece in `test/core/pieces.ts`. The [piece contract](design/piece-
   `dataSchema(create)` derives nested records and tuples. Declare nullable fields, lists, damping and string
   choices explicitly. Use JSON-safe defaults, including `null` for unbounded limits and unset history. Keep schema conversion out of frame updates.
 - Settings and memory have distinct keys. All memory resets in place except fields explicitly kept, such as axes.
-- `start(store, from?)` captures the latest start. Only consume it once the required inputs resolve.
+- `start(store, from)` captures the latest start and clears the history. Only consume it once the required inputs
+  resolve. `reset(store)` clears the same history and keeps a start that is still waiting. `stop(store)` drops that
+  start too, leaving the store like a new one with its settings.
 - Fresh and restored stores are ready for `update`. Infer first use from the solver's own history. Store only the fields the
-  solver needs from an inherited shot. Class pieces can expose an unconsumed snapshot through `pendingStart`.
-- The host owns scheduling. A piece occupies one slot on one camera. `VirtualCamera` pairs each run with one
-  optional `stop()` for cleanup. Resume a pending start without recapturing the shot.
+  solver needs from an inherited shot.
+- The host owns scheduling. A piece occupies one slot on one camera. `VirtualCamera` calls `start(from)` only with a
+  shot to begin from and ends each run with one `stop()`. A new or stopped piece runs without a call. Disabling a
+  piece pauses its run: the camera calls `reset()` once and keeps the run.
   `onCameraActivated()` signals selection, which can happen many times during a run.
 - Use dependencies published this frame. Resolve inherited directions in the receiving frame before applying newer input.
 - Keep clocks, shared services and random values out of namespace logic. Pass them as inputs or settings.

@@ -6,7 +6,6 @@ import type { CameraState } from './cameraState';
 import { attachTo, inherit, prepare, readTargets, releaseTargets } from './internal';
 import type { Insets, Klipp } from './Klipp';
 import type { CameraTransitionEventMap } from './klippState';
-import type { PendingStart } from './piece';
 import { VirtualCameraBase, type VirtualCameraOptions } from './VirtualCameraBase';
 
 import type { InputAxisData } from './input/axis';
@@ -18,11 +17,20 @@ export type CameraStateWriter = (out: CameraState, dt: number) => boolean | void
 /** A Body, Aim, Extension or Noise: anything with an `update` that writes the camera state. */
 export type CameraPiece = {
   update: CameraStateWriter;
-  /** Hold an inherited shot until the piece can consume it, even across disabled frames. */
-  readonly pendingStart?: PendingStart;
-  /** Start a run, optionally inheriting a snapshot of the supplied camera fields. */
-  start?: (from?: Readonly<Partial<CameraState>>) => void;
-  /** End the current run on disable, removal, restart or camera release. */
+  /**
+   * Begin from the shot the camera hands over: the one it inherits when selected, or its `initialState` before its
+   * first frame. Copy what the piece needs. Can arrive while the piece is disabled.
+   */
+  start?: (from: Readonly<Partial<CameraState>>) => void;
+  /**
+   * Clear history, keeping what `start` copied and the piece has not used yet. Called once when the piece is skipped
+   * as disabled, and when its run ends if it has no `stop`.
+   */
+  reset?: () => void;
+  /**
+   * End the run, leaving the piece as it was when new. Called once on removal, when the camera is released, and before
+   * the camera inherits another shot.
+   */
   stop?: () => void;
   /**
    * Width divided by height of the part of the viewport the insets leave free, kept up to date by the camera when the
@@ -41,7 +49,7 @@ export type CameraPiece = {
   cameraBody?: BodyPiece | null;
   /** The camera the piece is on, set by the camera when the piece has it, for methods that ask for a frame. */
   camera?: VirtualCamera | null;
-  /** `false` skips it, keeping its place in the camera. Enabled again, it starts over. */
+  /** `false` pauses it, keeping its place in the camera and its run. Enabled again, it starts over. */
   enabled?: boolean;
 };
 
@@ -66,24 +74,44 @@ function warnDoubleRegistration(slot: 'Body' | 'Aim', name: string): void {
 
 const noop = (): void => {};
 
-type Attachment = {
-  remove: () => void;
-  running: boolean;
-  deferred?: Readonly<Partial<CameraState>>;
-};
+/**
+ * Where a piece is in its run on its camera:
+ * - `idle`: between runs, with no history.
+ * - `running`: updated every frame.
+ * - `paused`: disabled during a run, skipped with its history cleared.
+ *
+ * `begin` takes it from `idle` to `running` or `paused`, `pause` and `resume` between those two, `end` back to `idle`.
+ */
+type PieceRun = 'idle' | 'running' | 'paused';
+
+type Attachment = { remove: () => void; run: PieceRun };
 
 // A piece occupies one slot on one camera. Old cleanup callbacks belong to the old attachment.
 const attachments = new WeakMap<CameraPiece, Attachment>();
 
-function stopPiece(piece: CameraPiece, attachment: Attachment): void {
-  if (!attachment.running) return;
-  attachment.running = false;
-  piece.stop?.();
+// A new or stopped piece is ready to run, so only a shot to begin from needs a call.
+function begin(piece: CameraPiece, attachment: Attachment, from?: Readonly<Partial<CameraState>>): void {
+  if (attachment.run !== 'idle') return;
+  attachment.run = piece.enabled === false ? 'paused' : 'running';
+  if (from) piece.start?.(from);
 }
 
-// Pieces that hold their own inheritance can take a snapshot even while disabled.
-function needsSnapshot(piece: CameraPiece): boolean {
-  return piece.enabled === false && !!piece.start && !piece.pendingStart;
+function pause(piece: CameraPiece, attachment: Attachment): void {
+  if (attachment.run !== 'running') return;
+  attachment.run = 'paused';
+  // Its history goes stale while it is skipped.
+  piece.reset?.();
+}
+
+function resume(attachment: Attachment): void {
+  if (attachment.run === 'paused') attachment.run = 'running';
+}
+
+function end(piece: CameraPiece, attachment: Attachment): void {
+  if (attachment.run === 'idle') return;
+  attachment.run = 'idle';
+  if (piece.stop) piece.stop();
+  else piece.reset?.();
 }
 
 function setCamera(holder: object, camera: VirtualCamera, added: boolean): void {
@@ -122,18 +150,18 @@ export class VirtualCamera<TEventMap extends CameraTransitionEventMap = CameraTr
   private readonly extensions = new Set<ExtensionPiece>();
   private readonly noises = new Set<CameraPiece>();
   private _inputAxes: Record<string, InputAxisData> | null = null;
-  private readonly inherited = cameraState.create();
   private readonly raw = cameraState.create();
   private hasRaw = false;
   private readonly rawOwn = cameraState.create();
   private sceneUp: Vec3 | null = null;
+  /** Set by a release, so nothing else runs in a frame under way. */
+  private released = false;
 
   constructor(name: string, options?: VirtualCameraOptions) {
     super(name, options);
     (this as VirtualCamera).addEventListener('activated', () => {
       for (const piece of this.pieces) {
-        if (piece.enabled === false) continue;
-        if (this.ensureStarted(piece)) piece.onCameraActivated?.();
+        if (piece.enabled !== false) piece.onCameraActivated?.();
       }
     });
   }
@@ -205,36 +233,17 @@ export class VirtualCamera<TEventMap extends CameraTransitionEventMap = CameraTr
     }
   }
 
-  private startPiece(piece: CameraPiece, from?: Readonly<Partial<CameraState>>): void {
-    const attachment = attachments.get(piece)!;
-    stopPiece(piece, attachment);
-    if (attachment !== attachments.get(piece)) return;
-    attachment.deferred = undefined;
-    if (piece.enabled === false) {
-      if (piece.pendingStart) piece.pendingStart.capture(from);
-      else if (piece.start) attachment.deferred = from;
-      return;
-    }
-    attachment.running = true;
-    piece.start?.(from);
+  /** Begin `piece` from `initialState`, which stands in for a shot until the camera has a frame of its own. */
+  private prime(piece: CameraPiece): void {
+    if (this.hasRaw || !this.initialState) return;
+    let from = this.initialState;
+    if (piece === this._aim && from.quaternion) from = { ...from, referenceUp: this.state.referenceUp };
+    begin(piece, attachments.get(piece)!, from);
   }
 
   protected override stopped(): void {
-    for (const piece of this.pieces) {
-      const attachment = attachments.get(piece)!;
-      attachment.deferred = undefined;
-      if (piece.pendingStart?.isPending()) piece.pendingStart.capture();
-      stopPiece(piece, attachment);
-    }
-  }
-
-  private startPieces(from: CameraState): void {
-    let snapshot: CameraState | undefined;
-    for (const piece of this.pieces) {
-      // The mixer reuses its shot. All disabled pieces can wait on the same copy.
-      if (needsSnapshot(piece)) snapshot ??= cameraState.copy(this.inherited, from);
-      this.startPiece(piece, snapshot ?? from);
-    }
+    this.released = true;
+    for (const piece of this.pieces) end(piece, attachments.get(piece)!);
   }
 
   /**
@@ -267,7 +276,9 @@ export class VirtualCamera<TEventMap extends CameraTransitionEventMap = CameraTr
     quat.copy(this.state.quaternion, shot.quaternion);
     quat.copy(this.raw.quaternion, shot.quaternion);
     this.resetTiming();
-    this.startPieces(shot);
+    // Every run ends before any begins, so a stop hook that moves a piece is done by then.
+    for (const piece of this.pieces) end(piece, attachments.get(piece)!);
+    for (const piece of this.pieces) begin(piece, attachments.get(piece)!, shot);
   }
 
   /** Called when a piece is removed, for layers that hold per-piece resources. */
@@ -279,7 +290,7 @@ export class VirtualCamera<TEventMap extends CameraTransitionEventMap = CameraTr
     if (this._aim === piece) this._aim = null;
     this.extensions.delete(piece);
     this.noises.delete(piece);
-    stopPiece(piece, attachment);
+    end(piece, attachment);
     this.targetsReadBy?.[releaseTargets](this, piece);
     if (!this.pieces.has(piece)) this.claim(piece, false);
     this._inputAxes = null;
@@ -294,7 +305,7 @@ export class VirtualCamera<TEventMap extends CameraTransitionEventMap = CameraTr
       remove: () => {
         if (attachments.get(piece) === attachment) this.removePiece(piece);
       },
-      running: false,
+      run: 'idle',
     };
     attachments.set(piece, attachment);
     if (slot === 'body') this._body = piece;
@@ -303,9 +314,7 @@ export class VirtualCamera<TEventMap extends CameraTransitionEventMap = CameraTr
     else this.noises.add(piece);
     this.pieces.add(piece);
     this.claim(piece, true);
-    let from = this.hasRaw ? undefined : this.initialState;
-    if (piece === this._aim && from?.quaternion) from = { ...from, referenceUp: this.state.referenceUp };
-    this.startPiece(piece, from && needsSnapshot(piece) ? structuredClone(from) : from);
+    this.prime(piece);
     this._inputAxes = null;
     this.klipp?.requestFrame();
     return attachment.remove;
@@ -326,22 +335,18 @@ export class VirtualCamera<TEventMap extends CameraTransitionEventMap = CameraTr
     return stillInFlight;
   }
 
-  private ensureStarted(piece: CameraPiece): boolean {
-    const attachment = attachments.get(piece)!;
-    if (!attachment.running) {
-      if (piece.pendingStart?.isPending()) attachment.running = true;
-      else this.startPiece(piece, attachment.deferred);
-    }
-    return attachment.running;
-  }
-
+  /** Run a piece for this frame unless it is disabled, which pauses it. */
   private runEnabled(piece: CameraPiece, out: CameraState, dt: number): boolean {
+    if (this.released) return false;
+    const attachment = attachments.get(piece)!;
     if (piece.enabled === false) {
-      stopPiece(piece, attachments.get(piece)!);
+      pause(piece, attachment);
       return false;
     }
+    resume(attachment);
+    begin(piece, attachment);
     if ('cameraBody' in piece) piece.cameraBody = this._body;
-    return this.ensureStarted(piece) && piece.update(out, dt) === true;
+    return piece.update(out, dt) === true;
   }
 
   private collectInputAxes(): Record<string, InputAxisData> {
@@ -366,6 +371,9 @@ export class VirtualCamera<TEventMap extends CameraTransitionEventMap = CameraTr
    * frame starts from the state the Body and Aim left, with the camera's own lens and `referenceUp`.
    */
   override update = (out: CameraState, dt: number): boolean => {
+    this.released = false;
+    // A camera released before its first frame still starts from `initialState`.
+    if (!this.hasRaw) for (const piece of this.pieces) this.prime(piece);
     // Keep `=== true` semantics: some pieces return a real boolean even when typed as void.
     let stillInFlight = false;
     if (this.hasRaw) cameraState.copy(out, this.raw);

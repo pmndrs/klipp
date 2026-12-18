@@ -77,7 +77,7 @@ const piece = /* @__PURE__ */ definePiece<SplineDollyParams, SplineDollyState>(
   }),
   positionStart,
 );
-export const { create, createParams, createState, start } = piece;
+export const { create, createParams, createState, reset, start, stop } = piece;
 // Custom curve functions stay with the host.
 export const automaticDollySchema = /* @__PURE__ */ standardSchema<SplineAutomaticDolly>(() => {
   const number = { type: 'number' };
@@ -279,8 +279,7 @@ export function remaining(params: Input): number {
 export function startOver(params: Input): void {
   const state = piece.stateOf(params);
   const method = params.automaticDolly?.method;
-  if (method !== 'fixedSpeed' && method !== 'duration') return;
-  if (state.damper.hasUpdated) start(state);
+  if (method === 'fixedSpeed' || method === 'duration') reset(state);
 }
 
 /** Start at the point on the path nearest to `position`. */

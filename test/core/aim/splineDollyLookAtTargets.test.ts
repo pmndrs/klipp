@@ -191,7 +191,7 @@ describe('splineDollyLookAtTargets.update riding past the point it looks at', ()
     let previous = 0;
     for (let distance = 0; distance <= 10; distance += 0.1) {
       vec3.set(out.position, distance, 0, 0);
-      if (distance === 0) splineDollyLookAtTargets.start(state);
+      if (distance === 0) splineDollyLookAtTargets.stop(state);
       splineDollyLookAtTargets.update(out, state, line, 'normalized', distance);
       const now = heading(out);
       if (distance > 0) {
@@ -207,7 +207,7 @@ describe('splineDollyLookAtTargets.update riding past the point it looks at', ()
     vec3.set(out.position, 2, 0, 0);
     splineDollyLookAtTargets.update(out, state, line, 'normalized', 2);
     state.pan = 10;
-    splineDollyLookAtTargets.start(state);
+    splineDollyLookAtTargets.stop(state);
     splineDollyLookAtTargets.update(out, state, line, 'normalized', 2);
     expect(Math.abs(state.pan)).toBeLessThan(Math.PI);
   });

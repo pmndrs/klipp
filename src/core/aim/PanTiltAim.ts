@@ -1,7 +1,6 @@
 import { vec3, type Quat, type Vec3 } from 'math';
 
 import type { CameraState } from '../cameraState';
-import { pendingRotation } from '../piece';
 import type { TargetPose } from '../targetPose';
 import type { VirtualCamera } from '../VirtualCamera';
 
@@ -43,8 +42,9 @@ export class PanTiltAim<T = TargetPose | null> implements InputAxisOwner {
     }
   }
 
-  start = (from?: Readonly<Partial<CameraState>>): void => panTilt.start(this.state, from);
-  readonly pendingStart = pendingRotation(this.state, this.start);
+  start = (from: Readonly<Partial<CameraState>>): void => panTilt.start(this.state, from);
+  reset = (): void => panTilt.reset(this.state);
+  stop = (): void => panTilt.stop(this.state);
 
   update = (out: CameraState, dt: number): boolean => {
     const target = this.targetRotation();

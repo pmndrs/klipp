@@ -85,7 +85,7 @@ test('last start wins even when deferred and the original shot mutates', () => {
   frame(dt);
   assert.ok(camera.get(Shot)!.position[0] < x);
   follow.start(bodies.get(camera), start);
-  follow.start(bodies.get(camera));
+  follow.stop(bodies.get(camera));
   assert.ok(camera.has(FollowRunning));
   assert.ok(!camera.get(FollowCamera)!.hasInitialPosition);
   frame(dt);
@@ -105,7 +105,7 @@ test('restart clears history before a pose exists, retains settings and tracker 
   const mem = camera.get(FollowCamera)!.tracker;
   assert.equal(mem.assigned, true);
   target.remove(Pose);
-  follow.start(bodies.get(camera));
+  follow.stop(bodies.get(camera));
   assert.equal(camera.get(FollowCamera)!.tracker, mem);
   assert.deepEqual(mem, tracker.createState());
   assert.equal(camera.get(FollowCamera)!.damping, 0.6);
@@ -173,7 +173,7 @@ test('replacing the exclusive target recaptures only that camera’s binding', (
   world.destroy();
 });
 
-test('class, standalone and live rows agree across missing inputs and repeated starts', () => {
+test('class, standalone and live rows agree across missing inputs, repeated starts and a stop', () => {
   const { world, bodies, poses, frame } = createScene();
   const camera = world.spawn(Shot(cameraState.create()), FollowCamera(follow.create({ damping: 0.4 })));
   const target = world.spawn(Pose(targetPose.create()));
@@ -193,10 +193,15 @@ test('class, standalone and live rows agree across missing inputs and repeated s
     if (i === 5 || i === 7 || i === 26 || i === 50 || i === 70) {
       const source = cameraState.create();
       source.position[0] = i * 3;
-      const from = i === 70 ? undefined : source;
-      follow.start(bodies.get(camera), from);
-      follow.start(body, from);
-      classBody.start(from);
+      if (i === 70) {
+        follow.stop(bodies.get(camera));
+        follow.stop(body);
+        classBody.stop();
+      } else {
+        follow.start(bodies.get(camera), source);
+        follow.start(body, source);
+        classBody.start(source);
+      }
       source.position[0] = -10000;
     }
     out.hasTarget = false;
@@ -496,7 +501,7 @@ test('a live row writes scalar history and resets only the selected camera', () 
   const before = b.get(Lens)!.currentFov;
   assert.ok(before > 30 && before < 60);
   assert.equal(a.get(Lens)!.currentFov, a.get(Shot)!.fov);
-  klipp.lens.start(lenses.get(a));
+  klipp.lens.stop(lenses.get(a));
   assert.equal(a.get(Lens)!.currentFov, 0);
   assert.equal(a.get(Lens)!.fov, 45);
   assert.equal(b.get(Lens)!.currentFov, before);

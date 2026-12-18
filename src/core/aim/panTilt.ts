@@ -58,7 +58,7 @@ const piece = /* @__PURE__ */ definePiece<Record<never, never>, PanTiltState>(
     },
   },
 );
-export const { create, createState, start } = piece;
+export const { create, createState, reset, start, stop } = piece;
 export const schema = /* @__PURE__ */ dataSchema(create, { pan: inputAxis.schema, tilt: inputAxis.schema });
 
 const epsilon = 1e-6;

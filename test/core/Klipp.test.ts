@@ -1075,9 +1075,10 @@ describe('Klipp - whileOnScreen', () => {
 function recording(klipp: Klipp, name: string, options: VirtualCameraOptions) {
   const runs: { dt: number; started: boolean }[] = [];
   const camera = addCamera(klipp, name, options);
-  let started = false;
+  // A new piece and a stopped one both begin a run with their next frame.
+  let started = true;
   camera.body = {
-    start: () => {
+    stop: () => {
       started = true;
     },
     update: (_out, dt) => {

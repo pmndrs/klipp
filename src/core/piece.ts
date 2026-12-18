@@ -43,20 +43,6 @@ export const rotationStart = {
   },
 };
 
-// A prepared start lives in the solver until the first usable frame.
-export type PendingStart = {
-  capture: (from?: Shot) => void;
-  isPending: () => boolean;
-};
-
-export function pendingPosition(state: PositionStart, capture: PendingStart['capture']): PendingStart {
-  return { capture, isPending: () => state.hasInitialPosition };
-}
-
-export function pendingRotation(state: RotationStart, capture: PendingStart['capture']): PendingStart {
-  return { capture, isPending: () => state.hasInitialRotation };
-}
-
 // Compile the fixed shape once. Only history fields are visited, even on a flat ECS row.
 function restorer<T extends object>(defaults: T, keep: readonly (keyof T)[] = []): (out: T) => void {
   const writes: ((out: T) => void)[] = [];
@@ -108,12 +94,24 @@ export function definePiece<P extends object, S extends object>(
     return Object.assign(createParams(overrides), createState());
   }
 
-  function start(state: S, from?: Shot): void {
-    // The inherited shot may alias the history we're about to clear.
-    options.capture?.(state, from);
+  /** Clear the history. A start that waits for its first frame is not history, so it stays. */
+  function reset(state: S): void {
     restore(state);
     options.onReset?.(state);
   }
 
-  return { createParams, createState, create, start, stateOf };
+  /** Begin from `from`: keep what the solver takes from it for the first usable frame, and clear the history. */
+  function start(state: S, from: Shot): void {
+    // The inherited shot may alias the history we're about to clear.
+    options.capture?.(state, from);
+    reset(state);
+  }
+
+  /** End the run: drop a start that still waits and clear the history, leaving a store like a new one. */
+  function stop(state: S): void {
+    options.capture?.(state);
+    reset(state);
+  }
+
+  return { createParams, createState, create, reset, start, stateOf, stop };
 }

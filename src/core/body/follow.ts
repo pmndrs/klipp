@@ -40,7 +40,7 @@ const piece = /* @__PURE__ */ definePiece<FollowParams, FollowState>(
   () => ({ ...positionStart.create(), tracker: tracker.createState() }),
   positionStart,
 );
-export const { create, createParams, createState, start } = piece;
+export const { create, createParams, createState, reset, start, stop } = piece;
 export const schema = /* @__PURE__ */ dataSchema(
   create,
   { damping: 'damping', rotationDamping: 'damping', maxSpeed: 'nullableNumber' },

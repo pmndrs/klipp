@@ -1,5 +1,5 @@
 import type { CameraState } from '../cameraState';
-import { pendingPosition, pieceState } from '../piece';
+import { pieceState } from '../piece';
 import type { TargetPose } from '../targetPose';
 
 import type { DampingConstant } from '../damping/damping';
@@ -25,8 +25,9 @@ export class HardLockToTargetBody<T = TargetPose | null> implements HardLockToTa
     Object.assign(this, hardLockToTarget.createParams(options));
   }
 
-  start = (from?: Readonly<Partial<CameraState>>): void => hardLockToTarget.start(this.state, from);
-  readonly pendingStart = pendingPosition(this.state, this.start);
+  start = (from: Readonly<Partial<CameraState>>): void => hardLockToTarget.start(this.state, from);
+  reset = (): void => hardLockToTarget.reset(this.state);
+  stop = (): void => hardLockToTarget.stop(this.state);
 
   update = (out: CameraState, dt: number): void => {
     hardLockToTarget.update(out, this, this.readTarget()?.position ?? null, dt);

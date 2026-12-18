@@ -73,7 +73,7 @@ function frame(dt: number) {
 
 The first frame with a target snaps to it. Change a setting like `body.damping` in place to keep the current motion. When switching targets, call `follow.retarget(body)` to capture the new target's orientation while keeping the damping.
 
-Call `follow.start(body)` to start over or `follow.start(body, previousShot)` to ease from a copy of the shot's position. Only the latest start applies. It waits for a target, even if you reuse `previousShot` in the meantime.
+Call `follow.start(body, previousShot)` to ease from a copy of the shot's position. Only the latest start applies. It waits for a target, even if you reuse `previousShot` in the meantime. After a pause, call `follow.reset(body)`: it clears the damping and keeps a start that is still waiting. To end a run, call `follow.stop(body)`: it also drops a start that is still waiting, so the camera begins like a new one with the same settings.
 
 In a scene with another [up](/api/klipp#up), pass it as the last argument of a Body's `update` and of `klippState.tick`, like `follow.update(camera, body, player, dt, [0, 0, 1])`.
 
@@ -98,6 +98,7 @@ function frame(dt: number) {
 - `create()` works without arguments. Each call produces independent defaults, including vectors and axes.
 - `schema` describes the fields of `create()` using [Standard JSON Schema](https://standardschema.dev/json-schema).
 - `start(store, from?)` starts a new run for a piece with memory. It clears smoothing history and preserves settings and controls. A fresh or restored store goes straight into `update`.
+- `reset(store)` clears the same history after a pause. A start that still waits for its first frame stays.
 - Only use targets and dolly placements supplied this frame. For example, check `dolly.hasPlacement` before using `dolly.distance` to bank the camera.
 - A frame reads its inputs from the arguments. For example, `impulseListener.update` takes the impulse field and time. The noise seed is a setting.
 
@@ -140,7 +141,7 @@ const packet = {
 
 Use `follow.paramsSchema` to send settings, `follow.stateSchema` for history or `follow.schema` for both. The descriptions cover nested data and support draft-07 and draft 2020-12. Pass them to a JSON Schema validator.
 
-After validating the packet, call `follow.update(shot, body, pose, dt)` to continue the saved movement. Calling `follow.start(body)` would clear the history.
+After validating the packet, call `follow.update(shot, body, pose, dt)` to continue the saved movement. Calling `follow.reset(body)` would clear the history.
 
 For JSON, use `null` for an unlimited speed or distance and a name such as `'easeInOut'` for a built-in blend curve. Keep custom functions local.
 

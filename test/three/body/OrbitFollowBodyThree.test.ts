@@ -86,7 +86,7 @@ describe('OrbitFollowBodyThree', () => {
 
   it('writes forward into a Vector3 or an array', () => {
     const body = new OrbitFollowBodyThree(new Object3D(), { horizontal: { center: -90 } });
-    body.start();
+    body.stop();
     body.update(cameraState.create(), 1 / 60);
     const vector = body.forward(new Vector3());
     expect(vector.x).toBeCloseTo(-1, 9);

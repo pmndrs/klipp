@@ -63,7 +63,7 @@ describe('SplineDollyLookAtTargetsAim', () => {
     expect(camera.state.referenceUp[2]).toBeCloseTo(1, 9);
 
     dolly.enabled = false;
-    aim.start();
+    aim.stop();
     klipp.update(1 / 60);
     expect(aim.state.lookAt).toEqual([0, 0, 0]);
     expect(camera.state.referenceUp).toEqual([0, 1, 0]);

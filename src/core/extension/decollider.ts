@@ -80,7 +80,7 @@ const piece = /* @__PURE__ */ definePiece<DecolliderParams, DecolliderState>(
   }),
   createMemory,
 );
-export const { createState, start } = piece;
+export const { createState, reset, start, stop } = piece;
 
 export function createParams(settings: DecolliderSettings = {}): DecolliderParams {
   const defaults = piece.createParams();

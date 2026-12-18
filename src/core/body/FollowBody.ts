@@ -1,7 +1,7 @@
 import type { Vec3 } from 'math';
 
 import type { CameraState } from '../cameraState';
-import { pendingPosition, pieceState } from '../piece';
+import { pieceState } from '../piece';
 import type { TargetPose } from '../targetPose';
 
 import type { DampingConstant } from '../damping/damping';
@@ -32,8 +32,9 @@ export class FollowBody<T = TargetPose | null> implements FollowParams {
     Object.assign(this, follow.createParams(options));
   }
 
-  start = (from?: Readonly<Partial<CameraState>>): void => follow.start(this.state, from);
-  readonly pendingStart = pendingPosition(this.state, this.start);
+  start = (from: Readonly<Partial<CameraState>>): void => follow.start(this.state, from);
+  reset = (): void => follow.reset(this.state);
+  stop = (): void => follow.stop(this.state);
 
   update = (out: CameraState, dt: number): void => {
     if (this.target !== this.lastTarget) {

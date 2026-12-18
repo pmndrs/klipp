@@ -30,7 +30,9 @@ export class FollowZoomExtension<T = TargetPose | null> implements FollowZoomPar
     Object.assign(this, followZoom.createParams(options));
   }
 
-  start = (from?: Readonly<Partial<CameraState>>): void => followZoom.start(this.state, from);
+  start = (from: Readonly<Partial<CameraState>>): void => followZoom.start(this.state, from);
+  reset = (): void => followZoom.reset(this.state);
+  stop = (): void => followZoom.stop(this.state);
 
   update = (out: CameraState, dt: number): void => {
     followZoom.update(out, this, this.readTarget()?.position ?? null, dt);

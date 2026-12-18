@@ -63,7 +63,7 @@ describe('Follow lifecycle', () => {
     follow.update(out, body, target, 1 / 60);
     expect(follow.needsTargetRotation(body)).toBe(false);
     quat.setAxisAngle(target.rotation, [0, 1, 0], Math.PI / 2);
-    follow.start(body);
+    follow.stop(body);
     expect(follow.needsTargetRotation(body)).toBe(true);
     follow.update(out, body, target, 1 / 60);
     expectVec3(out.position, [10, 0, 0]);
@@ -91,7 +91,7 @@ describe('Follow lifecycle', () => {
     follow.update(out, body, target, 1 / 60);
     expect(out.position[0]).toBeLessThan(twin.position[0]);
     follow.start(body, { position });
-    follow.start(body);
+    follow.stop(body);
     follow.update(out, body, target, 1 / 60);
     expectVec3(out.position, [0, 0, 10]);
   });

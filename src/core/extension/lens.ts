@@ -99,7 +99,7 @@ const piece = /* @__PURE__ */ definePiece<LensParams, LensState>(
     },
   },
 );
-export const { create, createParams, createState, start } = piece;
+export const { create, createParams, createState, reset, start, stop } = piece;
 export const schema = /* @__PURE__ */ dataSchema(create, {
   zoom: inputAxis.schema,
   fovDamping: 'damping',

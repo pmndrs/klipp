@@ -23,7 +23,7 @@ const piece = /* @__PURE__ */ definePiece<RotateWithFollowTargetParams, RotateWi
   () => ({ ...rotationStart.create(), damper: damping.createState() }),
   rotationStart,
 );
-export const { create, createParams, createState, start } = piece;
+export const { create, createParams, createState, reset, start, stop } = piece;
 export const schema = /* @__PURE__ */ dataSchema(create, { damping: 'damping', maxSpeed: 'nullableNumber' });
 export const paramsSchema = /* @__PURE__ */ selectSchema(schema, createParams);
 export const stateSchema = /* @__PURE__ */ selectSchema(schema, createState);

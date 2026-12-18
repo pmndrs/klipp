@@ -53,7 +53,7 @@ function setup(settings: DecolliderSettings = {}) {
     position: Vec3 = [0, 0, 10],
     restart = false,
   ) => {
-    if (restart) decollider.start(state);
+    if (restart) decollider.stop(state);
     return decollider.update(shot(out, position), state, obstacles, terrain, 0.1);
   };
   return { out, state, frame };
