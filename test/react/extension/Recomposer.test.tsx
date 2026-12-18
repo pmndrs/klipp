@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { RecomposerExtension } from '../../../src/core/extension/RecomposerExtension';
 
-import { Extension } from '../../../src/react/extension/Extension';
+import * as Extension from '../../../src/react/extension/Extension';
 import type { RecomposerProps } from '../../../src/react/extension/Recomposer';
 
 import { expectPropsReachInstance, expectRefChangesKept, mountInCamera } from '../wiring';

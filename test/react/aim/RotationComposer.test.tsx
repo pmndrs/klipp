@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import type { RotationComposerAimThree } from '../../../src/three/aim/RotationComposerAimThree';
 
-import { Aim } from '../../../src/react/aim/Aim';
+import * as Aim from '../../../src/react/aim/Aim';
 import type { RotationComposerProps } from '../../../src/react/aim/RotationComposer';
 import { Klipp } from '../../../src/react/Klipp';
 import { VirtualCamera } from '../../../src/react/VirtualCamera';

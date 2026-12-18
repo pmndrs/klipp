@@ -8,7 +8,7 @@ import type { LensExtension } from '../../../src/core/extension/LensExtension';
 
 import type { KlippThree } from '../../../src/three/KlippThree';
 
-import { Extension } from '../../../src/react/extension/Extension';
+import * as Extension from '../../../src/react/extension/Extension';
 import type { LensProps } from '../../../src/react/extension/Lens';
 import { InputController } from '../../../src/react/input/InputController';
 import { Klipp } from '../../../src/react/Klipp';

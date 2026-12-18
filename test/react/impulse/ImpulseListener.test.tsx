@@ -7,9 +7,9 @@ import { ImpulseField } from '../../../src/core/impulse/ImpulseField';
 import type { ImpulseListenerNoise } from '../../../src/core/impulse/ImpulseListenerNoise';
 import { BasicMultiChannelPerlinNoise } from '../../../src/core/noise/BasicMultiChannelPerlinNoise';
 
+import * as Noise from '../../../src/react/noise/Noise';
 import { ImpulseListener, type ImpulseListenerProps } from '../../../src/react/impulse/ImpulseListener';
 import { Klipp } from '../../../src/react/Klipp';
-import { Noise } from '../../../src/react/noise/Noise';
 import { VirtualCamera } from '../../../src/react/VirtualCamera';
 
 import { expectPropsReachInstance, expectRefChangesKept, mountInCamera } from '../wiring';

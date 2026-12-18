@@ -4,8 +4,8 @@ import { describe, expect, it } from 'vitest';
 
 import type { ConfinerExtensionThree } from '../../../src/three/extension/ConfinerExtensionThree';
 
+import * as Extension from '../../../src/react/extension/Extension';
 import type { ConfinerProps } from '../../../src/react/extension/Confiner';
-import { Extension } from '../../../src/react/extension/Extension';
 
 import { expectPropsReachInstance, expectRefChangesKept, mountInCamera } from '../wiring';
 

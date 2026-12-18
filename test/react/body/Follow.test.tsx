@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { FollowBodyThree } from '../../../src/three/body/FollowBodyThree';
 
-import { Body } from '../../../src/react/body/Body';
+import * as Body from '../../../src/react/body/Body';
 
 import { expectPropsReachInstance, expectRefChangesKept, expectStopsWhenUnmounted, mountInCamera } from '../wiring';
 

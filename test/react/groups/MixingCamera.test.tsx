@@ -6,7 +6,7 @@ import type { MixingCamera as MixingCameraCore } from '../../../src/core/groups/
 
 import type { KlippThree } from '../../../src/three/KlippThree';
 
-import { Body } from '../../../src/react/body/Body';
+import * as Body from '../../../src/react/body/Body';
 import { MixingCamera } from '../../../src/react/groups/MixingCamera';
 import { Klipp } from '../../../src/react/Klipp';
 import { useKlipp } from '../../../src/react/KlippContext';
