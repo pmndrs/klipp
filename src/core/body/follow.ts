@@ -71,7 +71,7 @@ export function update(
     tracker.referenceOrientation(scratchRotation, store.tracker, store.bindingMode, target);
     vec3.transformQuat(scratchRotatedOffset, store.offset, scratchRotation);
     vec3.subtract(scratchRotatedOffset, from, scratchRotatedOffset);
-    tracker.prime(store.tracker, scratchRotatedOffset, store.offset, scratchRotation);
+    tracker.start(store.tracker, scratchRotatedOffset, store.offset, scratchRotation);
   }
   tracker.trackTarget(out.target, scratchRotation, store.tracker, store, target, store.offset, noOffset, dt);
   vec3.add(out.position, out.target, vec3.transformQuat(scratchRotatedOffset, store.offset, scratchRotation));

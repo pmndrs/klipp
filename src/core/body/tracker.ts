@@ -66,7 +66,7 @@ export function reset(state: TrackerState): void {
 }
 
 /** Makes the next `trackTarget` ease from `point` and `orientation` instead of snapping to the target. */
-export function prime(state: TrackerState, point: Vec3, offset: Vec3, orientation: Quat): void {
+export function start(state: TrackerState, point: Vec3, offset: Vec3, orientation: Quat): void {
   reset(state);
   vec3.copy(state.trackedPoint, point);
   vec3.copy(state.previousOffset, offset);
