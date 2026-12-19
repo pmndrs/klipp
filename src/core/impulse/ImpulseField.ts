@@ -5,14 +5,14 @@ import type { GenerateImpulseOptions } from './impulses';
 
 /** Stores one-shot impulses and samples their combined effect at a world position. */
 export class ImpulseField {
-  readonly state = impulses.create();
+  readonly store = impulses.create();
   /** The time impulses play by, in seconds. Point it at your game clock to pause or slow them with the game. */
   clock: () => number = impulses.now;
   private readonly impulseListeners = new Set<() => void>();
 
   /** Register a new impulse event. */
   generate(options: GenerateImpulseOptions): void {
-    impulses.generate(this.state, options, this.clock());
+    impulses.generate(this.store, options, this.clock());
     for (const listener of this.impulseListeners) listener();
   }
 
@@ -24,12 +24,12 @@ export class ImpulseField {
 
   /** Write the summed offset into `outPositionOffset` and return its current strength. */
   sample(outPositionOffset: Vec3, samplePosition: Vec3, channelMask = 1, gain = 1): number {
-    return impulses.sample(outPositionOffset, this.state, samplePosition, channelMask, gain, this.clock());
+    return impulses.sample(outPositionOffset, this.store, samplePosition, channelMask, gain, this.clock());
   }
 
   /** Whether any event remains within its lifetime. */
   get hasEvents(): boolean {
-    return this.state.events.length > 0;
+    return this.store.events.length > 0;
   }
 }
 

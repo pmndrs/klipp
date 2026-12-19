@@ -63,7 +63,7 @@ export class ImpulseListenerNoise implements ImpulseListenerParams {
   update = (out: CameraState, dt: number): boolean => {
     const { field } = this;
     const time = field.clock();
-    const strength = impulseListener.update(out, this.store, field.state, time);
+    const strength = impulseListener.update(out, this.store, field.store, time);
     // Another field or clock keeps its own time.
     if (field !== this.lastField || field.clock !== this.lastClock) {
       this.lastField = field;

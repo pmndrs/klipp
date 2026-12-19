@@ -132,7 +132,7 @@ describe('ImpulseField', () => {
         field.clock = () => i;
         field.generate({ position: [0, 0, 0], duration: 0.4 });
       }
-      expect(field.state.events).toHaveLength(1);
+      expect(field.store.events).toHaveLength(1);
 
       const live = fieldWith();
       live.clock = () => 0.5;

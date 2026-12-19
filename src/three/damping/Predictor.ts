@@ -8,20 +8,20 @@ const scratchDelta: Vec3 = [0, 0, 0];
 
 /** Stateful wrapper over the predictor functions for three.js vectors. */
 export class Predictor {
-  readonly state = predictor.create();
+  readonly store = predictor.create();
 
   /** Add a position sample and update the tracked velocity. */
   addPosition(position: Vector3, dt: number, smoothing: number): void {
-    predictor.addPosition(this.state, position.toArray(scratchPosition), dt, smoothing);
+    predictor.addPosition(this.store, position.toArray(scratchPosition), dt, smoothing);
   }
 
   /** Write the predicted offset `time` seconds ahead into `out`. */
   predictDelta(out: Vector3, time: number): Vector3 {
-    return out.fromArray(predictor.predictDelta(scratchDelta, this.state, time));
+    return out.fromArray(predictor.predictDelta(scratchDelta, this.store, time));
   }
 
   /** Clear the tracked velocity and position history. */
   reset(): void {
-    predictor.reset(this.state);
+    predictor.reset(this.store);
   }
 }

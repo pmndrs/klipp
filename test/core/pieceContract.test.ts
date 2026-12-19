@@ -233,9 +233,11 @@ describe('the piece contract', () => {
 describe('the store of a class', () => {
   const classes: Record<string, { store: object }> = {
     BasicMultiChannelPerlinNoise: new core.BasicMultiChannelPerlinNoise(),
+    BlendDriver: new core.BlendDriver(() => undefined),
     CameraOffsetExtension: new core.CameraOffsetExtension(),
     ClearShot: new core.ClearShot('group'),
     ConfinerExtension: new core.ConfinerExtension(null),
+    Damper: new core.Damper(),
     DecolliderExtension: new core.DecolliderExtension(),
     DeoccluderExtension: new core.DeoccluderExtension(),
     FollowBody: new core.FollowBody(null),
@@ -243,6 +245,7 @@ describe('the store of a class', () => {
     GroupFramingExtension: new core.GroupFramingExtension(),
     HardLockToTargetBody: new core.HardLockToTargetBody(null),
     HardLookAtAim: new core.HardLookAtAim(null),
+    ImpulseField: new core.ImpulseField(),
     ImpulseListenerNoise: new core.ImpulseListenerNoise(),
     InputAxis: new core.InputAxis(),
     LensExtension: new core.LensExtension(),
