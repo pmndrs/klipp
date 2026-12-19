@@ -54,7 +54,7 @@ describe('SequencerCamera', () => {
     klipp.add(sequence);
 
     klipp.update(5);
-    expect(sequence.sequence.index).toBe(-1);
+    expect(sequence.store.index).toBe(-1);
 
     other.priority = -10;
     klipp.update(0);
@@ -96,16 +96,16 @@ describe('SequencerCamera', () => {
     sequence.previous();
     klipp.update(0);
     expect(sequence.children.activeCameraName).toBe('a');
-    expect(sequence.sequence).toEqual({ index: 0, held: 0 });
+    expect(sequence.store).toMatchObject({ index: 0, held: 0 });
 
     sequence.goTo(1);
-    expect(sequence.sequence.index).toBe(1);
+    expect(sequence.store.index).toBe(1);
   });
 
   it('cuts back to the first step on restart, and does not start before it runs', () => {
     const { klipp, sequence } = setup();
     sequence.restart();
-    expect(sequence.sequence.index).toBe(-1);
+    expect(sequence.store.index).toBe(-1);
 
     klipp.add(sequence);
     klipp.update(0);
@@ -197,7 +197,7 @@ describe('SequencerCamera', () => {
     other.priority = 10;
     klipp.update(0);
     expect(klipp.update(0.1)).toBe(false);
-    expect(sequence.sequence.index).toBe(0);
+    expect(sequence.store.index).toBe(0);
   });
 
   it('asks for a frame from goTo, next, previous and restart', () => {

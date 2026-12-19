@@ -19,12 +19,7 @@ function camera(x: number, fov: number, angleDegrees = 0): MixedCamera {
 
 const mixed = (weights: Record<string, number>, cameras: Record<string, MixedCamera>) => {
   const out = cameraState.create();
-  const wrote = mixing.mix(
-    out,
-    mixing.createState(),
-    mixing.createParams({ weights }),
-    new Map(Object.entries(cameras)),
-  );
+  const wrote = mixing.mix(out, mixing.create({ weights }), new Map(Object.entries(cameras)));
   return { out, wrote };
 };
 
@@ -72,16 +67,14 @@ describe('mixing', () => {
     const bearing = ({ position }: CameraState) => Math.atan2(position[0], position[2]);
 
     it('keeps each step of the mix turning the same way while the cameras circle apart', () => {
-      const state = mixing.createState();
-      const params = mixing.createParams({ weights: { a: 1, b: 1 } });
+      const store = mixing.create({ weights: { a: 1, b: 1 } });
       const out = cameraState.create();
       let previous = 0;
       // The cameras turn opposite ways, so halfway between them holds still once they pass half a turn apart.
       for (let degrees = 10; degrees <= 170; degrees += 10) {
         mixing.mix(
           out,
-          state,
-          params,
+          store,
           new Map([
             ['a', orbiting(degrees)],
             ['b', orbiting(-degrees)],
@@ -107,7 +100,7 @@ describe('mixing', () => {
           ['a', at([8, 1, 3], turn)],
           ['b', at([-2, 4, 6], turn)],
         ]);
-        mixing.mix(out, mixing.createState(), mixing.createParams({ weights: { a: 1, b: 2 } }), cameras, up);
+        mixing.mix(out, mixing.create({ weights: { a: 1, b: 2 } }), cameras, up);
         return out.position;
       };
       const expected = vec3.transformQuat(vec3.create(), mixAt(quat.create()), toZUp);
@@ -116,26 +109,27 @@ describe('mixing', () => {
     });
 
     it('starts a step over once the cameras before it change', () => {
-      const state = mixing.createState();
+      const store = mixing.create({ weights: { a: 1, b: 1 } });
       const out = cameraState.create();
       const cameras = new Map([
         ['a', orbiting(0)],
         ['b', orbiting(100)],
         ['c', orbiting(200)],
       ]);
-      mixing.mix(out, state, mixing.createParams({ weights: { a: 1, b: 1 } }), cameras);
-      expect(state.angles[1].delta).toBeCloseTo((100 * Math.PI) / 180, 9);
-      state.angles[1].delta = 3;
-      mixing.mix(out, state, mixing.createParams({ weights: { c: 1, b: 1 } }), cameras);
-      expect(state.order).toEqual(['c', 'b']);
-      expect(Math.abs(state.angles[1].delta)).toBeLessThan(Math.PI);
+      mixing.mix(out, store, cameras);
+      expect(store.angles[1].delta).toBeCloseTo((100 * Math.PI) / 180, 9);
+      store.angles[1].delta = 3;
+      store.weights = { c: 1, b: 1 };
+      mixing.mix(out, store, cameras);
+      expect(store.order).toEqual(['c', 'b']);
+      expect(Math.abs(store.angles[1].delta)).toBeLessThan(Math.PI);
     });
   });
 
   it('names the camera with the highest weight as dominant, the first one on a tie', () => {
     const cameras = new Map(Object.entries({ a: camera(0, 50), b: camera(0, 50) }));
-    expect(mixing.dominant(mixing.createParams({ weights: { a: 1, b: 2 } }), cameras)).toBe('b');
-    expect(mixing.dominant(mixing.createParams({ weights: { a: 2, b: 2 } }), cameras)).toBe('a');
-    expect(mixing.dominant(mixing.createParams({ weights: { a: 0, missing: 9 } }), cameras)).toBeNull();
+    expect(mixing.dominant(mixing.create({ weights: { a: 1, b: 2 } }), cameras)).toBe('b');
+    expect(mixing.dominant(mixing.create({ weights: { a: 2, b: 2 } }), cameras)).toBe('a');
+    expect(mixing.dominant(mixing.create({ weights: { a: 0, missing: 9 } }), cameras)).toBeNull();
   });
 });

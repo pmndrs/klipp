@@ -6,7 +6,7 @@ import * as impulses from '../../../src/core/impulse/impulses';
 
 describe('impulseListener.update', () => {
   it('pushes out by the impulse felt at its position and returns its strength', () => {
-    const field = impulses.createFieldState();
+    const field = impulses.create();
     impulses.generate(field, { position: [0, 0, 0], direction: [2, 0, 0], shape: () => 1, duration: 10 }, 0);
     const out = cameraState.create();
 

@@ -1,6 +1,6 @@
 import { smoothstep, vec3, type Vec3 } from 'math';
 
-import { objectSchema, standardSchema, vector } from '../dataSchema';
+import { dataSchema, list, objectSchema, standardSchema, vector } from '../dataSchema';
 
 /** Maps normalized impulse progress to amplitude. */
 export type ImpulseShape = (t: number) => number;
@@ -18,8 +18,8 @@ export type GenerateImpulseOptions = {
   position: Vec3;
   /** World-space direction and peak strength of the kick. */
   direction?: Vec3;
-  /** The envelope's amplitude curve. */
-  shape?: ImpulseShape;
+  /** The envelope's amplitude curve: a name from `ImpulseShapes` or your own function. */
+  shape?: keyof typeof ImpulseShapes | ImpulseShape;
   /** Seconds `shape` is stretched across. */
   duration?: number;
   /** Distance from `position` within which the event is at full strength. */
@@ -37,6 +37,7 @@ export const optionsSchema = /* @__PURE__ */ standardSchema<GenerateImpulseOptio
     {
       position: vector(options, 3),
       direction: vector(options, 3),
+      shape: { enum: Object.keys(ImpulseShapes) },
       duration: { type: 'number' },
       radius: { type: 'number' },
       dissipationDistance: { type: 'number' },
@@ -51,10 +52,11 @@ export type ImpulseEvent = {
   position: Vec3;
   direction: Vec3;
   startTime: number;
-  shape: ImpulseShape;
+  shape: keyof typeof ImpulseShapes | ImpulseShape;
   duration: number;
   radius: number;
   dissipationDistance: number;
+  /** World units per second, or `0` for no delay. */
   propagationSpeed: number;
   channel: number;
   expiresAt: number;
@@ -62,7 +64,25 @@ export type ImpulseEvent = {
 
 export type ImpulseFieldState = { events: ImpulseEvent[] };
 
-export const createFieldState = (): ImpulseFieldState => ({ events: [] });
+/** A field with no impulses. */
+export const create = (): ImpulseFieldState => ({ events: [] });
+
+// Custom functions stay local. A named shape travels with the field.
+export const eventSchema = /* @__PURE__ */ standardSchema<ImpulseEvent>((options) =>
+  objectSchema({
+    position: vector(options, 3),
+    direction: vector(options, 3),
+    startTime: { type: 'number' },
+    shape: { enum: Object.keys(ImpulseShapes) },
+    duration: { type: 'number' },
+    radius: { type: 'number' },
+    dissipationDistance: { type: 'number' },
+    propagationSpeed: { type: 'number' },
+    channel: { type: 'number' },
+    expiresAt: { type: 'number' },
+  }),
+);
+export const schema = /* @__PURE__ */ dataSchema(create, { events: list(eventSchema) });
 
 /** The default impulse clock, in seconds. */
 export const now = (): number => performance.now() / 1000;
@@ -102,11 +122,11 @@ export function generate(state: ImpulseFieldState, options: GenerateImpulseOptio
     position: vec3.clone(options.position),
     direction: options.direction ? vec3.clone(options.direction) : [0, 0, 0],
     startTime: now,
-    shape: options.shape ?? ImpulseShapes.bump,
+    shape: options.shape ?? 'bump',
     duration,
     radius,
     dissipationDistance,
-    propagationSpeed,
+    propagationSpeed: hasPropagationDelay ? propagationSpeed : 0,
     channel: options.channel ?? 1,
     expiresAt: now + duration + maxDelay,
   });
@@ -131,14 +151,14 @@ export function sample(
     if ((event.channel & channelMask) === 0) continue;
 
     const distance = vec3.distance(samplePosition, event.position);
-    const hasPropagationDelay = Number.isFinite(event.propagationSpeed) && event.propagationSpeed > 0;
-    const delay = hasPropagationDelay ? distance / event.propagationSpeed : 0;
+    const delay = event.propagationSpeed > 0 ? distance / event.propagationSpeed : 0;
     const localTime = now - event.startTime - delay;
     const t = event.duration > 0 ? localTime / event.duration : -1;
     // Felt once the clock moves past the moment it was fired, so a stopped clock holds every shape at rest.
     if (localTime <= 0 || t < 0 || t > 1) continue;
 
-    const amplitude = event.shape(t) * distanceFalloff(distance, event.radius, event.dissipationDistance) * gain;
+    const shape = typeof event.shape === 'string' ? ImpulseShapes[event.shape] : event.shape;
+    const amplitude = shape(t) * distanceFalloff(distance, event.radius, event.dissipationDistance) * gain;
     if (amplitude <= 0) continue;
 
     vec3.scaleAndAdd(outPositionOffset, outPositionOffset, event.direction, amplitude);

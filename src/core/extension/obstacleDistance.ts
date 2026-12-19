@@ -15,12 +15,12 @@ export type ObstacleDistanceState = {
   hasPrevious: boolean;
 };
 
-export const createState = (): ObstacleDistanceState => ({
+export const create = (): ObstacleDistanceState => ({
   displacement: 0,
   distance: 0,
   heldDistance: 0,
   heldTime: null,
-  damper: damping.createState(),
+  damper: damping.create(),
   hasPrevious: false,
 });
 

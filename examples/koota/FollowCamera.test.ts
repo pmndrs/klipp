@@ -107,7 +107,7 @@ test('restart clears history before a pose exists, retains settings and tracker 
   target.remove(Pose);
   follow.stop(bodies.get(camera));
   assert.equal(camera.get(FollowCamera)!.tracker, mem);
-  assert.deepEqual(mem, tracker.createState());
+  assert.deepEqual(mem, tracker.create());
   assert.equal(camera.get(FollowCamera)!.damping, 0.6);
   frame(dt);
   assert.ok(camera.has(FollowRunning));
@@ -442,8 +442,11 @@ test('Koota instantiates each record schema with the standalone defaults', () =>
     blend: [trait(klipp.blend.schema), klipp.blend.create],
     cameraOffset: [trait(klipp.cameraOffset.schema), klipp.cameraOffset.create],
     cameraState: [Shot, klipp.cameraState.create],
+    clearShot: [trait(klipp.clearShot.schema), klipp.clearShot.create],
     confiner: [trait(klipp.confiner.schema), klipp.confiner.create],
     consumedInput: [trait(klipp.consumedInput.schema), klipp.consumedInput.create],
+    controls: [trait(klipp.controls.schema), klipp.controls.create],
+    damping: [trait(klipp.damping.schema), klipp.damping.create],
     decollider: [trait(klipp.decollider.schema), klipp.decollider.create],
     deoccluder: [trait(klipp.deoccluder.schema), klipp.deoccluder.create],
     follow: [FollowCamera, klipp.follow.create],
@@ -452,8 +455,10 @@ test('Koota instantiates each record schema with the standalone defaults', () =>
     hardLockToTarget: [trait(klipp.hardLockToTarget.schema), klipp.hardLockToTarget.create],
     hardLookAt: [trait(klipp.hardLookAt.schema), klipp.hardLookAt.create],
     impulseListener: [trait(klipp.impulseListener.schema), klipp.impulseListener.create],
+    impulses: [trait(klipp.impulses.schema), klipp.impulses.create],
     inputAxis: [trait(klipp.inputAxis.schema), klipp.inputAxis.create],
     lens: [Lens, klipp.lens.create],
+    mixing: [trait(klipp.mixing.schema), klipp.mixing.create],
     orbitFollow: [trait(klipp.orbitFollow.schema), klipp.orbitFollow.create],
     panTilt: [trait(klipp.panTilt.schema), klipp.panTilt.create],
     positionComposer: [trait(klipp.positionComposer.schema), klipp.positionComposer.create],
@@ -461,6 +466,7 @@ test('Koota instantiates each record schema with the standalone defaults', () =>
     recomposer: [trait(klipp.recomposer.schema), klipp.recomposer.create],
     rotateWithFollowTarget: [trait(klipp.rotateWithFollowTarget.schema), klipp.rotateWithFollowTarget.create],
     rotationComposer: [trait(klipp.rotationComposer.schema), klipp.rotationComposer.create],
+    sequencer: [trait(klipp.sequencer.schema), klipp.sequencer.create],
     shotQualityEvaluator: [trait(klipp.shotQualityEvaluator.schema), klipp.shotQualityEvaluator.create],
     spline: [trait(klipp.spline.schema), klipp.spline.create],
     splineDolly: [trait(klipp.splineDolly.schema), klipp.splineDolly.create],
@@ -468,22 +474,13 @@ test('Koota instantiates each record schema with the standalone defaults', () =>
     splineRoll: [trait(klipp.splineRoll.schema), klipp.splineRoll.create],
     targetExtent: [trait(klipp.targetExtent.schema), klipp.targetExtent.create],
     targetPose: [Pose, klipp.targetPose.create],
+    threeRing: [trait(klipp.threeRing.schema), klipp.threeRing.create],
+    tracker: [trait(klipp.tracker.schema), klipp.tracker.create],
   };
-  // Records with no `create()`: each schema is named after the factory it pairs with.
-  const halves: [Trait, () => object][] = [
-    [trait(klipp.clearShot.stateSchema), klipp.clearShot.createState],
-    [trait(klipp.controls.paramsSchema), klipp.controls.createParams],
-    [trait(klipp.damping.stateSchema), klipp.damping.createState],
-    [trait(klipp.mixing.stateSchema), klipp.mixing.createState],
-    [trait(klipp.sequencer.stateSchema), klipp.sequencer.createState],
-    [trait(klipp.threeRing.stateSchema), klipp.threeRing.createState],
-    [trait(klipp.tracker.stateSchema), klipp.tracker.createState],
-  ];
-
   const world = createWorld();
-  for (const [name, [Component, create]] of [...Object.entries(stores), ...halves.entries()]) {
+  for (const [name, [Component, create]] of Object.entries(stores)) {
     const entity = world.spawn(Component(create()));
-    assert.deepEqual(entity.get(Component), create(), String(name));
+    assert.deepEqual(entity.get(Component), create(), name);
   }
   world.destroy();
 });

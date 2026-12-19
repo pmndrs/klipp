@@ -192,7 +192,7 @@ export class KlippControls<T = TargetPose | null, B = ConfinerBounds | null>
     this.panBounds = (panBounds ?? null) as B;
     Object.assign(
       this,
-      controls.createParams({ distance, minDistance, maxDistance, panSlowingDistance, infinityDolly, panLock }),
+      controls.create({ distance, minDistance, maxDistance, panSlowingDistance, infinityDolly, panLock }),
     );
     Object.assign(this.orbit, orbitFollow.createParams(orbit));
     controls.applyAxisSettings(this, { horizontal, vertical, zoom, pan });

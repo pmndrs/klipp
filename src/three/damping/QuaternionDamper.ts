@@ -9,7 +9,7 @@ const scratchTarget: Quat = [0, 0, 0, 1];
 
 /** Stateful wrapper over `dampQuaternion` for three.js quaternions. */
 export class QuaternionDamper {
-  readonly state = damping.createState();
+  readonly state = damping.create();
 
   update(
     out: Quaternion,

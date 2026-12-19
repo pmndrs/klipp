@@ -36,7 +36,6 @@ describe('public data records', () => {
   // These own live functions, lookup tables or typed geometry buffers.
   const runtime = new Set([
     'klippState.create',
-    'impulses.createFieldState',
     'meshTable.create',
     'meshTable.createInstances',
     'meshTable.createTreeCaster',
@@ -106,10 +105,10 @@ describe('public data records', () => {
       extent: fields(core.targetExtent.schema),
       rotation: { minItems: 4, maxItems: 4 },
     });
-    const tracker = fields(core.tracker.stateSchema);
+    const tracker = fields(core.tracker.schema);
     expect(fields(core.follow.schema).properties).toMatchObject({ tracker });
     expect(tracker.properties).toMatchObject({
-      damper: { properties: { x: fields(core.damping.stateSchema) } },
+      damper: { properties: { x: fields(core.damping.schema) } },
     });
   });
 
@@ -123,7 +122,7 @@ describe('public data records', () => {
       mouseButtons: output(core.inputMapping.mouseButtonsSchema),
       wheel: { anyOf: [output(core.inputMapping.axisSchema), { type: 'null' }] },
     });
-    expect(output(core.controls.paramsSchema).properties).toMatchObject({
+    expect(output(core.controls.schema).properties).toMatchObject({
       panLock: output(core.controls.panLockSchema),
     });
     expect(output(core.decollider.settingsSchema).properties).toMatchObject({

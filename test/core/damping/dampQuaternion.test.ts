@@ -9,7 +9,7 @@ const tilted = (): Quat => quat.setAxisAngle(quat.create(), vec3.normalize(vec3.
 
 describe('dampQuaternion', () => {
   it('snaps on the first call, after a reset and with damping 0', () => {
-    const state = damping.createState();
+    const state = damping.create();
     const out = quat.create();
     expect(angleBetween(damping.dampQuaternion(out, state, yaw(90), 0.5, 0.016), yaw(90))).toBeLessThan(1e-6);
 
@@ -17,11 +17,11 @@ describe('dampQuaternion', () => {
     damping.reset(state);
     expect(angleBetween(damping.dampQuaternion(tilted(), state, yaw(20), 0.5, 0.016), yaw(20))).toBeLessThan(1e-6);
 
-    expect(damping.dampQuaternion(quat.create(), damping.createState(), tilted(), 0, 0.016)).toEqual(tilted());
+    expect(damping.dampQuaternion(quat.create(), damping.create(), tilted(), 0, 0.016)).toEqual(tilted());
   });
 
   it('eases into the target once warm and settles on it', () => {
-    const state = damping.createState();
+    const state = damping.create();
     const out = quat.create();
     damping.dampQuaternion(out, state, tilted(), { into: 0.2, from: 0.4 }, 0.016);
     quat.identity(out);
@@ -35,7 +35,7 @@ describe('dampQuaternion', () => {
   });
 
   it('turns the short way round', () => {
-    const state = damping.createState();
+    const state = damping.create();
     const out = quat.create();
     damping.dampQuaternion(out, state, yaw(0), 0.5, 0.016);
 
@@ -46,7 +46,7 @@ describe('dampQuaternion', () => {
   });
 
   it('tracks a rotating target without jumps', () => {
-    const state = damping.createState();
+    const state = damping.create();
     const out = quat.create();
     const speed = 1.5;
     let maxStep = 0;
@@ -62,7 +62,7 @@ describe('dampQuaternion', () => {
 
   it('maxSpeed caps how far one step turns', () => {
     const step = (maxSpeed?: number) => {
-      const state = damping.createState();
+      const state = damping.create();
       const out = quat.create();
       damping.dampQuaternion(out, state, yaw(90), 1, 0.05, maxSpeed);
       return angleBetween(damping.dampQuaternion(quat.identity(out), state, yaw(90), 1, 0.05, maxSpeed), quat.create());
@@ -72,7 +72,7 @@ describe('dampQuaternion', () => {
   });
 
   it('a reset followed by an on-target call uses up the snap there (real bug: the next move still snapped)', () => {
-    const state = damping.createState();
+    const state = damping.create();
     const out = yaw(90);
 
     damping.reset(state);

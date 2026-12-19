@@ -90,8 +90,8 @@ const piece = /* @__PURE__ */ definePiece<RotationComposerParams, RotationCompos
   () => ({
     ...rotationStart.create(),
     damper: damping.createVector3State(),
-    lookAtDirectionDamper: damping.createState(),
-    lookAtDistanceDamper: damping.createState(),
+    lookAtDirectionDamper: damping.create(),
+    lookAtDistanceDamper: damping.create(),
     publishedLookRotation: [0, 0, 0, 1],
     publishedDistance: 0,
     lastActiveDesiredRotation: [0, 0, 0, 1],

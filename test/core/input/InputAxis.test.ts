@@ -11,6 +11,18 @@ function settle(axis: InputAxis, frames = 3, dt = 0.016): void {
 const recentering = (wait: number, time: number) => ({ enabled: true, wait, time });
 
 describe('InputAxis', () => {
+  it('reads and writes every field of its record, which stays plain data', () => {
+    const axis = new InputAxis({ value: 3, range: [-10, 10] });
+    const fields = axis as unknown as Record<string, unknown>;
+    for (const [key, value] of Object.entries(axis.store)) expect(fields[key], key).toBe(value);
+
+    axis.center = 2;
+    axis.held = true;
+    axis.applyDelta(4);
+    expect(axis.store).toMatchObject({ center: 2, held: true, rawValue: 7, hadDelta: true });
+    expect(structuredClone(axis.store)).toEqual(axis.store);
+  });
+
   it('adds deltas to its value, unbounded without a range', () => {
     const axis = new InputAxis({ value: 3 });
     axis.applyDelta(1e6);

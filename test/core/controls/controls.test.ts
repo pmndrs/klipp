@@ -6,7 +6,7 @@ import { InputAxis } from '../../../src/core/input/InputAxis';
 
 describe('controls', () => {
   it('turns zoom into a distance and back: zooming in is positive', () => {
-    const params = controls.createParams({ distance: 10 });
+    const params = controls.create({ distance: 10 });
     expect(controls.distanceAt(params, 0)).toBe(10);
     expect(controls.distanceAt(params, Math.log(2))).toBeCloseTo(5, 12);
     expect(controls.zoomAt(params, 5)).toBeCloseTo(Math.log(2), 12);
@@ -15,9 +15,9 @@ describe('controls', () => {
 
   it('puts the zoom range between the far and the near limit, unbounded by default', () => {
     const range: [number, number] = [0, 0];
-    expect(controls.zoomRange(range, controls.createParams())).toEqual([-Infinity, Infinity]);
+    expect(controls.zoomRange(range, controls.create())).toEqual([-Infinity, Infinity]);
 
-    controls.zoomRange(range, controls.createParams({ distance: 10, minDistance: 2, maxDistance: 40 }));
+    controls.zoomRange(range, controls.create({ distance: 10, minDistance: 2, maxDistance: 40 }));
     expect(range[0]).toBeCloseTo(Math.log(10 / 40), 12);
     expect(range[1]).toBeCloseTo(Math.log(10 / 2), 12);
   });

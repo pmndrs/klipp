@@ -25,7 +25,7 @@ describe('Damper', () => {
   });
 
   it('damping.start makes the next call ease from the value instead of snapping', () => {
-    const state = damping.createState();
+    const state = damping.create();
     damping.start(state);
     state.value = 0;
 
@@ -139,7 +139,7 @@ describe('Damper', () => {
 describe('damp', () => {
   it('advances a state in place, matching the Damper class step for step', () => {
     const wrapper = new Damper();
-    const state = damping.createState();
+    const state = damping.create();
     const dampingTime = { into: 0.3, from: 0.8 };
     let current = 0;
 
@@ -155,7 +155,7 @@ describe('damp', () => {
   });
 
   it('snaps on the first call and after reset', () => {
-    const state = damping.createState(3);
+    const state = damping.create(3);
     expect(damping.damp(state, 10, 0.5, 0.016).value).toBe(10);
 
     state.value = 0;

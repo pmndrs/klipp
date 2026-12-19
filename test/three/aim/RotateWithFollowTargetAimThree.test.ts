@@ -95,7 +95,7 @@ describe('RotateWithFollowTargetAimThree', () => {
       const out = cameraState.create();
       aim.update(out, 0.05);
 
-      const damper = damping.createState();
+      const damper = damping.create();
       damping.damp(damper, 0, 1, 0);
       const expected = damping.dampQuaternion(
         [0, 0, 0, 1],

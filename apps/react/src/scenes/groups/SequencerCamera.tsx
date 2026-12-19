@@ -81,7 +81,7 @@ function Timeline({
   useFrame(() => {
     const camera = sequence.current;
     if (!camera) return;
-    const { index, held } = camera.sequence;
+    const { index, held } = camera.store;
     const blending = camera.children.isBlending;
     shots.forEach((shot, i) => {
       const current = i === index;

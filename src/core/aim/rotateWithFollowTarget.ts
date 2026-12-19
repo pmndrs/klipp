@@ -19,7 +19,7 @@ export type RotateWithFollowTargetState = RotationStart & { damper: DamperState 
 export type RotateWithFollowTarget = RotateWithFollowTargetParams & RotateWithFollowTargetState;
 const piece = /* @__PURE__ */ definePiece<RotateWithFollowTargetParams, RotateWithFollowTargetState>(
   () => ({ damping: 0, maxSpeed: null }),
-  () => ({ ...rotationStart.create(), damper: damping.createState() }),
+  () => ({ ...rotationStart.create(), damper: damping.create() }),
   rotationStart,
 );
 export const { create, createParams, reset, start, stop } = piece;

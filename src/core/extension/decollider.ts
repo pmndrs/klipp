@@ -63,12 +63,12 @@ export type DecolliderState = ObstacleDistanceState & {
 
 export type Decollider = DecolliderParams & DecolliderState;
 const createMemory = (): DecolliderState => ({
-  ...obstacleDistance.createState(),
+  ...obstacleDistance.create(),
   colliding: false,
   previous: [0, 0, 0],
   lift: 0,
   heightBeforeLift: 0,
-  liftDamper: damping.createState(),
+  liftDamper: damping.create(),
 });
 
 const piece = /* @__PURE__ */ definePiece<DecolliderParams, DecolliderState>(

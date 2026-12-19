@@ -35,7 +35,7 @@ export class OrbitFollowBody<T = TargetPose | null> implements OrbitFollowParams
   readonly horizontal = new InputAxis();
   readonly vertical = new InputAxis();
   readonly radial = new InputAxis();
-  /** The record `orbitFollow` works on: these settings and its history, with the three axes above as its axes. */
+  /** The record `orbitFollow` works on: these settings and its history, with the records of the three axes above. */
   readonly store: orbitFollow.OrbitFollow;
   readonly inputAxes = { horizontal: this.horizontal, vertical: this.vertical, radial: this.radial };
   /** The camera this Body is on, set by the camera. */
@@ -46,9 +46,9 @@ export class OrbitFollowBody<T = TargetPose | null> implements OrbitFollowParams
     this.target = target;
     this.store = {
       ...orbitFollow.create(options),
-      horizontal: this.horizontal,
-      vertical: this.vertical,
-      radial: this.radial,
+      horizontal: this.horizontal.store,
+      vertical: this.vertical.store,
+      radial: this.radial.store,
     };
     const defaults = orbitFollow.createAxisSettings();
     for (const name of ['horizontal', 'vertical', 'radial'] as const) {

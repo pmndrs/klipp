@@ -44,7 +44,7 @@ const axisNames: ControlsAxes<AxisName> = {
 function applySettings(camera: KlippControlsThree, props: KlippControlsProps): void {
   const { target, panBounds, distance, minDistance, maxDistance, panSlowingDistance, infinityDolly, panLock } = props;
   const { orbit, horizontal, vertical, zoom, pan } = props;
-  const params = controls.createParams({
+  const params = controls.create({
     distance,
     minDistance,
     maxDistance,

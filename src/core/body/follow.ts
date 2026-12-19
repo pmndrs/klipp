@@ -36,7 +36,7 @@ const piece = /* @__PURE__ */ definePiece<FollowParams, FollowState>(
     bindingMode: 'lockToTarget',
     maxSpeed: null,
   }),
-  () => ({ ...positionStart.create(), tracker: tracker.createState() }),
+  () => ({ ...positionStart.create(), tracker: tracker.create() }),
   positionStart,
 );
 export const { create, createParams, reset, start, stop } = piece;

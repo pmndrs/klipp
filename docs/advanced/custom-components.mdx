@@ -111,7 +111,7 @@ These make your pieces behave like the built-in ones. From `@pmndrs/klipp`:
 | Helper | What it does |
 | ------ | ------------ |
 | `Damper` | Smooths a number with a `damping` value. `reset()` snaps on the next update. |
-| `damping.damp`, `damping.dampVector3`, `damping.dampQuaternion` | The same as functions, over state from `damping.createState()`. |
+| `damping.damp`, `damping.dampVector3`, `damping.dampQuaternion` | The same as functions, over state from `damping.create()`. |
 | `BlendDriver` | Blends between camera states you look up by name: `new BlendDriver((name) => states[name])`, then `setTarget(name, { curve, time })` to start a blend and `tick(dt)` for the result. Call `forget(name)` before you drop a camera from the lookup, so a blend from it finishes from its last frame. So does a blend to it, when you set the next target before the next `tick`. |
 | `blend.setTarget`, `blend.tick` | The same as functions, over state from `blend.create()`. |
 | `predictor.addPosition`, `predictor.predictDelta` | Track a target's velocity and predict how far it moves in the next `time` seconds, over state from `predictor.create()`. |

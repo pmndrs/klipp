@@ -2,6 +2,9 @@
  * The contract every piece keeps, so that anything can hold its state and run it: a class, an ECS, a worker, a save
  * file. Each law runs on every piece in `pieces.ts`.
  */
+import { readdirSync, readFileSync } from 'node:fs';
+import { basename, join, resolve } from 'node:path';
+
 import { describe, expect, it } from 'vitest';
 
 import * as cameraState from '../../src/core/cameraState';
@@ -224,5 +227,56 @@ describe('the piece contract', () => {
     piece.stop!(stopped.data);
     expect(stopped.data).toEqual(fresh.data);
     expect(play(piece, stopped, 0, FRAMES)).toEqual(play(piece, fresh, 0, FRAMES));
+  });
+});
+
+describe('the store of a class', () => {
+  const classes: Record<string, { store: object }> = {
+    BasicMultiChannelPerlinNoise: new core.BasicMultiChannelPerlinNoise(),
+    CameraOffsetExtension: new core.CameraOffsetExtension(),
+    ClearShot: new core.ClearShot('group'),
+    ConfinerExtension: new core.ConfinerExtension(null),
+    DecolliderExtension: new core.DecolliderExtension(),
+    DeoccluderExtension: new core.DeoccluderExtension(),
+    FollowBody: new core.FollowBody(null),
+    FollowZoomExtension: new core.FollowZoomExtension(null),
+    GroupFramingExtension: new core.GroupFramingExtension(),
+    HardLockToTargetBody: new core.HardLockToTargetBody(null),
+    HardLookAtAim: new core.HardLookAtAim(null),
+    ImpulseListenerNoise: new core.ImpulseListenerNoise(),
+    InputAxis: new core.InputAxis(),
+    LensExtension: new core.LensExtension(),
+    MixingCamera: new core.MixingCamera('group'),
+    OrbitFollowBody: new core.OrbitFollowBody(null),
+    PanTiltAim: new core.PanTiltAim(),
+    PositionComposerBody: new core.PositionComposerBody(null),
+    RecomposerExtension: new core.RecomposerExtension(),
+    RotateWithFollowTargetAim: new core.RotateWithFollowTargetAim(null),
+    RotationComposerAim: new core.RotationComposerAim(null),
+    SequencerCamera: new core.SequencerCamera('group'),
+    ShotQualityEvaluatorExtension: new core.ShotQualityEvaluatorExtension(),
+    SplineDollyBody: new core.SplineDollyBody(),
+    SplineDollyLookAtTargetsAim: new core.SplineDollyLookAtTargetsAim(),
+    SplineRollExtension: new core.SplineRollExtension(),
+  };
+
+  it('is checked for every class of the core that has one', () => {
+    const root = resolve(import.meta.dirname, '../../src/core');
+    const withStore = readdirSync(root, { recursive: true, encoding: 'utf8' })
+      .filter((path) => path.endsWith('.ts') && /^ {2}readonly store\b/m.test(readFileSync(join(root, path), 'utf8')))
+      .map((path) => basename(path, '.ts'));
+    expect(withStore.length).toBeGreaterThan(0);
+    expect(Object.keys(classes).sort()).toEqual(withStore.sort());
+  });
+
+  // A clone fails on a function or a class instance, so the record can go wherever data goes.
+  it.each(Object.entries(classes))('%s is plain data', (_name, { store }) => {
+    const plain = (value: unknown): boolean =>
+      (typeof value !== 'object' && typeof value !== 'function') ||
+      value === null ||
+      ((Array.isArray(value) || Object.getPrototypeOf(value) === Object.prototype) &&
+        Object.values(value).every(plain));
+    expect(plain(store)).toBe(true);
+    expect(structuredClone(store)).toEqual(store);
   });
 });

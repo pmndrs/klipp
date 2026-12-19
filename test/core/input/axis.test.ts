@@ -23,11 +23,9 @@ describe('inputAxis.create', () => {
     expect(axis.value).toBeLessThan(10);
   });
 
-  it('holds the same data as an InputAxis, which adds the methods', () => {
+  it('is the record an InputAxis keeps, which adds the methods', () => {
     const settings = { center: 5, range: [-10, 10] as [number, number], wrap: true, recentering: { enabled: true } };
-    const { camera: _camera, ...data } = new InputAxis(settings);
-    const own = Object.fromEntries(Object.entries(data).filter(([, value]) => typeof value !== 'function'));
 
-    expect(own).toEqual(inputAxis.create(settings));
+    expect(new InputAxis(settings).store).toEqual(inputAxis.create(settings));
   });
 });

@@ -7,7 +7,7 @@ import * as targetPose from '../../../src/core/targetPose';
 import { angleBetween, yaw } from '../mathHelpers';
 
 function setup(damping = 0) {
-  const state = tracker.createState();
+  const state = tracker.create();
   const params: tracker.TrackerParams = {
     bindingMode: 'worldSpace',
     damping,

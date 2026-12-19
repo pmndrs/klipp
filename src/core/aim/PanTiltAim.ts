@@ -22,8 +22,8 @@ export class PanTiltAim<T = TargetPose | null> implements InputAxisOwner {
   enabled = true;
   readonly pan = new InputAxis();
   readonly tilt = new InputAxis();
-  /** The record `panTilt` works on, with the two axes above as its axes. */
-  readonly store: panTilt.PanTiltState = { ...panTilt.create(), pan: this.pan, tilt: this.tilt };
+  /** The record `panTilt` works on, with the records of the two axes above. */
+  readonly store: panTilt.PanTiltState = { ...panTilt.create(), pan: this.pan.store, tilt: this.tilt.store };
   readonly inputAxes = { pan: this.pan, tilt: this.tilt };
   /** The camera this Aim is on, set by the camera. */
   camera: VirtualCamera | null = null;

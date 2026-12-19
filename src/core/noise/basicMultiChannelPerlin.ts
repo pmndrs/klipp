@@ -47,7 +47,7 @@ const piece = /* @__PURE__ */ definePiece<BasicMultiChannelPerlinParams, BasicMu
     seed: 0,
   }),
   () => ({
-    amplitudeGainDamper: damping.createState(),
+    amplitudeGainDamper: damping.create(),
     effectiveAmplitudeGain: 1,
     positionPhase: [0, 0, 0],
     rotationPhase: [0, 0, 0],

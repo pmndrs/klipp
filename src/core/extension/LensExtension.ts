@@ -20,13 +20,13 @@ export class LensExtension implements LensParams, InputAxisOwner {
   enabled = true;
 
   readonly zoom = new InputAxis();
-  /** The record `lens` works on: these settings and its history, with the axis above as its `zoom`. */
+  /** The record `lens` works on: these settings and its history, with the record of the axis above as its `zoom`. */
   readonly store: lens.Lens;
   readonly inputAxes = { zoom: this.zoom };
   readonly applyAfter = 'start';
 
   constructor(options?: LensOptions) {
-    this.store = { ...lens.create(options), zoom: this.zoom };
+    this.store = { ...lens.create(options), zoom: this.zoom.store };
     applyAxisSettings(this.zoom, lens.createAxisSettings().zoom, options?.zoom);
     this.zoom.setValue(this.zoom.center);
   }

@@ -75,7 +75,7 @@ const piece = /* @__PURE__ */ definePiece<PositionComposerParams, PositionCompos
   () => ({
     ...positionStart.create(),
     damper: damping.createVector3State(),
-    depthDamper: damping.createState(),
+    depthDamper: damping.create(),
     predictor: predictor.create(),
 
     lastActiveDesiredPosition: [0, 0, 0],

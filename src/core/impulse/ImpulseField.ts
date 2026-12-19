@@ -5,7 +5,7 @@ import type { GenerateImpulseOptions } from './impulses';
 
 /** Stores one-shot impulses and samples their combined effect at a world position. */
 export class ImpulseField {
-  readonly state = impulses.createFieldState();
+  readonly state = impulses.create();
   /** The time impulses play by, in seconds. Point it at your game clock to pause or slow them with the game. */
   clock: () => number = impulses.now;
   private readonly impulseListeners = new Set<() => void>();

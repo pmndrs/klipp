@@ -72,7 +72,7 @@ const piece = /* @__PURE__ */ definePiece<SplineDollyParams, SplineDollyState>(
 
     hasPlacement: false,
     distance: 0,
-    damper: damping.createState(),
+    damper: damping.create(),
   }),
   positionStart,
 );

@@ -41,7 +41,7 @@ export type PanLock = {
 };
 
 /** Every setting from `settings`, or its default. */
-export const createParams = (settings?: Partial<ControlsParams>): ControlsParams =>
+export const create = (settings?: Partial<ControlsParams>): ControlsParams =>
   withDefaults(
     {
       distance: 10,
@@ -60,7 +60,7 @@ export const panLockSchema = /* @__PURE__ */ standardSchema<PanLock>(() =>
     [],
   ),
 );
-export const paramsSchema = /* @__PURE__ */ dataSchema(createParams, {
+export const schema = /* @__PURE__ */ dataSchema(create, {
   maxDistance: 'nullableNumber',
   panLock: panLockSchema,
 });

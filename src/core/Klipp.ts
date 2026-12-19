@@ -79,10 +79,10 @@ export class Klipp extends CameraMixer {
   private readonly _insets: Insets = { top: 0, right: 0, bottom: 0, left: 0 };
   private readonly _currentInsets: Insets = { top: 0, right: 0, bottom: 0, left: 0 };
   private readonly insetDampers: Record<keyof Insets, DamperState> = {
-    top: damping.createState(),
-    right: damping.createState(),
-    bottom: damping.createState(),
-    left: damping.createState(),
+    top: damping.create(),
+    right: damping.create(),
+    bottom: damping.create(),
+    left: damping.create(),
   };
 
   constructor(options: KlippOptions = {}) {

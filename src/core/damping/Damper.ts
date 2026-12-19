@@ -3,7 +3,7 @@ import type { DampingConstant } from './damping';
 
 /** Stateful wrapper over `damp`. */
 export class Damper {
-  readonly state = damping.createState();
+  readonly state = damping.create();
 
   get velocity(): number {
     return this.state.velocity;

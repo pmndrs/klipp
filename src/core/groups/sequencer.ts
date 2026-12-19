@@ -1,6 +1,6 @@
 import { clamp } from 'math';
 
-import { dataSchema, list, objectSchema, standardSchema } from '../dataSchema';
+import { dataSchema, list, objectSchema, selectSchema, standardSchema } from '../dataSchema';
 import { withDefaults } from '../params';
 
 import { defaultBlend, definitionSchema, type BlendDefinition } from '../blend/BlendDefinition';
@@ -30,8 +30,11 @@ export const createParams = (settings?: Partial<SequencerParams>): SequencerPara
 
 /** The current instruction, `-1` until the sequence starts, and how long it has been held. */
 export type SequencerState = { index: number; held: number };
+export type Sequencer = SequencerParams & SequencerState;
 
-export const createState = (): SequencerState => ({ index: -1, held: 0 });
+/** A sequence that has not started, with every setting from `settings` or its default. */
+export const create = (settings?: Partial<SequencerParams>): Sequencer =>
+  Object.assign(createParams(settings), { index: -1, held: 0 });
 
 export const instructionSchema = /* @__PURE__ */ standardSchema<SequencerInstruction>((options) =>
   objectSchema(
@@ -43,75 +46,70 @@ export const instructionSchema = /* @__PURE__ */ standardSchema<SequencerInstruc
     ['camera', 'hold'],
   ),
 );
-export const paramsSchema = /* @__PURE__ */ dataSchema(createParams, {
+export const schema = /* @__PURE__ */ dataSchema(create, {
   instructions: list(instructionSchema),
   defaultBlend: definitionSchema,
 });
-export const stateSchema = /* @__PURE__ */ dataSchema(createState);
+export const paramsSchema = /* @__PURE__ */ selectSchema(schema, createParams);
 
 /** Start over from the first instruction. */
-export function restart(state: SequencerState): void {
-  state.index = 0;
-  state.held = 0;
+export function restart(store: Sequencer): void {
+  store.index = 0;
+  store.held = 0;
 }
 
 /**
  * Holds the current instruction for `dt` and moves on once its `hold` has passed, but neither while still `blending`
  * into it or `paused`. Returns the current instruction, or `null` until the sequence starts.
  */
-export function update(
-  state: SequencerState,
-  params: SequencerParams,
-  dt: number,
-  blending: boolean,
-): SequencerInstruction | null {
-  const { instructions } = params;
-  if (state.index < 0 || instructions.length === 0) return null;
-  state.index = Math.min(state.index, instructions.length - 1);
-  if (blending || params.paused) return instructions[state.index];
-  state.held += dt;
+export function update(store: Sequencer, dt: number, blending: boolean): SequencerInstruction | null {
+  const { instructions } = store;
+  if (store.index < 0 || instructions.length === 0) return null;
+  store.index = Math.min(store.index, instructions.length - 1);
+  if (blending || store.paused) return instructions[store.index];
+  store.held += dt;
 
-  const isLast = state.index === instructions.length - 1;
-  const hold = instructions[state.index].hold;
-  if ((!isLast || params.loop) && state.held >= hold) {
-    state.index = isLast ? 0 : state.index + 1;
+  const isLast = store.index === instructions.length - 1;
+  const hold = instructions[store.index].hold;
+  if ((!isLast || store.loop) && store.held >= hold) {
+    store.index = isLast ? 0 : store.index + 1;
     // Only this frame's time past the hold carries over, not time already spent waiting on the last instruction.
-    state.held = Math.min(state.held - hold, dt);
+    store.held = Math.min(store.held - hold, dt);
   }
-  return instructions[state.index];
+  return instructions[store.index];
 }
 
 /** Jumps to the instruction at `index` and holds it from the start. Does nothing until the sequence starts. */
-export function goTo(state: SequencerState, params: SequencerParams, index: number): void {
-  const last = params.instructions.length - 1;
-  if (state.index < 0 || last < 0) return;
-  state.index = clamp(index, 0, last);
-  state.held = 0;
+export function goTo(store: Sequencer, index: number): void {
+  const last = store.instructions.length - 1;
+  if (store.index < 0 || last < 0) return;
+  store.index = clamp(index, 0, last);
+  store.held = 0;
 }
 
 /** Jumps to the next instruction, or from the last one to the first with `loop`. */
-export function next(state: SequencerState, params: SequencerParams): void {
-  if (state.index < params.instructions.length - 1) goTo(state, params, state.index + 1);
-  else if (params.loop) goTo(state, params, 0);
+export function next(store: Sequencer): void {
+  if (store.index < store.instructions.length - 1) goTo(store, store.index + 1);
+  else if (store.loop) goTo(store, 0);
 }
 
 /** Jumps to the previous instruction, or from the first one to the last with `loop`. */
-export function previous(state: SequencerState, params: SequencerParams): void {
-  if (state.index > 0) goTo(state, params, state.index - 1);
-  else if (params.loop) goTo(state, params, params.instructions.length - 1);
+export function previous(store: Sequencer): void {
+  if (store.index > 0) goTo(store, store.index - 1);
+  else if (store.loop) goTo(store, store.instructions.length - 1);
 }
 
 /** Whether the last instruction has been held for its `hold`. Without `loop`, it then stays on screen for good. */
-export function isFinished(state: SequencerState, params: SequencerParams): boolean {
-  const last = params.instructions.length - 1;
-  return !params.loop && last >= 0 && state.index === last && state.held >= params.instructions[last].hold;
+export function isFinished(store: Sequencer): boolean {
+  const last = store.instructions.length - 1;
+  return !store.loop && last >= 0 && store.index === last && store.held >= store.instructions[last].hold;
 }
 
 /** Whether the sequence moves on with time: started, not `paused` and not finished. */
-export function isPlaying(state: SequencerState, params: SequencerParams): boolean {
-  return state.index >= 0 && params.instructions.length > 0 && !params.paused && !isFinished(state, params);
+export function isPlaying(store: Sequencer): boolean {
+  return store.index >= 0 && store.instructions.length > 0 && !store.paused && !isFinished(store);
 }
 
 /** The blend into `instruction`'s camera. */
-export const blendInto = (params: SequencerParams, instruction: SequencerInstruction): BlendDefinition =>
-  instruction.blend ?? params.defaultBlend;
+export const blendInto = (store: Sequencer, instruction: SequencerInstruction): BlendDefinition =>
+  instruction.blend ?? store.defaultBlend;

@@ -79,7 +79,7 @@ export const create = <Name>(): BlendState<Name> => ({
     progress: 0,
     weight: 0,
     speed: 0,
-    damper: damping.createState(),
+    damper: damping.create(),
     hints: BlendHints.none,
     angle: createAngleContinuity(),
   },

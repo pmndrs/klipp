@@ -34,7 +34,7 @@ const knotCount = 5;
 
 const createPoints = (count: number): Vec2[] => Array.from({ length: count }, (): Vec2 => [0, 0]);
 
-export const createState = (): ThreeRingState => ({
+export const create = (): ThreeRingState => ({
   knots: createPoints(knotCount),
   ctrl1: createPoints(knotCount - 1),
   ctrl2: createPoints(knotCount - 1),
@@ -42,7 +42,7 @@ export const createState = (): ThreeRingState => ({
   builtFor: new Array<number>(7).fill(0),
 });
 
-export const stateSchema = /* @__PURE__ */ dataSchema(createState);
+export const schema = /* @__PURE__ */ dataSchema(create);
 
 function isBuiltFor(state: ThreeRingState, orbits: Orbits, splineCurvature: number): boolean {
   const built = state.builtFor;

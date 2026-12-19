@@ -11,14 +11,14 @@ export const constantSchema = /* @__PURE__ */ standardSchema<DampingConstant>(da
 /** Damper memory: a math `Spring<number>` plus asymmetric damping and snap state. */
 export type DamperState = Spring<number> & { previousDistance: number; hasUpdated: boolean };
 
-export const createState = (value = 0): DamperState => ({
+export const create = (value = 0): DamperState => ({
   value,
   velocity: 0,
   previousDistance: 0,
   hasUpdated: false,
 });
 
-export const stateSchema = /* @__PURE__ */ dataSchema(createState);
+export const schema = /* @__PURE__ */ dataSchema(create);
 
 /** Whether `time` moves at once, with no damping. */
 export const isInstant = (time: DampingConstant): boolean => typeof time === 'number' && time <= 0;
@@ -97,9 +97,9 @@ export function damp(
 export type Vector3DamperState = { x: DamperState; y: DamperState; z: DamperState };
 
 export const createVector3State = (): Vector3DamperState => ({
-  x: createState(),
-  y: createState(),
-  z: createState(),
+  x: create(),
+  y: create(),
+  z: create(),
 });
 
 export const vector3StateSchema = /* @__PURE__ */ dataSchema(createVector3State);

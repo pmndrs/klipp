@@ -36,13 +36,13 @@ export type TrackerState = {
   up: Vec3;
 };
 
-export const createState = (): TrackerState => ({
+export const create = (): TrackerState => ({
   trackedPoint: [0, 0, 0],
   previousOffset: [0, 0, 0],
   hasPrevious: false,
   damper: damping.createVector3State(),
   orientation: [0, 0, 0, 1],
-  rotationDamper: damping.createState(),
+  rotationDamper: damping.create(),
   assignedRotation: [0, 0, 0, 1],
   assigned: false,
   up: [0, 1, 0],
@@ -56,7 +56,7 @@ export const paramsSchema = /* @__PURE__ */ standardSchema<TrackerParams>(() =>
     maxSpeed: { type: ['number', 'null'] },
   }),
 );
-export const stateSchema = /* @__PURE__ */ dataSchema(createState);
+export const schema = /* @__PURE__ */ dataSchema(create);
 
 /** Makes the next `trackTarget` snap to the target. */
 export function reset(state: TrackerState): void {

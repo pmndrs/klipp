@@ -31,7 +31,7 @@ export type FollowZoomState = {
 export type FollowZoom = FollowZoomParams & FollowZoomState;
 const piece = /* @__PURE__ */ definePiece<FollowZoomParams, FollowZoomState>(
   () => ({ width: 2, damping: 1, fovRange: [3, 60], aspect: 1, freeHeight: 1, orthographic: false }),
-  () => ({ damper: damping.createState(), fov: 0 }),
+  () => ({ damper: damping.create(), fov: 0 }),
 );
 export const { create, createParams, reset, start, stop } = piece;
 export const schema = /* @__PURE__ */ dataSchema(create, { damping: 'damping' });

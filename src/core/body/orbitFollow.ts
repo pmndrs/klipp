@@ -115,9 +115,9 @@ const piece = /* @__PURE__ */ definePiece<OrbitFollowParams, OrbitFollowState>(
       horizontal: inputAxis.create({ ...horizontal, value: horizontal.center }),
       vertical: inputAxis.create({ ...vertical, value: vertical.center }),
       radial: inputAxis.create({ ...radial, value: radial.center }),
-      radiusDamper: damping.createState(),
-      threeRing: threeRing.createState(),
-      tracker: tracker.createState(),
+      radiusDamper: damping.create(),
+      threeRing: threeRing.create(),
+      tracker: tracker.create(),
       orientation: [0, 0, 0, 1],
       behind: 0,
     };

@@ -359,7 +359,7 @@ export const pieces: Piece[] = [
     step: (out, params, frame) => {
       behind(out, frame);
       // A field made anew each frame, since sampling one drops the impulses that are over.
-      const field = impulses.createFieldState();
+      const field = impulses.create();
       impulses.generate(field, { position: [0, 0, 0], direction: [0, 1, 0], duration: 2 }, 0.2);
       return impulseListener.update(out, params, field, frame.index * 0.04);
     },

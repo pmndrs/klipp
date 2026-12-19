@@ -49,7 +49,7 @@ const piece = /* @__PURE__ */ definePiece<DeoccluderParams, DeoccluderState>(
     damping: 0.4,
   }),
   () => ({
-    ...obstacleDistance.createState(),
+    ...obstacleDistance.create(),
     occluded: false,
     occludedTime: 0,
   }),
