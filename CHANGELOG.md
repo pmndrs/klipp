@@ -25,6 +25,10 @@ All notable changes to `@pmndrs/klipp` are listed here. Versions follow [semver]
 - Mesh tables and triangle trees keep their indexes and working data through `structuredClone()`, so casts work on the copy. ([#229](https://github.com/pmndrs/klipp/pull/229))
 - Updating another camera inside an impulse shape, obstacle query or pan bounds reader no longer changes the first camera's shot. ([#228](https://github.com/pmndrs/klipp/pull/228))
 - Editing a group's first cut or a `KlippThree` instance's initial shot no longer affects another instance. ([#228](https://github.com/pmndrs/klipp/pull/228))
+- A new Body or Aim no longer starts with the targets of the one it replaces. Calling `update` on a `VirtualCamera` directly no longer accumulates noise. ([#226](https://github.com/pmndrs/klipp/pull/226))
+- A removal callback only removes the piece it registered. Reattaching the same piece makes the old callback harmless. ([#226](https://github.com/pmndrs/klipp/pull/226))
+- With `lockToTargetOnAssign`, inspecting an orbit before its first update no longer locks the target rotation early. ([#226](https://github.com/pmndrs/klipp/pull/226))
+- A disabled `SplineDolly` with `SplineRoll` and a `splineOffset` stays in place instead of drifting away. ([#226](https://github.com/pmndrs/klipp/pull/226))
 - An axis no longer stays held, without recentering or following `easeTo`, when its `InputController` gets another mapping or `target` during a drag.
 - An `InputController` lets go only of the axes it holds itself, not those another controller or `held = true` in your code holds.
 

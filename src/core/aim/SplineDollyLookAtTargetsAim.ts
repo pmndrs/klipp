@@ -1,23 +1,14 @@
 import { vec3, type Vec3 } from 'math';
 
 import type { CameraState } from '../cameraState';
-import type { Spline, SplinePositionUnits } from '../spline';
 import type { BodyPiece } from '../VirtualCamera';
+
+import { isDollyOnPath } from '../body/SplineDollyBody';
 
 import * as splineDollyLookAtTargets from './splineDollyLookAtTargets';
 import type { SplineDollyLookAtTarget, SplineDollyLookAtTargetsParams } from './splineDollyLookAtTargets';
 
 export type SplineDollyLookAtTargetsOptions<T = Vec3> = Partial<SplineDollyLookAtTargetsParams<T>>;
-
-/** What the Aim reads from the camera's Body: its path, its units and how far along the path the camera is. */
-export type SplineDollyLike = {
-  spline: Spline | null;
-  positionUnits: SplinePositionUnits;
-  state: { distance: number };
-};
-
-const isDolly = (body: BodyPiece | null): body is BodyPiece & SplineDollyLike =>
-  body !== null && 'spline' in body && 'positionUnits' in body && 'state' in body;
 
 /**
  * Looks along the path of the camera's Body, a `SplineDollyBody` or any `SplineDollyLike`, or at the targets placed
@@ -41,7 +32,7 @@ export class SplineDollyLookAtTargetsAim<T = Vec3> implements SplineDollyLookAtT
 
   update = (out: CameraState, _dt: number, justActivated: boolean): void => {
     const dolly = this.cameraBody;
-    if (!isDolly(dolly) || !dolly.spline) return;
+    if (!isDollyOnPath(dolly)) return;
     this.readTargets();
     splineDollyLookAtTargets.update(
       out,

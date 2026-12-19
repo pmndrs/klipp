@@ -98,11 +98,12 @@ export class VirtualCamera<TEventMap extends CameraTransitionEventMap = CameraTr
   private _aim: AimPiece | null = null;
   private removeBody: () => void = noop;
   private removeAim: () => void = noop;
-  private readonly extensions = new Set<ExtensionPiece>();
-  private readonly noises = new Set<CameraPiece>();
+  private readonly extensions = new Map<ExtensionPiece, () => void>();
+  private readonly noises = new Map<CameraPiece, () => void>();
   /** Pieces skipped while disabled, to start over once enabled. */
   private readonly paused = new Set<CameraPiece>();
   private _inputAxes: Record<string, InputAxisData> | null = null;
+  private hasRaw = false;
   private readonly raw = cameraState.create();
   private readonly rawOwn = cameraState.create();
   private sceneUp: Vec3 | null = null;
@@ -148,15 +149,18 @@ export class VirtualCamera<TEventMap extends CameraTransitionEventMap = CameraTr
     }
     this._body = body;
     if (!body) return (this.removeBody = noop);
+    // A new Body starts without the targets of the last one.
+    this.raw.hasTarget = this.raw.hasLookAtTarget = false;
     this.addPiece(body);
     // initialState only shapes the first activation.
     if (!this.hasRun && this.initialState?.position) body.primeFrom?.(this.state.position);
-    return (this.removeBody = () => {
-      if (this._body !== body) return;
+    const remove = () => {
+      if (this.removeBody !== remove) return;
       this.removePiece(body);
       this._body = null;
       this.removeBody = noop;
-    });
+    };
+    return (this.removeBody = remove);
   }
 
   /** Add the Aim. Like `setBody`, a second one replaces it with a warning. */
@@ -168,29 +172,30 @@ export class VirtualCamera<TEventMap extends CameraTransitionEventMap = CameraTr
     }
     this._aim = aim;
     if (!aim) return (this.removeAim = noop);
+    this.raw.hasLookAtTarget = false;
     this.addPiece(aim);
     if (!this.hasRun && this.initialState?.quaternion) aim.primeFrom?.(this.state.quaternion, this.state.referenceUp);
-    return (this.removeAim = () => {
-      if (this._aim !== aim) return;
+    const remove = () => {
+      if (this.removeAim !== remove) return;
       this.removePiece(aim);
       this._aim = null;
       this.removeAim = noop;
-    });
+    };
+    return (this.removeAim = remove);
   }
 
   /** Add an Extension. They run in the order added, slot by slot. Returns a function that removes it. */
   addExtension(extension: ExtensionPiece): () => void {
-    this.addPiece(extension);
-    this.extensions.add(extension);
+    const current = this.extensions.get(extension);
+    if (current) return current;
+    const remove = this.addLayer(this.extensions, extension);
     if (!this.hasRun && this.initialState) extension.primeFrom?.(this.initialState);
-    return () => this.removePiece(extension);
+    return remove;
   }
 
   /** Add a Noise. They run in the order added, after every Extension. Returns a function that removes it. */
   addNoise(noise: CameraPiece): () => void {
-    this.addPiece(noise);
-    this.noises.add(noise);
-    return () => this.removePiece(noise);
+    return this.noises.get(noise) ?? this.addLayer(this.noises, noise);
   }
 
   override [attachTo](mixer: CameraMixer | null): void {
@@ -221,7 +226,6 @@ export class VirtualCamera<TEventMap extends CameraTransitionEventMap = CameraTr
     }
     for (const piece of this.pieces) {
       if ('orthographic' in piece) piece.orthographic = orthographic;
-      if ('cameraBody' in piece) piece.cameraBody = this._body;
       if (sized && 'aspect' in piece) piece.aspect = this.aspect;
       if (sized && 'freeHeight' in piece) piece.freeHeight = this.freeHeight;
     }
@@ -237,7 +241,7 @@ export class VirtualCamera<TEventMap extends CameraTransitionEventMap = CameraTr
     }
     this._body?.primeFrom?.(this.state.position);
     this._aim?.primeFrom?.(this.state.quaternion, this.state.referenceUp);
-    for (const extension of this.extensions) extension.primeFrom?.(shot);
+    for (const extension of this.extensions.keys()) extension.primeFrom?.(shot);
     this[startFresh]();
   }
 
@@ -251,6 +255,15 @@ export class VirtualCamera<TEventMap extends CameraTransitionEventMap = CameraTr
     this.claim(piece, false);
     this._inputAxes = null;
     this.klipp?.requestFrame();
+  }
+
+  private addLayer<T extends CameraPiece>(layers: Map<T, () => void>, piece: T): () => void {
+    const remove = () => {
+      if (layers.get(piece) === remove) this.removePiece(piece);
+    };
+    layers.set(piece, remove);
+    this.addPiece(piece);
+    return remove;
   }
 
   private addPiece(piece: CameraPiece): void {
@@ -268,7 +281,7 @@ export class VirtualCamera<TEventMap extends CameraTransitionEventMap = CameraTr
 
   private runExtensions(slot: ExtensionSlot, out: CameraState, dt: number, justActivated: boolean): boolean {
     let stillInFlight = false;
-    for (const extension of this.extensions) {
+    for (const extension of this.extensions.keys()) {
       if ((extension.applyAfter ?? 'aim') !== slot) continue;
       if (this.runEnabled(extension, out, dt, justActivated)) stillInFlight = true;
     }
@@ -276,6 +289,7 @@ export class VirtualCamera<TEventMap extends CameraTransitionEventMap = CameraTr
   }
 
   private runEnabled(piece: CameraPiece, out: CameraState, dt: number, justActivated: boolean): boolean {
+    if ('cameraBody' in piece) piece.cameraBody = this._body;
     if (piece.enabled === false) {
       this.paused.add(piece);
       return false;
@@ -308,7 +322,7 @@ export class VirtualCamera<TEventMap extends CameraTransitionEventMap = CameraTr
   override update = (out: CameraState, dt: number, justActivated: boolean): boolean => {
     // Keep `=== true` semantics: some pieces return a real boolean even when typed as void.
     let stillInFlight = false;
-    if (this.hasRun) cameraState.copy(out, this.raw);
+    if (this.hasRaw) cameraState.copy(out, this.raw);
     if (this.sceneUp && !this.initialState?.referenceUp) vec3.copy(out.referenceUp, this.sceneUp);
     copyOwn(this.rawOwn, out);
     quat.identity(out.rotationDampingBypass);
@@ -318,9 +332,10 @@ export class VirtualCamera<TEventMap extends CameraTransitionEventMap = CameraTr
     if (this.runExtensions('body', out, dt, justActivated)) stillInFlight = true;
     if (this._aim && this.runEnabled(this._aim, out, dt, justActivated)) stillInFlight = true;
     cameraState.copy(this.raw, out);
+    this.hasRaw = true;
     copyOwn(this.raw, this.rawOwn);
     if (this.runExtensions('aim', out, dt, justActivated)) stillInFlight = true;
-    for (const noise of this.noises) {
+    for (const noise of this.noises.keys()) {
       if (this.runEnabled(noise, out, dt, justActivated)) stillInFlight = true;
     }
     if (this.runExtensions('finalize', out, dt, justActivated)) stillInFlight = true;

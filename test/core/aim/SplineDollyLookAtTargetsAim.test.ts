@@ -5,6 +5,7 @@ import * as targetPose from '../../../src/core/targetPose';
 import { SplineDollyLookAtTargetsAim } from '../../../src/core/aim/SplineDollyLookAtTargetsAim';
 import { HardLockToTargetBody } from '../../../src/core/body/HardLockToTargetBody';
 import { SplineDollyBody } from '../../../src/core/body/SplineDollyBody';
+import { SplineRollExtension } from '../../../src/core/extension/SplineRollExtension';
 import { Klipp } from '../../../src/core/Klipp';
 import { VirtualCamera, type BodyPiece } from '../../../src/core/VirtualCamera';
 
@@ -43,6 +44,46 @@ describe('SplineDollyLookAtTargetsAim', () => {
     expect(forwardDot(camera.state.quaternion, camera.state.position, [0, 0, 5])).toBeGreaterThan(
       forwardDot(camera.state.quaternion, camera.state.position, [10, 0, 5]),
     );
+  });
+
+  it.each([
+    ['loses its target', 'direct'],
+    ['loses its target', 'mixer'],
+    ['is disabled', 'direct'],
+    ['is disabled', 'mixer'],
+  ])('holds the banked shot while the dolly %s (%s)', (what, mode) => {
+    const camera = new VirtualCamera('dolly');
+    const klipp = new Klipp();
+    if (mode === 'mixer') klipp.add(camera);
+    const tick = () => (mode === 'mixer' ? klipp.update(1 / 60) : camera.update(camera.state, 1 / 60, false));
+    const dolly = new SplineDollyBody({
+      spline: line,
+      splineOffset: [0, 1, 0],
+      automaticDolly: { method: 'nearestPointToTarget' },
+    });
+    const pose = targetPose.create();
+    pose.position[0] = 3;
+    dolly.target = pose;
+    camera.body = dolly;
+    camera.aim = new SplineDollyLookAtTargetsAim({ targets: [{ position: 0, lookAt: [1, 2, 3] }] });
+    camera.addExtension(new SplineRollExtension({ points: [{ position: 0, roll: 90 }] }));
+    const shot = () => [camera.state.position, camera.state.quaternion, camera.state.referenceUp].flat();
+    tick();
+    const held = shot();
+    expect(camera.state.hasLookAtTarget).toBe(true);
+    expect(camera.state.referenceUp[2]).toBeCloseTo(1, 9);
+
+    if (what === 'is disabled') dolly.enabled = false;
+    else dolly.target = null;
+    for (let i = 0; i < 3; i++) {
+      tick();
+      shot().forEach((value, at) => expect(value).toBeCloseTo(held[at], 9));
+    }
+
+    dolly.enabled = true;
+    dolly.target = pose;
+    tick();
+    shot().forEach((value, at) => expect(value).toBeCloseTo(held[at], 9));
   });
 
   it('leaves the rotation alone under any other Body', () => {

@@ -18,7 +18,7 @@ export { PositionComposerBody, type PositionComposerOptions } from './PositionCo
 
 export * as splineDolly from './splineDolly';
 export type { SplineAutomaticDolly, SplineDollyLoop, SplineDollyParams, SplineDollyState } from './splineDolly';
-export { SplineDollyBody, type SplineDollyOptions } from './SplineDollyBody';
+export { SplineDollyBody, type SplineDollyLike, type SplineDollyOptions } from './SplineDollyBody';
 
 export * as threeRing from './threeRing';
 export type { Orbit, Orbits, ThreeRingState } from './threeRing';

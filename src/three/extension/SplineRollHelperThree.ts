@@ -4,7 +4,7 @@ import { BufferAttribute, BufferGeometry, LineBasicMaterial, LineSegments } from
 import * as basis from '../../core/basis';
 import * as splineRoll from '../../core/extension/splineRoll';
 import * as spline from '../../core/spline';
-import type { SplineDollyLike } from '../../core/aim/SplineDollyLookAtTargetsAim';
+import type { SplineDollyLike } from '../../core/body/SplineDollyBody';
 import type { SplineRollExtension } from '../../core/extension/SplineRollExtension';
 import type { Spline } from '../../core/spline';
 
