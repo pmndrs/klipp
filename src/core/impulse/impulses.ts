@@ -34,7 +34,8 @@ export type ImpulseEvent = {
   position: Vec3;
   direction: Vec3;
   startTime: number;
-  shape: ImpulseShape;
+  /** Built-in name or index into the caller's custom shapes. */
+  shape: keyof typeof ImpulseShapes | number;
   duration: number;
   radius: number;
   dissipationDistance: number;
@@ -65,8 +66,24 @@ export function prune(state: ImpulseFieldState, now: number): void {
   events.length = writeIndex;
 }
 
-/** Register a new impulse event. */
-export function generate(state: ImpulseFieldState, options: GenerateImpulseOptions, now: number): void {
+function shapeKey(shape: ImpulseShape, shapes: readonly ImpulseShape[] | undefined): ImpulseEvent['shape'] {
+  for (const key in ImpulseShapes) {
+    const name = key as keyof typeof ImpulseShapes;
+    if (ImpulseShapes[name] === shape) return name;
+  }
+  const index = shapes?.lastIndexOf(shape) ?? -1;
+  if (index < 0) throw new Error('Include the custom impulse shape in the shapes passed to generate and sample');
+  return index;
+}
+
+/** Supply the same list of custom shapes to generate and sample, including for copies of the field. */
+export function generate(
+  state: ImpulseFieldState,
+  options: GenerateImpulseOptions,
+  now: number,
+  shapes?: readonly ImpulseShape[],
+): void {
+  const shape = options.shape ? shapeKey(options.shape, shapes) : 'bump';
   // Sampling only runs while a listener is active, so prune here too.
   prune(state, now);
   const duration = options.duration ?? 0.4;
@@ -82,7 +99,7 @@ export function generate(state: ImpulseFieldState, options: GenerateImpulseOptio
     position: vec3.clone(options.position),
     direction: options.direction ? vec3.clone(options.direction) : [0, 0, 0],
     startTime: now,
-    shape: options.shape ?? ImpulseShapes.bump,
+    shape,
     duration,
     radius,
     dissipationDistance,
@@ -100,6 +117,7 @@ export function sample(
   channelMask: number,
   gain: number,
   now: number,
+  shapes?: readonly ImpulseShape[],
 ): number {
   if (state.events.length > 0) prune(state, now);
 
@@ -119,7 +137,9 @@ export function sample(
     // Felt once the clock moves past the moment it was fired, so a stopped clock holds every shape at rest.
     if (localTime <= 0 || t < 0 || t > 1) continue;
 
-    const amplitude = event.shape(t) * distanceFalloff(distance, event.radius, event.dissipationDistance) * gain;
+    const shape = typeof event.shape === 'number' ? shapes?.[event.shape] : ImpulseShapes[event.shape];
+    if (!shape) throw new Error('Pass the custom impulse shapes to sample');
+    const amplitude = shape(t) * distanceFalloff(distance, event.radius, event.dissipationDistance) * gain;
     if (amplitude <= 0) continue;
 
     x += event.direction[0] * amplitude;
