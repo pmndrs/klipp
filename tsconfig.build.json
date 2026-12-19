@@ -2,8 +2,7 @@
   "extends": "./tsconfig.lib.json",
   "compilerOptions": {
     "noEmit": false,
-    "emitDeclarationOnly": true,
-    "declarationDir": "./dist"
+    "outDir": "./dist"
   },
   "include": ["./src"]
 }

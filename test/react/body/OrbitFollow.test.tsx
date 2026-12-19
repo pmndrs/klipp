@@ -8,7 +8,7 @@ import type { OrbitFollowBodyThree } from '../../../src/three/body/OrbitFollowBo
 import { OrbitFollowHelperThree } from '../../../src/three/body/OrbitFollowHelperThree';
 import type { KlippThree } from '../../../src/three/KlippThree';
 
-import { Body } from '../../../src/react/body/Body';
+import * as Body from '../../../src/react/body/Body';
 import type { OrbitFollowProps } from '../../../src/react/body/OrbitFollow';
 import { InputController } from '../../../src/react/input/InputController';
 import { Klipp } from '../../../src/react/Klipp';

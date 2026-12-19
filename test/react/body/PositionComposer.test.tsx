@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { PositionComposerBodyThree } from '../../../src/three/body/PositionComposerBodyThree';
 
-import { Body } from '../../../src/react/body/Body';
+import * as Body from '../../../src/react/body/Body';
 import type { PositionComposerProps } from '../../../src/react/body/PositionComposer';
 
 import { expectPropsReachInstance, expectRefChangesKept, expectStopsWhenUnmounted, mountInCamera } from '../wiring';

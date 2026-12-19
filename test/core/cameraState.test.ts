@@ -1,8 +1,12 @@
 import { quat, vec3, vec4 } from 'math';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import * as cameraState from '../../src/core/cameraState';
 import type { CameraState } from '../../src/core/cameraState';
+
+vi.mock(import('../../src/core/blend/lerpCameraState'), () => {
+  throw new Error('Using cameraState alone must not load the blending code.');
+});
 
 describe('cameraState.copy', () => {
   it('copies values into "out" without replacing its arrays', () => {

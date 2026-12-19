@@ -4,9 +4,9 @@ import { describe, expect, it } from 'vitest';
 import type { DecolliderExtension } from '../../../src/core/extension/DecolliderExtension';
 import type { Obstacles } from '../../../src/core/Obstacles';
 
-import { Aim } from '../../../src/react/aim/Aim';
+import * as Aim from '../../../src/react/aim/Aim';
+import * as Extension from '../../../src/react/extension/Extension';
 import type { DecolliderProps } from '../../../src/react/extension/Decollider';
-import { Extension } from '../../../src/react/extension/Extension';
 import { MeshObstacles } from '../../../src/react/obstacles/MeshObstacles';
 
 import { expectPropsReachInstance, expectRefChangesKept, mountInCamera } from '../wiring';
