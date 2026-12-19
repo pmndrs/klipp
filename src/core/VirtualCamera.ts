@@ -149,6 +149,8 @@ export class VirtualCamera<TEventMap extends CameraTransitionEventMap = CameraTr
     }
     this._body = body;
     if (!body) return (this.removeBody = noop);
+    // A new Body starts without the targets of the last one.
+    this.raw.hasTarget = this.raw.hasLookAtTarget = false;
     this.addPiece(body);
     // initialState only shapes the first activation.
     if (!this.hasRun && this.initialState?.position) body.primeFrom?.(this.state.position);
@@ -170,6 +172,7 @@ export class VirtualCamera<TEventMap extends CameraTransitionEventMap = CameraTr
     }
     this._aim = aim;
     if (!aim) return (this.removeAim = noop);
+    this.raw.hasLookAtTarget = false;
     this.addPiece(aim);
     if (!this.hasRun && this.initialState?.quaternion) aim.primeFrom?.(this.state.quaternion, this.state.referenceUp);
     const remove = () => {
@@ -322,8 +325,6 @@ export class VirtualCamera<TEventMap extends CameraTransitionEventMap = CameraTr
     if (this.hasRaw) cameraState.copy(out, this.raw);
     if (this.sceneUp && !this.initialState?.referenceUp) vec3.copy(out.referenceUp, this.sceneUp);
     copyOwn(this.rawOwn, out);
-    out.hasTarget = false;
-    out.hasLookAtTarget = false;
     quat.identity(out.rotationDampingBypass);
     out.shotQuality = 1;
     if (this.runExtensions('start', out, dt, justActivated)) stillInFlight = true;

@@ -1,7 +1,7 @@
 import type { CameraState } from '../cameraState';
 import type { BodyPiece } from '../VirtualCamera';
 
-import { isDollyReady } from '../body/SplineDollyBody';
+import { isDollyOnPath } from '../body/SplineDollyBody';
 
 import * as splineRoll from './splineRoll';
 import type { SplineRollParams, SplineRollPoint } from './splineRoll';
@@ -27,7 +27,9 @@ export class SplineRollExtension implements SplineRollParams {
 
   update = (out: CameraState): void => {
     const dolly = this.cameraBody;
-    if (!isDollyReady(dolly, out)) return;
-    splineRoll.update(out, this, dolly.spline, dolly.positionUnits, dolly.state.distance, dolly.splineOffset ?? null);
+    if (!isDollyOnPath(dolly)) return;
+    // A disabled dolly keeps the position it left, its offset already leaned.
+    const splineOffset = dolly.enabled === false ? null : (dolly.splineOffset ?? null);
+    splineRoll.update(out, this, dolly.spline, dolly.positionUnits, dolly.state.distance, splineOffset);
   };
 }

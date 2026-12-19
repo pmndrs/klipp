@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import * as cameraState from '../../src/core/cameraState';
 import * as targetPose from '../../src/core/targetPose';
+import { HardLookAtAim } from '../../src/core/aim/HardLookAtAim';
 import { RotationComposerAim } from '../../src/core/aim/RotationComposerAim';
 import { BlendCurves } from '../../src/core/blend/BlendCurves';
 import { BlendHints } from '../../src/core/blend/BlendHints';
@@ -24,21 +25,63 @@ function addCamera(klipp: Klipp, name: string, options?: VirtualCameraOptions): 
 }
 
 describe('VirtualCamera', () => {
-  it('forgets a target when the Body stops publishing it', () => {
+  it('keeps the last target of a Body that loses its own, until another Body takes over', () => {
     const klipp = new Klipp();
     const camera = addCamera(klipp, 'a');
     const body = new FollowBody<targetPose.TargetPose | null>(targetPose.create());
-    const aim = new RotationComposerAim(null, { lookAt: 'body' });
     camera.body = body;
-    camera.aim = aim;
+    camera.aim = new RotationComposerAim(null, { lookAt: 'body' });
     klipp.update(1 / 60);
-    expect(camera.state.hasLookAtTarget).toBe(true);
 
     body.target = null;
     klipp.update(1 / 60);
-    expect(camera.state.hasTarget).toBe(false);
-    expect(camera.state.hasLookAtTarget).toBe(false);
+    expect(camera.state).toMatchObject({ hasTarget: true, hasLookAtTarget: true });
+
+    camera.body = new FollowBody<targetPose.TargetPose | null>(null);
+    klipp.update(1 / 60);
+    expect(camera.state).toMatchObject({ hasTarget: false, hasLookAtTarget: false });
   });
+
+  it('forgets what the last Aim looked at once another Aim takes over', () => {
+    const klipp = new Klipp();
+    const camera = addCamera(klipp, 'a');
+    camera.body = new FollowBody(targetPose.create());
+    camera.aim = new RotationComposerAim(targetPose.create());
+    klipp.update(1 / 60);
+    expect(camera.state.hasLookAtTarget).toBe(true);
+
+    camera.aim = { update: () => {} };
+    klipp.update(1 / 60);
+    expect(camera.state).toMatchObject({ hasTarget: true, hasLookAtTarget: false });
+  });
+
+  it.each([BlendHints.none, BlendHints.sphericalPosition])(
+    'blends on smoothly when the outgoing camera loses its targets halfway (hint %i)',
+    (hints) => {
+      const run = (losesTargets: boolean): number[] => {
+        const klipp = new Klipp({ defaultBlend: { curve: BlendCurves.easeInOut, time: 1 } });
+        const add = (name: string, priority: number, x: number) => {
+          const target = targetPose.create();
+          target.position[0] = x;
+          const camera = addCamera(klipp, name, { priority, hints });
+          const body = new FollowBody<targetPose.TargetPose | null>(target, { offset: [x / 2, 2, 4] });
+          const aim = new HardLookAtAim<targetPose.TargetPose | null>(target);
+          camera.body = body;
+          camera.aim = aim;
+          return { body, aim };
+        };
+        const outgoing = add('a', 1, 0);
+        klipp.update(0);
+        add('b', 2, 6);
+        for (let i = 0; i < 40; i++) {
+          if (losesTargets && i === 30) outgoing.body.target = outgoing.aim.target = null;
+          klipp.update(1 / 60);
+        }
+        return [...klipp.shot.position, ...klipp.shot.quaternion];
+      };
+      expect(run(true)).toEqual(run(false));
+    },
+  );
 
   it('keeps noise out of the next frame when updated directly', () => {
     const camera = new VirtualCamera('a');

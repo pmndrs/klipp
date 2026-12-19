@@ -3,7 +3,7 @@ import { vec3, type Vec3 } from 'math';
 import type { CameraState } from '../cameraState';
 import type { BodyPiece } from '../VirtualCamera';
 
-import { isDollyReady } from '../body/SplineDollyBody';
+import { isDollyOnPath } from '../body/SplineDollyBody';
 
 import * as splineDollyLookAtTargets from './splineDollyLookAtTargets';
 import type { SplineDollyLookAtTarget, SplineDollyLookAtTargetsParams } from './splineDollyLookAtTargets';
@@ -32,7 +32,7 @@ export class SplineDollyLookAtTargetsAim<T = Vec3> implements SplineDollyLookAtT
 
   update = (out: CameraState, _dt: number, justActivated: boolean): void => {
     const dolly = this.cameraBody;
-    if (!isDollyReady(dolly, out)) return;
+    if (!isDollyOnPath(dolly)) return;
     this.readTargets();
     splineDollyLookAtTargets.update(
       out,

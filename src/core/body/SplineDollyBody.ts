@@ -17,14 +17,11 @@ export type SplineDollyLike = {
   state: { distance: number };
 };
 
-export function isDollyReady(
-  body: (BodyPiece & Partial<SplineDollyParams>) | null,
-  shot: CameraState,
-): body is BodyPiece & SplineDollyLike & { spline: Spline; splineOffset?: Vec3 } {
-  if (!body || body.enabled === false || !('positionUnits' in body) || !('state' in body)) return false;
-  if (!body.spline?.knots.length) return false;
-  return body.automaticDolly?.method !== 'nearestPointToTarget' || shot.hasTarget;
-}
+/** Whether `body` is a dolly with a path to ride. */
+export const isDollyOnPath = (
+  body: (BodyPiece & Partial<SplineDollyLike>) | null,
+): body is BodyPiece & SplineDollyLike & { spline: Spline; splineOffset?: Vec3 } =>
+  body !== null && !!body.spline && 'positionUnits' in body && 'state' in body;
 
 export type SplineDollyOptions<T = TargetPose | null> = Partial<SplineDollyParams> & {
   /** The target a `nearestPointToTarget` dolly keeps up with. */

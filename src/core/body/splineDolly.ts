@@ -113,7 +113,6 @@ export function update(
   if (!path || path.knots.length === 0) return false;
 
   const moving = advance(state, params, path, targetPosition, dt, restart);
-  if (moving === null) return false;
   damping.damp(state.damper, travelDistance(path, state.position, params.positionUnits), params.damping, dt);
   state.distance = spline.standardize(path, state.damper.value, 'distance');
 
@@ -126,7 +125,6 @@ export function update(
   return moving;
 }
 
-/** A stationary dolly still places the camera. Only a missing target returns `null`. */
 function advance(
   state: SplineDollyState,
   params: SplineDollyParams,
@@ -134,7 +132,7 @@ function advance(
   targetPosition: Vec3 | null,
   dt: number,
   restart: boolean,
-): boolean | null {
+): boolean {
   const { automaticDolly: dolly, positionUnits: units } = params;
   if (dolly?.method === 'duration') {
     const { from, to, duration, curve = BlendCurves.linear, loop = 'once' } = dolly;
@@ -158,7 +156,7 @@ function advance(
   }
   const max = spline.maxPosition(path, units);
   if (dolly?.method === 'nearestPointToTarget') {
-    if (!targetPosition) return null;
+    if (!targetPosition) return false;
     const { positionOffset = 0, searchResolution = 4, searchIteration = 2 } = dolly;
     const nearest = spline.nearest(path, targetPosition, searchResolution, searchIteration);
     const position = spline.fromDistance(path, nearest, units) + positionOffset;
