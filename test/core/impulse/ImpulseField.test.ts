@@ -1,7 +1,6 @@
 import type { Vec3 } from 'math';
 import { describe, expect, it, vi } from 'vitest';
 
-import * as impulses from '../../../src/core/impulse/impulses';
 import { ImpulseField } from '../../../src/core/impulse/ImpulseField';
 import { ImpulseShapes, type GenerateImpulseOptions } from '../../../src/core/impulse/impulses';
 
@@ -104,15 +103,17 @@ describe('ImpulseField', () => {
   });
 
   it('plays by the seconds of performance.now() unless given its own clock', () => {
-    expect(new ImpulseField().clock).toBe(impulses.now);
+    vi.spyOn(performance, 'now').mockReturnValue(1250);
+    expect(new ImpulseField().clock()).toBe(1.25);
   });
 
   it('uses sensible defaults for a plain sample call', () => {
-    const field = new ImpulseField();
+    const field = fieldAt(0);
     field.generate({ position: [0, 0, 0], direction: [1, 0, 0], shape: always, duration: 10 });
     const offset: Vec3 = [0, 0, 0];
+    field.clock = () => 1;
     field.sample(offset, [0, 0, 0]);
-    expect(offset[0]).toBeGreaterThan(0);
+    expect(offset[0]).toBe(1);
   });
 
   describe('expired events', () => {

@@ -9,6 +9,8 @@ All notable changes to `@pmndrs/klipp` are listed here. Versions follow [semver]
 - Import `lerpCameraState` from `@pmndrs/klipp` and call `lerpCameraState(out, a, b, t)` in place of `cameraState.lerp(out, a, b, t)`. Using `cameraState` alone no longer brings in blending code. ([#227](https://github.com/pmndrs/klipp/pull/227))
 - The React groups `Aim`, `Body`, `Extension` and `Noise` are read-only ES module namespaces. To add your own components, copy the group first, for example `const MyBody = { ...Body, CustomFollow }`. ([#227](https://github.com/pmndrs/klipp/pull/227))
 - `inputMapping.feedAxes` takes a list as its first argument, where it keeps the axes it holds between calls: `feedAxes(held, config, input, enabled)`. `inputMapping.release(held)` lets go of them.
+- Pass the field and time to `impulseListener.update(out, params, field.state, field.clock())`. Remove `field` from `ImpulseListenerParams` and replace `impulses.now()` with `field.clock()` or your simulation time in seconds. The class and React APIs still accept `field`. ([#228](https://github.com/pmndrs/klipp/pull/228))
+- Create obstacle state with `decollider.createState()`, `deoccluder.createState()` or `shotQualityEvaluator.createState()` if you previously built it by hand. Each state now owns the vectors it needs during obstacle queries. ([#228](https://github.com/pmndrs/klipp/pull/228))
 
 ### ⚡ Performance
 
@@ -16,6 +18,8 @@ All notable changes to `@pmndrs/klipp` are listed here. Versions follow [semver]
 
 ### 🐛 Bug Fixes
 
+- Updating another camera inside an impulse shape, obstacle query or pan bounds reader no longer changes the first camera's shot. ([#228](https://github.com/pmndrs/klipp/pull/228))
+- Editing a group's first cut or a `KlippThree` instance's initial shot no longer affects another instance. ([#228](https://github.com/pmndrs/klipp/pull/228))
 - An axis no longer stays held, without recentering or following `easeTo`, when its `InputController` gets another mapping or `target` during a drag.
 - An `InputController` lets go only of the axes it holds itself, not those another controller or `held = true` in your code holds.
 

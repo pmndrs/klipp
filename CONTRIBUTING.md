@@ -70,6 +70,7 @@ already published. Publishing runs queue so a newer push does not cancel a pendi
 
 Core modules follow one pattern: a namespace `x` with an `XParams` type and `x.createParams(settings)`
 for defaults, an `XState` type with `x.createState()` for memory, and `x.update(out, state, params, ...)`.
+Core functions take all inputs as arguments. The caller owns any state that persists between calls.
 Core classes are thin wrappers that take `(target, options)`, fill their fields from `x.createParams` and
 pass themselves as params. A layer extends them under the same name with its own suffix (`KlippThree`,
 `FollowBodyThree`), overriding only what it adapts, like `readTarget`, and taking three.js vectors in its
