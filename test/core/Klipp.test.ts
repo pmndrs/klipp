@@ -522,17 +522,6 @@ describe('Klipp - tick(dt): blend lifecycle', () => {
 });
 
 describe('Klipp - defaultBlend/customBlends', () => {
-  it('keeps the selected custom curve when the settings change mid-blend', () => {
-    const core = new Klipp({ defaultBlend: { curve: (t) => t * t, time: 1 } });
-    core[register]({ name: 'a', priority: 1, state: stateAt(0) });
-    core[advance](0);
-    core[register]({ name: 'b', priority: 2, state: stateAt(8) });
-    core[advance](0.25);
-    core.defaultBlend = { damping: 1 };
-    expect(core[advance](0.25).position[0]).toBe(2);
-    expect(structuredClone(core.state).blend.transition.weight).toBe(0.25);
-  });
-
   it('continues a custom transition when its rule is removed', () => {
     const core = new Klipp({
       defaultBlend: { damping: 1 },

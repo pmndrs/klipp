@@ -11,9 +11,8 @@ describe('impulseListener.update', () => {
     const b = impulses.createFieldState();
     const first = cameraState.create();
     const second = cameraState.create();
-    const always = () => 1;
-    const shape = () => impulseListener.update(second, params, b, 0.1, [always]);
-    impulses.generate(b, { position: [0, 0, 0], direction: [0, 2, 0], shape: always }, 0, [always]);
+    const shape = () => impulseListener.update(second, params, b, 0.1);
+    impulses.generate(b, { position: [0, 0, 0], direction: [0, 2, 0], shape: impulses.ImpulseShapes.rumble }, 0);
     impulses.generate(a, { position: [0, 0, 0], direction: [1, 0, 0], shape }, 0, [shape]);
 
     impulseListener.update(first, params, a, 0.1, [shape]);

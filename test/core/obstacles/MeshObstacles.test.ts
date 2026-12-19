@@ -85,20 +85,17 @@ describe('MeshObstacles', () => {
     expect(obstacles.reads).toBe(2);
   });
 
-  it('without autoUpdate, keeps a tree over the boxes of a scene with many meshes', () => {
-    const few = new Squares([square(5)]);
-    few.autoUpdate = false;
-    few.cast([0, 0, 0], [0, 0, 10], 0);
-    expect(few.table.boxIndex).toBeNull();
+  it('casts against a copy of a static scene after the live scene changes', () => {
+    const scene = new Squares(Array.from({ length: 64 }, (_, i) => square(5 + i)));
+    scene.autoUpdate = false;
+    scene.prepare();
+    const copy = structuredClone(scene.table);
 
-    const many = new Squares(Array.from({ length: 64 }, (_, i) => square(5 + i)));
-    many.autoUpdate = false;
-    expect(many.cast([0, 0, 0], [0, 0, 10], 0)).toBeCloseTo(0.5, 12);
-    expect(many.table.boxIndex).not.toBeNull();
-    many.autoUpdate = true;
-    many.update();
-    many.cast([0, 0, 0], [0, 0, 10], 0);
-    expect(many.table.boxIndex).toBeNull();
+    scene.meshes.push(square(3));
+    scene.autoUpdate = true;
+    scene.update();
+    expect(scene.cast([0, 0, 0], [0, 0, 10], 0)).toBeCloseTo(0.3);
+    expect(meshTable.cast(copy, scene.caster, [0, 0, 0], [0, 0, 10], 0)).toBeCloseTo(0.5);
   });
 
   it('reads the scene and prepares the caster for each of its meshes', () => {

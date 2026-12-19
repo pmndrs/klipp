@@ -17,40 +17,20 @@ describe('klipp state', () => {
     expect(klippState.createParams({ defaultBlend: params.defaultBlend }).defaultBlend).toBe(params.defaultBlend);
   });
 
-  it('resumes a copied blend from the cameras in the copy', () => {
+  it('continues a copied blend with the cameras in the copy', () => {
+    const settings = klippState.createParams({ defaultBlend: { time: 1, curve: (t) => t * t } });
     const state = klippState.create();
-    const a = cameraState.create();
-    const b = cameraState.create();
-    b.position[0] = 8;
-    const camera = { name: 'a', priority: 1, state: a, update: () => {} };
-    klippState.register(state, camera);
-    klippState.tick(state, params, 0);
-    klippState.register(state, { name: 'b', priority: 2, state: b });
-    klippState.tick(state, params, 0.25);
-
-    const copy = structuredClone(state);
-    copy.cameras.get('a')!.state.position[0] = 2;
-    copy.cameras.get('b')!.state.position[0] = 10;
-    expect(klippState.tick(copy, params, 0.25).position[0]).toBe(6);
-    expect(klippState.tick(state, params, 0.25).position[0]).toBe(4);
-    klippState.tick(copy, params, 0.5);
-    expect(structuredClone(copy).blend.liveName).toBe('b');
-    expect(state.blend.liveName).toBe('a');
-  });
-
-  it('resumes a custom curve from the same settings even after its source leaves', () => {
-    const settings = klippState.createParams({
-      customBlends: [{ from: 'a', to: 'b', blend: { time: 1, curve: (t) => t * t } }],
-    });
-    const state = klippState.create();
-    const a = klippState.register(state, { name: 'a', priority: 1, state: cameraState.create() });
+    klippState.register(state, { name: 'a', priority: 1, state: cameraState.create() });
     klippState.tick(state, settings, 0);
     const b = cameraState.create();
     b.position[0] = 8;
     klippState.register(state, { name: 'b', priority: 2, state: b });
     klippState.tick(state, settings, 0.25);
-    klippState.unregister(state, a);
-    expect(klippState.tick(structuredClone(state), settings, 0.25).position[0]).toBe(2);
+
+    const copy = structuredClone(state);
+    b.position[0] = 16;
+    expect(klippState.tick(copy, settings, 0.25).position[0]).toBe(2);
+    expect(klippState.tick(state, settings, 0.25).position[0]).toBe(4);
   });
 
   it('records transitions as data, in order, and leaves draining to the caller', () => {

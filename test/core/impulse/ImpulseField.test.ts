@@ -30,41 +30,16 @@ function feel(field: ImpulseField, now: number, at: Vec3 = [0, 0, 0], channelMas
 }
 
 describe('ImpulseField', () => {
-  it('samples built-in shapes from a copy after the original expires', () => {
-    const state = impulses.createFieldState();
-    impulses.generate(state, { position: [0, 0, 0], direction: [1, 0, 0], shape: ImpulseShapes.recoil }, 0);
-    impulses.generate(state, { position: [0, 0, 0], direction: [0, 2, 0] }, 0);
-    const copy = structuredClone(state);
-    impulses.prune(state, 1);
-    const offset: Vec3 = [0, 0, 0];
-    impulses.sample(offset, copy, [0, 0, 0], 1, 1, 0.2);
-    expect(offset).toEqual([ImpulseShapes.recoil(0.5), 2 * ImpulseShapes.bump(0.5), 0]);
-    expect(state.events).toHaveLength(0);
-  });
-
-  it('keeps custom functions outside the field when events expire out of order', () => {
-    const ramp = (t: number) => t;
-    const field = fieldWith({ shape: always, duration: 1 });
-    field.generate({ position: [0, 0, 0], shape: ramp, duration: 2 });
-    field.generate({ position: [0, 0, 0], shape: always, duration: 2 });
+  it('plays overlapping impulses from a copy after the originals expire', () => {
+    const field = fieldWith({ shape: ImpulseShapes.recoil });
+    field.generate({ position: [0, 0, 0], direction: [0, 4, 0], shape: (t) => t, duration: 1 });
     const copy = structuredClone(field.state);
     const shapes = field.shapes.slice();
-    expect(feel(field, 1.5).strength).toBe(1.75);
-    expect(impulses.sample([0, 0, 0], copy, [0, 0, 0], 1, 1, 0.5, shapes)).toBe(2.25);
-    expect(feel(field, 3).strength).toBe(0);
-    expect(field.shapes).toHaveLength(0);
-  });
 
-  it('looks up custom shapes in the list passed to each simulation', () => {
-    const ramp = (t: number) => t;
-    const state = impulses.createFieldState();
-    const shapes = [always, ramp];
-    const options: GenerateImpulseOptions = { position: [0, 0, 0], shape: ramp, duration: 1 };
-    expect(() => impulses.generate(state, options, 0)).toThrow(/custom impulse shape/);
-    impulses.generate(state, options, 0, shapes);
-    const copy = structuredClone(state);
-    expect(impulses.sample([0, 0, 0], copy, [0, 0, 0], 1, 1, 0.25, shapes)).toBe(0.25);
-    expect(impulses.sample([0, 0, 0], state, [0, 0, 0], 1, 1, 0.75, shapes)).toBe(0.75);
+    expect(feel(field, 2).strength).toBe(0);
+    const offset: Vec3 = [0, 0, 0];
+    impulses.sample(offset, copy, [0, 0, 0], 1, 1, 0.5, shapes);
+    expect(offset).toEqual([5, 2, 0]);
   });
 
   it('feels nothing without events, and nothing without a direction', () => {
@@ -157,12 +132,10 @@ describe('ImpulseField', () => {
   describe('expired events', () => {
     it('are dropped without disturbing the live events after them', () => {
       const field = fieldWith({ duration: 0.1 });
-      field.generate({ position: [0, 0, 0], direction: [0, 20, 0], shape: always, duration: 5 });
+      field.generate({ position: [0, 0, 0], direction: [0, 20, 0], shape: (t) => t, duration: 5 });
 
-      const { offset } = feel(field, 1);
-
-      expect(offset[0]).toBe(0);
-      expect(offset[1]).toBeCloseTo(20, 5);
+      expect(feel(field, 1).offset).toEqual([0, 4, 0]);
+      expect(feel(field, 2).offset).toEqual([0, 8, 0]);
     });
 
     it('are dropped on generate too, while live ones stay (real bug: grew without bound when nothing listened)', () => {

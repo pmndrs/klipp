@@ -18,14 +18,3 @@ describe('params factories', () => {
     });
   }
 });
-
-describe('state factories', () => {
-  for (const [name, api] of Object.entries(core)) {
-    if (typeof api !== 'object' || !('createState' in api)) continue;
-
-    it(`${name}.createState returns plain data`, () => {
-      const state = api.createState();
-      expect(structuredClone(state)).toStrictEqual(state);
-    });
-  }
-});

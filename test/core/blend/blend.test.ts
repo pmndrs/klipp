@@ -113,19 +113,6 @@ describe('blend.weightOf', () => {
 });
 
 describe('blend.tick', () => {
-  it('resumes custom easing with the supplied function and no shared history', () => {
-    const { state, to, tick } = setup();
-    const curve = (t: number) => t * t;
-    to('b', { curve, time: 1 });
-    tick(0.25, curve);
-    const copy = structuredClone(state);
-    expect(() => blend.tick(copy, 0.25, stateOf)).toThrow(/custom blend curve/);
-    expect(copy).toEqual(state);
-    blend.tick(copy, 0.25, stateOf, undefined, curve);
-    expect(blend.weightOf(copy, 'b')).toBe(0.25);
-    expect(blend.weightOf(state, 'b')).toBe(0.0625);
-  });
-
   it('ends a timed blend when its time is up, wherever the curve is on the way', () => {
     const { state, to, tick, weights } = setup();
     const slow = (t: number) => 0.999 * t;

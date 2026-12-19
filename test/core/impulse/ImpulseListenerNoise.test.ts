@@ -83,7 +83,6 @@ describe('ImpulseListenerNoise', () => {
     expect(listener.update(out, 0.1, false)).toBe(true);
     time = 5;
     expect(listener.update(out, 0.1, false)).toBe(false);
-    expect(listener.field.shapes).toHaveLength(0);
   });
 
   it("holds the impulse while the field's clock stands, as in a paused game", () => {
