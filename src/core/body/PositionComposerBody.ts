@@ -1,7 +1,6 @@
 import type { Vec3 } from 'math';
 
 import type { CameraState } from '../cameraState';
-import { pieceState } from '../piece';
 import type { TargetPose } from '../targetPose';
 
 import type { DampingConstant } from '../damping/damping';
@@ -16,41 +15,125 @@ export class PositionComposerBody<T = TargetPose | null> implements PositionComp
   /** `false` skips it, keeping its place in the camera. Enabled again, it starts over. */
   enabled = true;
   target: T;
-  declare cameraDistance: number;
-  declare screenPosition: [number, number];
-  declare aspect: number;
-  declare freeHeight: number;
-  declare orthographic: boolean;
-  declare deadZone: [number, number];
-  declare damping: DampingConstant;
-  declare hardLimit: [number, number];
-  declare depthDeadZone: number;
-  declare maxSpeed: number | null;
-  declare targetOffset: Vec3;
-  declare lookaheadTime: number;
-  declare lookaheadSmoothing: number;
-  declare lookaheadIgnoreY: boolean;
 
-  readonly state = positionComposer.createState();
-  readonly [pieceState] = this.state;
+  /** The record `positionComposer` works on: these settings and its history. */
+  readonly store: positionComposer.PositionComposer;
   private lastTarget: T | undefined = undefined;
 
   constructor(target: T, options?: PositionComposerOptions) {
     this.target = target;
-    Object.assign(this, positionComposer.createParams(options));
+    this.store = positionComposer.create(options);
   }
 
-  start = (from: Readonly<Partial<CameraState>>): void => positionComposer.start(this.state, from);
-  reset = (): void => positionComposer.reset(this.state);
-  stop = (): void => positionComposer.stop(this.state);
+  get cameraDistance(): number {
+    return this.store.cameraDistance;
+  }
+  set cameraDistance(value: number) {
+    this.store.cameraDistance = value;
+  }
+
+  get screenPosition(): [number, number] {
+    return this.store.screenPosition;
+  }
+  set screenPosition(value: [number, number]) {
+    this.store.screenPosition = value;
+  }
+
+  get aspect(): number {
+    return this.store.aspect;
+  }
+  set aspect(value: number) {
+    this.store.aspect = value;
+  }
+
+  get freeHeight(): number {
+    return this.store.freeHeight;
+  }
+  set freeHeight(value: number) {
+    this.store.freeHeight = value;
+  }
+
+  get orthographic(): boolean {
+    return this.store.orthographic;
+  }
+  set orthographic(value: boolean) {
+    this.store.orthographic = value;
+  }
+
+  get deadZone(): [number, number] {
+    return this.store.deadZone;
+  }
+  set deadZone(value: [number, number]) {
+    this.store.deadZone = value;
+  }
+
+  get damping(): DampingConstant {
+    return this.store.damping;
+  }
+  set damping(value: DampingConstant) {
+    this.store.damping = value;
+  }
+
+  get hardLimit(): [number, number] {
+    return this.store.hardLimit;
+  }
+  set hardLimit(value: [number, number]) {
+    this.store.hardLimit = value;
+  }
+
+  get depthDeadZone(): number {
+    return this.store.depthDeadZone;
+  }
+  set depthDeadZone(value: number) {
+    this.store.depthDeadZone = value;
+  }
+
+  get maxSpeed(): number | null {
+    return this.store.maxSpeed;
+  }
+  set maxSpeed(value: number | null) {
+    this.store.maxSpeed = value;
+  }
+
+  get targetOffset(): Vec3 {
+    return this.store.targetOffset;
+  }
+  set targetOffset(value: Vec3) {
+    this.store.targetOffset = value;
+  }
+
+  get lookaheadTime(): number {
+    return this.store.lookaheadTime;
+  }
+  set lookaheadTime(value: number) {
+    this.store.lookaheadTime = value;
+  }
+
+  get lookaheadSmoothing(): number {
+    return this.store.lookaheadSmoothing;
+  }
+  set lookaheadSmoothing(value: number) {
+    this.store.lookaheadSmoothing = value;
+  }
+
+  get lookaheadIgnoreY(): boolean {
+    return this.store.lookaheadIgnoreY;
+  }
+  set lookaheadIgnoreY(value: boolean) {
+    this.store.lookaheadIgnoreY = value;
+  }
+
+  start = (from: Readonly<Partial<CameraState>>): void => positionComposer.start(this.store, from);
+  reset = (): void => positionComposer.reset(this.store);
+  stop = (): void => positionComposer.stop(this.store);
 
   update = (out: CameraState, dt: number): void => {
     const pose = this.readTarget();
     if (pose) {
-      if (this.target !== this.lastTarget) positionComposer.retarget(this.state);
+      if (this.target !== this.lastTarget) positionComposer.retarget(this.store);
       this.lastTarget = this.target;
     }
-    positionComposer.update(out, this, pose, dt);
+    positionComposer.update(out, this.store, pose, dt);
   };
 
   /** This frame's target pose with its extent, or `null` when there is none. */

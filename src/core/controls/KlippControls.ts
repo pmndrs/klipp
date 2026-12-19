@@ -276,7 +276,7 @@ export class KlippControls<T = TargetPose | null, B = ConfinerBounds | null>
     this.panToward(scratchGoal, pose, look, frame);
     const direction = vec3.subtract(scratchDirection, position, look);
     const distance = vec3.length(direction);
-    const axes = orbitFollow.axesAlong(this.orbit, pose, direction);
+    const axes = orbitFollow.axesAlong(this.orbit.store, pose, direction);
     if (axes) {
       inputAxis.easeTo(this.horizontal, axes[0], damping);
       inputAxis.easeTo(this.vertical, axes[1], damping);
@@ -402,7 +402,7 @@ export class KlippControls<T = TargetPose | null, B = ConfinerBounds | null>
   override [attachTo](mixer: CameraMixer | null): void {
     super[attachTo](mixer);
     // A method called before the first frame measures the orbit around the up the camera has now.
-    vec3.copy(this.orbit.state.tracker.up, this.state.referenceUp);
+    vec3.copy(this.orbit.store.tracker.up, this.state.referenceUp);
   }
 
   override [prepare](width: number, height: number, insets: Readonly<Insets>, orthographic: boolean, up: Vec3): void {
@@ -431,7 +431,7 @@ export class KlippControls<T = TargetPose | null, B = ConfinerBounds | null>
 
   /** The orbit's frame for `pose`, the one `pan` is in. */
   private frameOf(pose: TargetPose): Quat {
-    return tracker.referenceOrientation(scratchFrame, this.orbit.state.tracker, this.orbit.bindingMode, pose);
+    return tracker.referenceOrientation(scratchFrame, this.orbit.store.tracker, this.orbit.bindingMode, pose);
   }
 
   /** The pan that puts the center of the orbit at `center` for `pose`. */
@@ -528,10 +528,10 @@ export class KlippControls<T = TargetPose | null, B = ConfinerBounds | null>
     const zooming = this.zoom.update(dt);
     const dollyForward = dollyPastLimits ? controls.takeDollyPastLimits(this.zoom, this) : 0;
     const panning = this.updatePan(pivot, dt, dollyForward);
-    if (this.orbit.state.hasInitialPosition && pivot) {
+    if (this.orbit.store.hasInitialPosition && pivot) {
       const distance = vec3.distance(
-        this.orbit.state.initialPosition,
-        orbitFollow.center(scratchCenter, this.orbit, pivot),
+        this.orbit.store.initialPosition,
+        orbitFollow.center(scratchCenter, this.orbit.store, pivot),
       );
       if (distance > 0) inputAxis.setValue(this.zoom, this.zoomWithinLimits(controls.zoomAt(this, distance)));
     }

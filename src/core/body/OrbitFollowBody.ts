@@ -1,7 +1,6 @@
 import type { Quat, Vec3 } from 'math';
 
 import type { CameraState } from '../cameraState';
-import { pieceState } from '../piece';
 import type { TargetPose } from '../targetPose';
 import type { VirtualCamera } from '../VirtualCamera';
 
@@ -32,28 +31,12 @@ export class OrbitFollowBody<T = TargetPose | null> implements OrbitFollowParams
   /** `false` skips it, keeping its place in the camera. Enabled again, it starts over. */
   enabled = true;
   target: T;
-  declare orbitStyle: OrbitStyle;
-  declare radius: number;
-  declare orbits: Orbits;
-  declare splineCurvature: number;
-  declare targetOffset: Vec3;
-  declare bindingMode: BindingMode;
-  declare damping: DampingConstant;
-  declare rotationDamping: DampingConstant;
-  declare maxSpeed: number | null;
-  declare recenteringTarget: RecenteringTarget;
 
   readonly horizontal = new InputAxis();
   readonly vertical = new InputAxis();
   readonly radial = new InputAxis();
-  /** What `orbitFollow` works on, with the three axes above as its axes. */
-  readonly state = {
-    ...orbitFollow.createState(),
-    horizontal: this.horizontal,
-    vertical: this.vertical,
-    radial: this.radial,
-  };
-  readonly [pieceState] = this.state;
+  /** The record `orbitFollow` works on: these settings and its history, with the three axes above as its axes. */
+  readonly store: orbitFollow.OrbitFollow;
   readonly inputAxes = { horizontal: this.horizontal, vertical: this.vertical, radial: this.radial };
   /** The camera this Body is on, set by the camera. */
   camera: VirtualCamera | null = null;
@@ -61,7 +44,12 @@ export class OrbitFollowBody<T = TargetPose | null> implements OrbitFollowParams
 
   constructor(target: T, options?: OrbitFollowOptions) {
     this.target = target;
-    Object.assign(this, orbitFollow.createParams(options));
+    this.store = {
+      ...orbitFollow.create(options),
+      horizontal: this.horizontal,
+      vertical: this.vertical,
+      radial: this.radial,
+    };
     const defaults = orbitFollow.createAxisSettings();
     for (const name of ['horizontal', 'vertical', 'radial'] as const) {
       applyAxisSettings(this[name], defaults[name], options?.[name]);
@@ -69,39 +57,109 @@ export class OrbitFollowBody<T = TargetPose | null> implements OrbitFollowParams
     }
   }
 
-  start = (from: Readonly<Partial<CameraState>>): void => orbitFollow.start(this.state, from);
-  reset = (): void => orbitFollow.reset(this.state);
-  stop = (): void => orbitFollow.stop(this.state);
+  get orbitStyle(): OrbitStyle {
+    return this.store.orbitStyle;
+  }
+  set orbitStyle(value: OrbitStyle) {
+    this.store.orbitStyle = value;
+  }
+
+  get radius(): number {
+    return this.store.radius;
+  }
+  set radius(value: number) {
+    this.store.radius = value;
+  }
+
+  get orbits(): Orbits {
+    return this.store.orbits;
+  }
+  set orbits(value: Orbits) {
+    this.store.orbits = value;
+  }
+
+  get splineCurvature(): number {
+    return this.store.splineCurvature;
+  }
+  set splineCurvature(value: number) {
+    this.store.splineCurvature = value;
+  }
+
+  get targetOffset(): Vec3 {
+    return this.store.targetOffset;
+  }
+  set targetOffset(value: Vec3) {
+    this.store.targetOffset = value;
+  }
+
+  get bindingMode(): BindingMode {
+    return this.store.bindingMode;
+  }
+  set bindingMode(value: BindingMode) {
+    this.store.bindingMode = value;
+  }
+
+  get damping(): DampingConstant {
+    return this.store.damping;
+  }
+  set damping(value: DampingConstant) {
+    this.store.damping = value;
+  }
+
+  get rotationDamping(): DampingConstant {
+    return this.store.rotationDamping;
+  }
+  set rotationDamping(value: DampingConstant) {
+    this.store.rotationDamping = value;
+  }
+
+  get maxSpeed(): number | null {
+    return this.store.maxSpeed;
+  }
+  set maxSpeed(value: number | null) {
+    this.store.maxSpeed = value;
+  }
+
+  get recenteringTarget(): RecenteringTarget {
+    return this.store.recenteringTarget;
+  }
+  set recenteringTarget(value: RecenteringTarget) {
+    this.store.recenteringTarget = value;
+  }
+
+  start = (from: Readonly<Partial<CameraState>>): void => orbitFollow.start(this.store, from);
+  reset = (): void => orbitFollow.reset(this.store);
+  stop = (): void => orbitFollow.stop(this.store);
 
   private resolveTarget(): TargetPose | null {
     if (this.target !== this.lastTarget) {
       this.lastTarget = this.target;
-      orbitFollow.retarget(this.state);
+      orbitFollow.retarget(this.store);
     }
     return this.readTarget();
   }
 
   update = (out: CameraState, dt: number): boolean => {
-    return orbitFollow.update(out, this, this.resolveTarget(), dt, out.referenceUp);
+    return orbitFollow.update(out, this.store, this.resolveTarget(), dt, out.referenceUp);
   };
 
   /** Moves the camera toward `position`'s direction around the target, keeping the zoom. */
   setFromPosition(position: Vec3, { damping = 0 }: EaseOptions = noOptions): void {
     const pose = this.resolveTarget();
-    if (pose) orbitFollow.setFromPosition(this, pose, position, damping);
+    if (pose) orbitFollow.setFromPosition(this.store, pose, position, damping);
     this.camera?.klipp?.requestFrame();
   }
 
   /** Moves the camera around the target until it looks along `rotation`'s forward, keeping the zoom. */
   setFromRotation(rotation: Quat, { damping = 0 }: EaseOptions = noOptions): void {
     const pose = this.resolveTarget();
-    if (pose) orbitFollow.setFromRotation(this, pose, rotation, damping);
+    if (pose) orbitFollow.setFromRotation(this.store, pose, rotation, damping);
     this.camera?.klipp?.requestFrame();
   }
 
   /** Camera forward from the axes alone, unaffected by damping and Noise. `flatten` keeps it level. */
   forward(out: Vec3, flatten = false): Vec3 {
-    return orbitFollow.forward(out, this, flatten);
+    return orbitFollow.forward(out, this.store, flatten);
   }
 
   /** This frame's target pose, or `null` when there is none. */

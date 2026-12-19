@@ -5,7 +5,7 @@ import * as cameraSpace from '../cameraSpace';
 import * as targetExtent from '../targetExtent';
 import type { CameraState } from '../cameraState';
 import { dataSchema, selectSchema } from '../dataSchema';
-import { definePiece, positionStart, type PositionStart, type PieceInput } from '../piece';
+import { definePiece, positionStart, type PositionStart } from '../piece';
 import type { TargetPose } from '../targetPose';
 
 import * as damping from '../damping/damping';
@@ -55,7 +55,6 @@ export type PositionComposerState = PositionStart & {
 };
 
 export type PositionComposer = PositionComposerParams & PositionComposerState;
-type Input = PieceInput<PositionComposerParams, PositionComposerState>;
 const piece = /* @__PURE__ */ definePiece<PositionComposerParams, PositionComposerState>(
   () => ({
     cameraDistance: 10,
@@ -111,30 +110,29 @@ const scratchExtents: [number, number] = [0, 0];
  * Positions `out` using depth and screen-space composition around the target and its `extent`. A `null` target or a
  * lens with no view leaves `out` as is; a target without rotation counts as identity for `targetOffset`.
  */
-export function update(out: CameraState, params: Input, targetPose: TargetPose | null, dt: number): void {
-  const state = piece.stateOf(params);
-  if (!targetPose || !cameraSpace.hasView(out, params.orthographic)) return;
-  const from = positionStart.take(state);
-  const firstSample = !state.hasActiveDesiredPosition;
+export function update(out: CameraState, store: PositionComposer, targetPose: TargetPose | null, dt: number): void {
+  if (!targetPose || !cameraSpace.hasView(out, store.orthographic)) return;
+  const from = positionStart.take(store);
+  const firstSample = !store.hasActiveDesiredPosition;
   if (from) {
     vec3.copy(out.position, from);
-    damping.start(state.depthDamper);
-    damping.startVector3(state.damper);
+    damping.start(store.depthDamper);
+    damping.startVector3(store.damper);
   }
   const { extent } = targetPose;
   const target = vec3.copy(scratchTarget, targetPose.position);
-  if (params.lookaheadTime <= 0 && state.predictor.hasPosition) predictor.reset(state.predictor);
-  if (params.lookaheadTime > 0) {
-    predictor.addPosition(state.predictor, target, dt, params.lookaheadSmoothing);
-    predictor.predictDelta(scratchLookaheadDelta, state.predictor, params.lookaheadTime);
-    if (params.lookaheadIgnoreY) scratchLookaheadDelta[1] = 0;
+  if (store.lookaheadTime <= 0 && store.predictor.hasPosition) predictor.reset(store.predictor);
+  if (store.lookaheadTime > 0) {
+    predictor.addPosition(store.predictor, target, dt, store.lookaheadSmoothing);
+    predictor.predictDelta(scratchLookaheadDelta, store.predictor, store.lookaheadTime);
+    if (store.lookaheadIgnoreY) scratchLookaheadDelta[1] = 0;
     vec3.add(target, target, scratchLookaheadDelta);
   }
 
   if (targetPose.hasRotation) {
-    vec3.add(target, target, vec3.transformQuat(scratchOffset, params.targetOffset, targetPose.rotation));
+    vec3.add(target, target, vec3.transformQuat(scratchOffset, store.targetOffset, targetPose.rotation));
   } else {
-    vec3.add(target, target, params.targetOffset);
+    vec3.add(target, target, store.targetOffset);
   }
 
   vec3.copy(out.target, target);
@@ -148,33 +146,33 @@ export function update(out: CameraState, params: Input, targetPose: TargetPose |
   vec3.subtract(scratchRelative, target, position);
   const currentDepth = vec3.dot(scratchRelative, scratchForward);
 
-  let desiredDepth = params.cameraDistance;
+  let desiredDepth = store.cameraDistance;
   let insideDepthDeadZone = false;
 
   // The first sample has no previous camera position for this check.
-  if (!firstSample && params.depthDeadZone > 0) {
-    const depthError = currentDepth - params.cameraDistance;
-    insideDepthDeadZone = Math.abs(depthError) <= params.depthDeadZone;
+  if (!firstSample && store.depthDeadZone > 0) {
+    const depthError = currentDepth - store.cameraDistance;
+    insideDepthDeadZone = Math.abs(depthError) <= store.depthDeadZone;
     if (!insideDepthDeadZone) {
-      desiredDepth = params.cameraDistance + clamp(depthError, -params.depthDeadZone, params.depthDeadZone);
+      desiredDepth = store.cameraDistance + clamp(depthError, -store.depthDeadZone, store.depthDeadZone);
     }
   }
 
   // Recompute the desired depth so target motion remains visible inside the dead zone.
   if (!insideDepthDeadZone) {
-    const instant = damping.isInstant(params.damping);
-    state.depthDamper.value = currentDepth;
+    const instant = damping.isInstant(store.damping);
+    store.depthDamper.value = currentDepth;
     const dampedDepth = instant
       ? desiredDepth
-      : damping.damp(state.depthDamper, desiredDepth, params.damping, dt, params.maxSpeed).value;
+      : damping.damp(store.depthDamper, desiredDepth, store.damping, dt, store.maxSpeed).value;
     vec3.scaleAndAdd(position, position, scratchForward, currentDepth - dampedDepth);
   }
 
   vec3.subtract(scratchRelative, target, position);
   const depth = vec3.dot(scratchRelative, scratchForward);
-  const framedDepth = depth > 0 ? depth : params.cameraDistance;
-  const halfHeight = cameraSpace.halfHeightAt(out, params.orthographic, framedDepth) * params.freeHeight;
-  const halfWidth = halfHeight * params.aspect;
+  const framedDepth = depth > 0 ? depth : store.cameraDistance;
+  const halfHeight = cameraSpace.halfHeightAt(out, store.orthographic, framedDepth) * store.freeHeight;
+  const halfWidth = halfHeight * store.aspect;
 
   targetExtent.project(scratchExtents, extent, scratchRight, scratchUp);
   const extentX = scratchExtents[0] / halfWidth;
@@ -183,20 +181,20 @@ export function update(out: CameraState, params: Input, targetPose: TargetPose |
   const currentRight = vec3.dot(scratchRelative, scratchRight);
   const currentUp = vec3.dot(scratchRelative, scratchUp);
 
-  let desiredScreenX = params.screenPosition[0];
-  let desiredScreenY = params.screenPosition[1];
+  let desiredScreenX = store.screenPosition[0];
+  let desiredScreenY = store.screenPosition[1];
   let insideDeadZone = false;
 
   // The first sample has no previous camera position for this check.
-  if (!firstSample && (params.deadZone[0] > 0 || params.deadZone[1] > 0)) {
-    const halfDeadWidth = params.deadZone[0];
-    const halfDeadHeight = params.deadZone[1];
+  if (!firstSample && (store.deadZone[0] > 0 || store.deadZone[1] > 0)) {
+    const halfDeadWidth = store.deadZone[0];
+    const halfDeadHeight = store.deadZone[1];
     // Cap the extent to prevent an oversized target from overshooting the zone.
     const deadExtentX = Math.min(extentX, halfDeadWidth);
     const deadExtentY = Math.min(extentY, halfDeadHeight);
 
-    const errorX = currentRight / halfWidth - params.screenPosition[0];
-    const errorY = currentUp / halfHeight - params.screenPosition[1];
+    const errorX = currentRight / halfWidth - store.screenPosition[0];
+    const errorY = currentUp / halfHeight - store.screenPosition[1];
     // Check the target's leading edge, not only its center.
     const edgeErrorX = errorX + Math.sign(errorX) * deadExtentX;
     const edgeErrorY = errorY + Math.sign(errorY) * deadExtentY;
@@ -204,9 +202,9 @@ export function update(out: CameraState, params: Input, targetPose: TargetPose |
 
     if (!insideDeadZone) {
       desiredScreenX =
-        params.screenPosition[0] + clamp(edgeErrorX, -halfDeadWidth, halfDeadWidth) - Math.sign(errorX) * deadExtentX;
+        store.screenPosition[0] + clamp(edgeErrorX, -halfDeadWidth, halfDeadWidth) - Math.sign(errorX) * deadExtentX;
       desiredScreenY =
-        params.screenPosition[1] + clamp(edgeErrorY, -halfDeadHeight, halfDeadHeight) - Math.sign(errorY) * deadExtentY;
+        store.screenPosition[1] + clamp(edgeErrorY, -halfDeadHeight, halfDeadHeight) - Math.sign(errorY) * deadExtentY;
     }
   }
 
@@ -214,44 +212,44 @@ export function update(out: CameraState, params: Input, targetPose: TargetPose |
   if (!insideDeadZone) {
     vec3.scaleAndAdd(scratchDesired, position, scratchRight, currentRight - desiredScreenX * halfWidth);
     vec3.scaleAndAdd(scratchDesired, scratchDesired, scratchUp, currentUp - desiredScreenY * halfHeight);
-    vec3.copy(state.lastActiveDesiredPosition, scratchDesired);
-    state.hasActiveDesiredPosition = true;
+    vec3.copy(store.lastActiveDesiredPosition, scratchDesired);
+    store.hasActiveDesiredPosition = true;
   } else {
     // Keep damping sideways toward the last active target, at the depth the dolly step left.
-    vec3.subtract(scratchDesired, state.lastActiveDesiredPosition, position);
+    vec3.subtract(scratchDesired, store.lastActiveDesiredPosition, position);
     const right = vec3.dot(scratchDesired, scratchRight);
     const up = vec3.dot(scratchDesired, scratchUp);
     vec3.scaleAndAdd(scratchDesired, position, scratchRight, right);
     vec3.scaleAndAdd(scratchDesired, scratchDesired, scratchUp, up);
   }
 
-  damping.dampVector3(position, state.damper, scratchDesired, params.damping, dt, params.maxSpeed);
+  damping.dampVector3(position, store.damper, scratchDesired, store.damping, dt, store.maxSpeed);
 
-  if (params.hardLimit[0] <= 0 && params.hardLimit[1] <= 0) return;
+  if (store.hardLimit[0] <= 0 && store.hardLimit[1] <= 0) return;
 
   // Undamped pass: the same screen-space math, clamped to hardLimit instead of the dead zone edge.
   vec3.subtract(scratchRelative, target, position);
   const afterRight = vec3.dot(scratchRelative, scratchRight);
   const afterUp = vec3.dot(scratchRelative, scratchUp);
 
-  const halfLimitWidth = params.hardLimit[0];
-  const halfLimitHeight = params.hardLimit[1];
+  const halfLimitWidth = store.hardLimit[0];
+  const halfLimitHeight = store.hardLimit[1];
   // Same overshoot cap as the dead zone pass, against this box's own half-size.
   const limitExtentX = Math.min(extentX, halfLimitWidth);
   const limitExtentY = Math.min(extentY, halfLimitHeight);
 
-  const limitErrorX = afterRight / halfWidth - params.screenPosition[0];
-  const limitErrorY = afterUp / halfHeight - params.screenPosition[1];
+  const limitErrorX = afterRight / halfWidth - store.screenPosition[0];
+  const limitErrorY = afterUp / halfHeight - store.screenPosition[1];
   const limitEdgeErrorX = limitErrorX + Math.sign(limitErrorX) * limitExtentX;
   const limitEdgeErrorY = limitErrorY + Math.sign(limitErrorY) * limitExtentY;
   if (Math.abs(limitEdgeErrorX) <= halfLimitWidth && Math.abs(limitEdgeErrorY) <= halfLimitHeight) return;
 
   const clampedX =
-    params.screenPosition[0] +
+    store.screenPosition[0] +
     clamp(limitEdgeErrorX, -halfLimitWidth, halfLimitWidth) -
     Math.sign(limitErrorX) * limitExtentX;
   const clampedY =
-    params.screenPosition[1] +
+    store.screenPosition[1] +
     clamp(limitEdgeErrorY, -halfLimitHeight, halfLimitHeight) -
     Math.sign(limitErrorY) * limitExtentY;
   vec3.scaleAndAdd(position, position, scratchRight, afterRight - clampedX * halfWidth);

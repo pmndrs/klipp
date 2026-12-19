@@ -19,18 +19,39 @@ export class ImpulseListenerNoise implements ImpulseListenerParams {
   enabled = true;
   /** Impulse field to sample. */
   field: ImpulseField;
-  declare channelMask: number;
-  declare gain: number;
-  declare cameraSpace: boolean;
   shake?: BasicMultiChannelPerlinNoise;
   private lastTime = NaN;
   private lastField: ImpulseField | null = null;
   private lastClock: (() => number) | null = null;
 
+  /** The record `impulseListener` works on. */
+  readonly store: impulseListener.ImpulseListenerParams;
+
   constructor(options?: ImpulseListenerOptions) {
-    Object.assign(this, impulseListener.createParams(options));
+    this.store = impulseListener.create(options);
     this.field = options?.field ?? impulseField;
     this.shake = options?.shake;
+  }
+
+  get channelMask(): number {
+    return this.store.channelMask;
+  }
+  set channelMask(value: number) {
+    this.store.channelMask = value;
+  }
+
+  get gain(): number {
+    return this.store.gain;
+  }
+  set gain(value: number) {
+    this.store.gain = value;
+  }
+
+  get cameraSpace(): boolean {
+    return this.store.cameraSpace;
+  }
+  set cameraSpace(value: boolean) {
+    this.store.cameraSpace = value;
   }
 
   reset = (): void => {
@@ -42,7 +63,7 @@ export class ImpulseListenerNoise implements ImpulseListenerParams {
   update = (out: CameraState, dt: number): boolean => {
     const { field } = this;
     const time = field.clock();
-    const strength = impulseListener.update(out, this, field.state, time);
+    const strength = impulseListener.update(out, this.store, field.state, time);
     // Another field or clock keeps its own time.
     if (field !== this.lastField || field.clock !== this.lastClock) {
       this.lastField = field;

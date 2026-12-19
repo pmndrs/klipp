@@ -6,7 +6,7 @@ import * as cameraSpace from '../cameraSpace';
 import * as targetExtent from '../targetExtent';
 import type { CameraState } from '../cameraState';
 import { dataSchema, selectSchema } from '../dataSchema';
-import { definePiece, type PieceInput } from '../piece';
+import { definePiece } from '../piece';
 import type { TargetExtent } from '../targetExtent';
 
 import * as damping from '../damping/damping';
@@ -75,7 +75,6 @@ export type GroupFramingState = {
 };
 
 export type GroupFraming = GroupFramingParams & GroupFramingState;
-type Input = PieceInput<GroupFramingParams, GroupFramingState>;
 const piece = /* @__PURE__ */ definePiece<GroupFramingParams, GroupFramingState>(
   () => ({
     positionMode: 'groupCenter',
@@ -206,17 +205,16 @@ function dampFit(damper: DamperState, current: number, target: number, params: G
  * Keeps the group in the frame by moving `out` along its view axis, or by its `orthographicSize` for an orthographic
  * camera, easing `viewOffset` to `screenPosition`. A lens with no view leaves `out` as is. Returns true while moving.
  */
-export function update(out: CameraState, params: Input, members: readonly GroupMember[], dt: number): boolean {
-  const state = piece.stateOf(params);
-  const boundsRadius = computeBounds(scratchGroupPosition, members, params.positionMode);
-  if (boundsRadius < 0 || (boundsRadius === 0 && params.padding <= 0)) return false;
-  if (!cameraSpace.hasView(out, params.orthographic)) return false;
+export function update(out: CameraState, store: GroupFraming, members: readonly GroupMember[], dt: number): boolean {
+  const boundsRadius = computeBounds(scratchGroupPosition, members, store.positionMode);
+  if (boundsRadius < 0 || (boundsRadius === 0 && store.padding <= 0)) return false;
+  if (!cameraSpace.hasView(out, store.orthographic)) return false;
 
-  const verticalShare = viewShare(params.screenPosition[1]);
-  const horizontalShare = viewShare(params.screenPosition[0]);
-  const freeTan = Math.tan(cameraSpace.freeHalfFov(out.fov, params.freeHeight));
+  const verticalShare = viewShare(store.screenPosition[1]);
+  const horizontalShare = viewShare(store.screenPosition[0]);
+  const freeTan = Math.tan(cameraSpace.freeHalfFov(out.fov, store.freeHeight));
   const tanVertical = freeTan * verticalShare;
-  const tanHorizontal = freeTan * params.aspect * horizontalShare;
+  const tanHorizontal = freeTan * store.aspect * horizontalShare;
   const verticalHalfFov = Math.atan(tanVertical);
   const horizontalHalf = Math.atan(tanHorizontal);
 
@@ -224,9 +222,9 @@ export function update(out: CameraState, params: Input, members: readonly GroupM
   vec3.transformQuat(scratchUp, basis.up, out.quaternion);
   vec3.transformQuat(scratchForward, basis.forward, out.quaternion);
 
-  const includeVertical = params.framingMode !== 'horizontal';
-  const includeHorizontal = params.framingMode !== 'vertical';
-  const padding = Math.max(0, params.padding);
+  const includeVertical = store.framingMode !== 'horizontal';
+  const includeHorizontal = store.framingMode !== 'vertical';
+  const padding = Math.max(0, store.padding);
   const sinVertical = Math.sin(verticalHalfFov);
   const sinHorizontal = Math.sin(horizontalHalf);
   const cosVertical = Math.cos(verticalHalfFov);
@@ -283,7 +281,7 @@ export function update(out: CameraState, params: Input, members: readonly GroupM
               );
               requiredSize = Math.max(
                 requiredSize,
-                (Math.abs(cornerRight) + padding) / (params.aspect * horizontalShare),
+                (Math.abs(cornerRight) + padding) / (store.aspect * horizontalShare),
               );
             }
           }
@@ -304,54 +302,54 @@ export function update(out: CameraState, params: Input, members: readonly GroupM
         requiredDistance = Math.max(requiredDistance, horizontal);
         requiredSize = Math.max(
           requiredSize,
-          (Math.abs(offsetRight) + effectiveRadius) / (params.aspect * horizontalShare),
+          (Math.abs(offsetRight) + effectiveRadius) / (store.aspect * horizontalShare),
         );
       }
     }
   }
 
-  const instant = damping.isInstant(params.damping);
+  const instant = damping.isInstant(store.damping);
   const bodyDistance = vec3.distance(out.position, scratchGroupPosition);
   let fitted: boolean;
-  if (params.orthographic) {
+  if (store.orthographic) {
     const fitSize = clamp(
-      requiredSize / params.freeHeight,
-      params.minOrthographicSize,
-      params.maxOrthographicSize ?? Infinity,
+      requiredSize / store.freeHeight,
+      store.minOrthographicSize,
+      store.maxOrthographicSize ?? Infinity,
     );
-    const size = params.fitMode === 'rigid' ? fitSize : Math.max(out.orthographicSize, fitSize);
-    state.currentOrthographicSize = dampFit(
-      state.orthographicSizeDamper,
-      state.currentOrthographicSize,
+    const size = store.fitMode === 'rigid' ? fitSize : Math.max(out.orthographicSize, fitSize);
+    store.currentOrthographicSize = dampFit(
+      store.orthographicSizeDamper,
+      store.currentOrthographicSize,
       size,
-      params,
+      store,
       dt,
     );
-    out.orthographicSize = state.currentOrthographicSize;
+    out.orthographicSize = store.currentOrthographicSize;
     // Distance doesn't change an orthographic view, so it only has to keep every member past the near plane.
-    state.currentDistance = Math.max(bodyDistance, nearestDistance);
-    fitted = state.currentOrthographicSize === size;
+    store.currentDistance = Math.max(bodyDistance, nearestDistance);
+    fitted = store.currentOrthographicSize === size;
   } else {
-    const fitDistance = clamp(requiredDistance, params.minDistance, params.maxDistance ?? Infinity);
-    const distance = params.fitMode === 'rigid' ? fitDistance : Math.max(bodyDistance, fitDistance);
-    state.currentDistance = dampFit(state.distanceDamper, state.currentDistance, distance, params, dt);
-    fitted = state.currentDistance === distance;
+    const fitDistance = clamp(requiredDistance, store.minDistance, store.maxDistance ?? Infinity);
+    const distance = store.fitMode === 'rigid' ? fitDistance : Math.max(bodyDistance, fitDistance);
+    store.currentDistance = dampFit(store.distanceDamper, store.currentDistance, distance, store, dt);
+    fitted = store.currentDistance === distance;
   }
 
   vec3.transformQuat(scratchBackward, basis.back, out.quaternion);
-  vec3.scaleAndAdd(out.position, scratchGroupPosition, scratchBackward, state.currentDistance);
+  vec3.scaleAndAdd(out.position, scratchGroupPosition, scratchBackward, store.currentDistance);
 
-  const current = state.currentScreenPosition;
+  const current = store.currentScreenPosition;
   if (instant) {
-    vec2.copy(current, params.screenPosition);
+    vec2.copy(current, store.screenPosition);
   } else {
-    state.screenPositionXDamper.value = current[0];
-    current[0] = damping.damp(state.screenPositionXDamper, params.screenPosition[0], params.damping, dt).value;
-    state.screenPositionYDamper.value = current[1];
-    current[1] = damping.damp(state.screenPositionYDamper, params.screenPosition[1], params.damping, dt).value;
+    store.screenPositionXDamper.value = current[0];
+    current[0] = damping.damp(store.screenPositionXDamper, store.screenPosition[0], store.damping, dt).value;
+    store.screenPositionYDamper.value = current[1];
+    current[1] = damping.damp(store.screenPositionYDamper, store.screenPosition[1], store.damping, dt).value;
   }
 
   vec2.copy(out.viewOffset, current);
 
-  return !fitted || !vec2.exactEquals(current, params.screenPosition);
+  return !fitted || !vec2.exactEquals(current, store.screenPosition);
 }

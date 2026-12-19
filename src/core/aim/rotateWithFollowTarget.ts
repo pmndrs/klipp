@@ -2,7 +2,7 @@ import { degreesToRadians, quat, type Quat } from 'math';
 
 import type { CameraState } from '../cameraState';
 import { dataSchema, selectSchema } from '../dataSchema';
-import { definePiece, rotationStart, type RotationStart, type PieceInput } from '../piece';
+import { definePiece, rotationStart, type RotationStart } from '../piece';
 
 import * as damping from '../damping/damping';
 import type { DamperState, DampingConstant } from '../damping/damping';
@@ -17,7 +17,6 @@ export type RotateWithFollowTargetParams = {
 export type RotateWithFollowTargetState = RotationStart & { damper: DamperState };
 
 export type RotateWithFollowTarget = RotateWithFollowTargetParams & RotateWithFollowTargetState;
-type Input = PieceInput<RotateWithFollowTargetParams, RotateWithFollowTargetState>;
 const piece = /* @__PURE__ */ definePiece<RotateWithFollowTargetParams, RotateWithFollowTargetState>(
   () => ({ damping: 0, maxSpeed: null }),
   () => ({ ...rotationStart.create(), damper: damping.createState() }),
@@ -29,20 +28,19 @@ export const paramsSchema = /* @__PURE__ */ selectSchema(schema, createParams);
 export const stateSchema = /* @__PURE__ */ selectSchema(schema, createState);
 
 /** Turns `out` toward `targetRotation`, optionally damped. A `null` rotation leaves `out` as is. */
-export function update(out: CameraState, params: Input, targetRotation: Quat | null, dt: number): void {
-  const state = piece.stateOf(params);
+export function update(out: CameraState, store: RotateWithFollowTarget, targetRotation: Quat | null, dt: number): void {
   if (!targetRotation) return;
-  const from = rotationStart.take(state);
+  const from = rotationStart.take(store);
   if (from) {
     quat.copy(out.quaternion, from);
-    damping.start(state.damper);
+    damping.start(store.damper);
   }
   damping.dampQuaternion(
     out.quaternion,
-    state.damper,
+    store.damper,
     targetRotation,
-    params.damping,
+    store.damping,
     dt,
-    degreesToRadians(params.maxSpeed ?? Infinity),
+    degreesToRadians(store.maxSpeed ?? Infinity),
   );
 }

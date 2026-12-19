@@ -2,7 +2,7 @@ import { degreesToRadians, radiansToDegrees } from 'math';
 
 import type { CameraState } from '../cameraState';
 import { dataSchema, selectSchema } from '../dataSchema';
-import { definePiece, type PieceInput } from '../piece';
+import { definePiece } from '../piece';
 
 import * as damping from '../damping/damping';
 import * as inputAxis from '../input/axis';
@@ -56,7 +56,6 @@ export type LensState = {
 };
 
 export type Lens = LensParams & LensState;
-type Input = PieceInput<LensParams, LensState>;
 type LensSource = Partial<Pick<CameraState, 'fov' | 'orthographicSize' | 'near' | 'far'>>;
 const piece = /* @__PURE__ */ definePiece<LensParams, LensState>(
   () => ({
@@ -157,59 +156,58 @@ function dampLensField(
 }
 
 /**
- * Overrides the lens fields that are set in `params`, each with its own damping, then magnifies the view by `zoom`.
+ * Overrides the lens fields that are set in `store`, each with its own damping, then magnifies the view by `zoom`.
  * Returns true while still moving.
  */
-export function update(out: CameraState, params: Input, dt: number): boolean {
-  const state = piece.stateOf(params);
-  inheritLens(state, state.initialLens);
-  if (params.fov !== undefined) {
-    state.currentFov = dampLensField(
-      state.fovDamper,
-      state.currentFov,
-      params.fov,
-      params.fovDamping,
+export function update(out: CameraState, store: Lens, dt: number): boolean {
+  inheritLens(store, store.initialLens);
+  if (store.fov !== undefined) {
+    store.currentFov = dampLensField(
+      store.fovDamper,
+      store.currentFov,
+      store.fov,
+      store.fovDamping,
       dt,
-      params.fovMaxSpeed,
+      store.fovMaxSpeed,
     );
-    out.fov = state.currentFov;
+    out.fov = store.currentFov;
   }
-  if (params.orthographicSize !== undefined) {
-    state.currentOrthographicSize = dampLensField(
-      state.orthographicSizeDamper,
-      state.currentOrthographicSize,
-      params.orthographicSize,
-      params.orthographicSizeDamping,
+  if (store.orthographicSize !== undefined) {
+    store.currentOrthographicSize = dampLensField(
+      store.orthographicSizeDamper,
+      store.currentOrthographicSize,
+      store.orthographicSize,
+      store.orthographicSizeDamping,
       dt,
-      params.orthographicSizeMaxSpeed,
+      store.orthographicSizeMaxSpeed,
     );
-    out.orthographicSize = state.currentOrthographicSize;
+    out.orthographicSize = store.currentOrthographicSize;
   }
-  if (params.near !== undefined) {
-    state.currentNear = dampLensField(
-      state.nearDamper,
-      state.currentNear,
-      params.near,
-      params.nearDamping,
+  if (store.near !== undefined) {
+    store.currentNear = dampLensField(
+      store.nearDamper,
+      store.currentNear,
+      store.near,
+      store.nearDamping,
       dt,
-      params.nearMaxSpeed,
+      store.nearMaxSpeed,
     );
-    out.near = state.currentNear;
+    out.near = store.currentNear;
   }
-  if (params.far !== undefined) {
-    state.currentFar = dampLensField(
-      state.farDamper,
-      state.currentFar,
-      params.far,
-      params.farDamping,
+  if (store.far !== undefined) {
+    store.currentFar = dampLensField(
+      store.farDamper,
+      store.currentFar,
+      store.far,
+      store.farDamping,
       dt,
-      params.farMaxSpeed,
+      store.farMaxSpeed,
     );
-    out.far = state.currentFar;
+    out.far = store.currentFar;
   }
 
-  const zooming = inputAxis.update(state.zoom, dt);
-  const zoom = state.zoom.value;
+  const zooming = inputAxis.update(store.zoom, dt);
+  const zoom = store.zoom.value;
   if (zoom !== 0) {
     out.fov = zoomFov(out.fov, zoom);
     out.orthographicSize *= Math.exp(-zoom);
@@ -217,9 +215,9 @@ export function update(out: CameraState, params: Input, dt: number): boolean {
 
   return (
     zooming ||
-    (params.fov !== undefined && state.currentFov !== params.fov) ||
-    (params.orthographicSize !== undefined && state.currentOrthographicSize !== params.orthographicSize) ||
-    (params.near !== undefined && state.currentNear !== params.near) ||
-    (params.far !== undefined && state.currentFar !== params.far)
+    (store.fov !== undefined && store.currentFov !== store.fov) ||
+    (store.orthographicSize !== undefined && store.currentOrthographicSize !== store.orthographicSize) ||
+    (store.near !== undefined && store.currentNear !== store.near) ||
+    (store.far !== undefined && store.currentFar !== store.far)
   );
 }

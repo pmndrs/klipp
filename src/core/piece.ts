@@ -3,10 +3,6 @@ import { quat, vec3, type Quat, type Vec3 } from 'math';
 import type { CameraState } from './cameraState';
 import { withDefaults } from './params';
 
-// Class adapters keep history on their state. A plain store or ECS row carries it directly.
-export const pieceState = Symbol('pieceState');
-export type PieceInput<P, S> = P & (S | { readonly [pieceState]: S });
-
 type Shot = Readonly<Partial<CameraState>>;
 
 export type PositionStart = { initialPosition: Vec3; hasInitialPosition: boolean };
@@ -82,10 +78,6 @@ export function definePiece<P extends object, S extends object>(
   const { createParams } = defineSettings(settings);
   const restore = restorer<S>(memory(), options.keep);
 
-  function stateOf(input: PieceInput<P, S>): S {
-    return pieceState in input ? input[pieceState] : input;
-  }
-
   function createState(): S {
     return memory();
   }
@@ -113,5 +105,5 @@ export function definePiece<P extends object, S extends object>(
     reset(state);
   }
 
-  return { createParams, createState, create, reset, start, stateOf, stop };
+  return { createParams, createState, create, reset, start, stop };
 }

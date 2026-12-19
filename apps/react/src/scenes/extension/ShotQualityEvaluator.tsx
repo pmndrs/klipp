@@ -46,7 +46,7 @@ export function ShotQualityEvaluator() {
     const hud = hudRef.current;
     const subject = subjectRef.current;
     const camera = cameraRef.current;
-    const judged = evaluatorRef.current?.state;
+    const judged = evaluatorRef.current?.store;
     if (!hud || !subject || !camera || !judged) return;
     const distance = cameraPosition.fromArray(camera.state.position).distanceTo(subject.position);
     hud.textContent = [

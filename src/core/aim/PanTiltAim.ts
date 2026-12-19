@@ -22,8 +22,8 @@ export class PanTiltAim<T = TargetPose | null> implements InputAxisOwner {
   enabled = true;
   readonly pan = new InputAxis();
   readonly tilt = new InputAxis();
-  /** What `panTilt` works on, with the two axes above as its axes. */
-  readonly state = { ...panTilt.createState(), pan: this.pan, tilt: this.tilt };
+  /** The record `panTilt` works on, with the two axes above as its axes. */
+  readonly store: panTilt.PanTiltState = { ...panTilt.create(), pan: this.pan, tilt: this.tilt };
   readonly inputAxes = { pan: this.pan, tilt: this.tilt };
   /** The camera this Aim is on, set by the camera. */
   camera: VirtualCamera | null = null;
@@ -42,25 +42,25 @@ export class PanTiltAim<T = TargetPose | null> implements InputAxisOwner {
     }
   }
 
-  start = (from: Readonly<Partial<CameraState>>): void => panTilt.start(this.state, from);
-  reset = (): void => panTilt.reset(this.state);
-  stop = (): void => panTilt.stop(this.state);
+  start = (from: Readonly<Partial<CameraState>>): void => panTilt.start(this.store, from);
+  reset = (): void => panTilt.reset(this.store);
+  stop = (): void => panTilt.stop(this.store);
 
   update = (out: CameraState, dt: number): boolean => {
     const target = this.targetRotation();
     const request = this.lookRequest;
     if (request.pending) {
       request.pending = false;
-      panTilt.lookAt(this.state, target, out.position, request.point, out.referenceUp, request.damping);
+      panTilt.lookAt(this.store, target, out.position, request.point, out.referenceUp, request.damping);
     }
-    return panTilt.update(out, this.state, target, dt);
+    return panTilt.update(out, this.store, target, dt);
   };
 
   /** Moves `pan` and `tilt` toward `rotation`, around the last frame's `referenceUp`. */
   setFromRotation(rotation: Quat, { damping = 0 }: EaseOptions = noOptions): void {
     this.lookRequest.pending = false;
-    const up = this.state.hasInitialRotation && this.camera ? this.camera.state.referenceUp : this.state.referenceUp;
-    panTilt.setFromRotation(this.state, this.targetRotation(), rotation, up, damping);
+    const up = this.store.hasInitialRotation && this.camera ? this.camera.state.referenceUp : this.store.referenceUp;
+    panTilt.setFromRotation(this.store, this.targetRotation(), rotation, up, damping);
     this.camera?.klipp?.requestFrame();
   }
 
@@ -75,7 +75,7 @@ export class PanTiltAim<T = TargetPose | null> implements InputAxisOwner {
 
   /** Camera forward from the axes alone, unaffected by Noise and impulses. `flatten` keeps it level. */
   forward(out: Vec3, flatten = false): Vec3 {
-    return panTilt.forward(out, this.state, flatten);
+    return panTilt.forward(out, this.store, flatten);
   }
 
   /** This frame's target pose, or `null` when there is none. Only its rotation is read. */

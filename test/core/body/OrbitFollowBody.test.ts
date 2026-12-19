@@ -66,7 +66,7 @@ describe('OrbitFollowBody', () => {
     body.update(out, 1 / 60);
     body.target = second;
     body.setFromPosition([0, 0, 10]);
-    expect(body.state.tracker.assigned).toBe(false);
+    expect(body.store.tracker.assigned).toBe(false);
     body.update(out, 1 / 60);
     expectVec3(out.position, [0, 0, 10]);
   });

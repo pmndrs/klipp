@@ -31,7 +31,7 @@ export class OrbitFollowHelperThree extends LineSegments<BufferGeometry, LineBas
 
   /** Redraws the orbit from `body`'s last update. */
   sync(body: OrbitFollowBody<unknown>): void {
-    const { horizontal, vertical } = body.state;
+    const { horizontal, vertical } = body.store;
     const [min, max] = vertical.range ?? defaultRange;
     this.vertexCount = 0;
 
@@ -41,9 +41,9 @@ export class OrbitFollowHelperThree extends LineSegments<BufferGeometry, LineBas
       this.circle(body, max, this.colors.rings);
     }
     this.circle(body, vertical.value, this.colors.horizontal);
-    orbitFollow.point(scratchPrevious, body, horizontal.value, min);
+    orbitFollow.point(scratchPrevious, body.store, horizontal.value, min);
     for (let i = 1; i <= arcSegments; i++) {
-      orbitFollow.point(scratchNext, body, horizontal.value, min + ((max - min) * i) / arcSegments);
+      orbitFollow.point(scratchNext, body.store, horizontal.value, min + ((max - min) * i) / arcSegments);
       this.segment(this.colors.vertical);
     }
 
@@ -58,9 +58,9 @@ export class OrbitFollowHelperThree extends LineSegments<BufferGeometry, LineBas
   }
 
   private circle(body: OrbitFollowBody<unknown>, vertical: number, color: Color): void {
-    orbitFollow.point(scratchPrevious, body, 0, vertical);
+    orbitFollow.point(scratchPrevious, body.store, 0, vertical);
     for (let i = 1; i <= circleSegments; i++) {
-      orbitFollow.point(scratchNext, body, (360 * i) / circleSegments, vertical);
+      orbitFollow.point(scratchNext, body.store, (360 * i) / circleSegments, vertical);
       this.segment(color);
     }
   }

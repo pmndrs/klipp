@@ -24,7 +24,7 @@ export class FollowBodyThree extends FollowBody<Target> {
   }
 
   protected override readTarget(): TargetPose | null {
-    const withRotation = follow.needsTargetRotation(this);
+    const withRotation = follow.needsTargetRotation(this.store);
     return readTargetPose(this.pose, this.target, withRotation, this[targetSlot]) ? this.pose : null;
   }
 }

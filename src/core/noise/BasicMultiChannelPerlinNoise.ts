@@ -1,7 +1,6 @@
 import type { Vec3 } from 'math';
 
 import type { CameraState } from '../cameraState';
-import { pieceState } from '../piece';
 
 import type { DampingConstant } from '../damping/damping';
 
@@ -17,29 +16,77 @@ export type BasicMultiChannelPerlinOptions = Omit<Partial<BasicMultiChannelPerli
 export class BasicMultiChannelPerlinNoise implements BasicMultiChannelPerlinParams {
   /** `false` skips it, keeping its place in the camera. Enabled again, it starts over. */
   enabled = true;
-  declare positionAmplitude: Vec3;
-  declare positionFrequency: Vec3;
-  declare rotationAmplitude: Vec3;
-  declare rotationFrequency: Vec3;
-  declare amplitudeGain: number;
-  declare frequencyGain: number;
-  declare amplitudeDamping: DampingConstant;
-  declare seed: number;
 
-  readonly state = basicMultiChannelPerlin.createState();
-  readonly [pieceState] = this.state;
+  /** The record `basicMultiChannelPerlin` works on: these settings and its history. */
+  readonly store: basicMultiChannelPerlin.BasicMultiChannelPerlin;
 
   constructor(options?: BasicMultiChannelPerlinOptions) {
-    Object.assign(this, basicMultiChannelPerlin.createParams(options));
+    this.store = basicMultiChannelPerlin.create(options);
     // The namespace has one fixed default, so that it stays a function of its arguments. The random one is ours.
     this.seed = options?.seed ?? Math.random() * 10000;
   }
 
-  start = (from: Readonly<Partial<CameraState>>): void => basicMultiChannelPerlin.start(this.state, from);
-  reset = (): void => basicMultiChannelPerlin.reset(this.state);
-  stop = (): void => basicMultiChannelPerlin.stop(this.state);
+  get positionAmplitude(): Vec3 {
+    return this.store.positionAmplitude;
+  }
+  set positionAmplitude(value: Vec3) {
+    this.store.positionAmplitude = value;
+  }
+
+  get positionFrequency(): Vec3 {
+    return this.store.positionFrequency;
+  }
+  set positionFrequency(value: Vec3) {
+    this.store.positionFrequency = value;
+  }
+
+  get rotationAmplitude(): Vec3 {
+    return this.store.rotationAmplitude;
+  }
+  set rotationAmplitude(value: Vec3) {
+    this.store.rotationAmplitude = value;
+  }
+
+  get rotationFrequency(): Vec3 {
+    return this.store.rotationFrequency;
+  }
+  set rotationFrequency(value: Vec3) {
+    this.store.rotationFrequency = value;
+  }
+
+  get amplitudeGain(): number {
+    return this.store.amplitudeGain;
+  }
+  set amplitudeGain(value: number) {
+    this.store.amplitudeGain = value;
+  }
+
+  get frequencyGain(): number {
+    return this.store.frequencyGain;
+  }
+  set frequencyGain(value: number) {
+    this.store.frequencyGain = value;
+  }
+
+  get amplitudeDamping(): DampingConstant {
+    return this.store.amplitudeDamping;
+  }
+  set amplitudeDamping(value: DampingConstant) {
+    this.store.amplitudeDamping = value;
+  }
+
+  get seed(): number {
+    return this.store.seed;
+  }
+  set seed(value: number) {
+    this.store.seed = value;
+  }
+
+  start = (from: Readonly<Partial<CameraState>>): void => basicMultiChannelPerlin.start(this.store, from);
+  reset = (): void => basicMultiChannelPerlin.reset(this.store);
+  stop = (): void => basicMultiChannelPerlin.stop(this.store);
 
   update = (out: CameraState, dt: number): void => {
-    basicMultiChannelPerlin.update(out, this, dt);
+    basicMultiChannelPerlin.update(out, this.store, dt);
   };
 }

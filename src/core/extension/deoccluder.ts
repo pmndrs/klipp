@@ -4,7 +4,7 @@ import * as cameraSpace from '../cameraSpace';
 import type { CameraState } from '../cameraState';
 import { dataSchema, selectSchema } from '../dataSchema';
 import type { Obstacles } from '../Obstacles';
-import { definePiece, type PieceInput } from '../piece';
+import { definePiece } from '../piece';
 
 import { lookRotation } from '../aim/lookRotation';
 import type { DampingConstant } from '../damping/damping';
@@ -38,7 +38,6 @@ export type DeoccluderState = ObstacleDistanceState & {
 };
 
 export type Deoccluder = DeoccluderParams & DeoccluderState;
-type Input = PieceInput<DeoccluderParams, DeoccluderState>;
 const piece = /* @__PURE__ */ definePiece<DeoccluderParams, DeoccluderState>(
   () => ({
     cameraRadius: 0.4,
@@ -84,46 +83,45 @@ function forget(state: DeoccluderState): boolean {
  * lowers its shot quality while an obstacle stands in the way. Without `obstacles` or a target it leaves `out` as is.
  * Returns `true` while the camera moves or a timer will move it.
  */
-export function update(out: CameraState, params: Input, obstacles: Obstacles | null, dt: number): boolean {
-  const state = piece.stateOf(params);
-  state.occluded = false;
+export function update(out: CameraState, store: Deoccluder, obstacles: Obstacles | null, dt: number): boolean {
+  store.occluded = false;
   const point = lineOfSight.target(out);
-  if (!obstacles || !point) return forget(state);
+  if (!obstacles || !point) return forget(store);
   const distance = vec3.length(vec3.subtract(scratchDirection, out.position, point));
-  if (distance < lineOfSight.ON_TARGET) return forget(state);
+  if (distance < lineOfSight.ON_TARGET) return forget(store);
   vec3.scale(scratchDirection, scratchDirection, 1 / distance);
 
-  const radius = Math.max(params.cameraRadius, 0);
-  const nearest = Math.max(params.minimumDistanceFromTarget, 0) + radius + lineOfSight.PRECISION;
+  const radius = Math.max(store.cameraRadius, 0);
+  const nearest = Math.max(store.minimumDistanceFromTarget, 0) + radius + lineOfSight.PRECISION;
   let goal = distance;
   if (distance > nearest) {
-    const length = params.distanceLimit > 0 ? Math.min(distance - nearest, params.distanceLimit) : distance - nearest;
+    const length = store.distanceLimit > 0 ? Math.min(distance - nearest, store.distanceLimit) : distance - nearest;
     vec3.scaleAndAdd(scratchFrom, point, scratchDirection, nearest);
     vec3.scaleAndAdd(scratchTo, scratchFrom, scratchDirection, length);
     const fraction = lineOfSight.cast(obstacles, scratchFrom, scratchTo, radius);
     if (fraction < 1) {
-      state.occluded = true;
+      store.occluded = true;
       goal = Math.max(nearest, nearest + fraction * length - lineOfSight.PRECISION);
     }
   }
-  if (state.occluded) out.shotQuality *= OCCLUDED_SHOT_QUALITY;
-  const waiting = state.occluded && state.hasPrevious && state.occludedTime < params.minimumOcclusionTime;
+  if (store.occluded) out.shotQuality *= OCCLUDED_SHOT_QUALITY;
+  const waiting = store.occluded && store.hasPrevious && store.occludedTime < store.minimumOcclusionTime;
   if (waiting) goal = distance;
-  state.occludedTime = state.occluded
-    ? state.occludedTime + dt
-    : Math.max(Math.min(state.occludedTime, params.minimumOcclusionTime) - dt, 0);
+  store.occludedTime = store.occluded
+    ? store.occludedTime + dt
+    : Math.max(Math.min(store.occludedTime, store.minimumOcclusionTime) - dt, 0);
   const moving = obstacleDistance.update(
-    state,
+    store,
     distance,
     goal,
-    params.smoothingTime,
-    params.dampingWhenOccluded,
-    params.damping,
+    store.smoothingTime,
+    store.dampingWhenOccluded,
+    store.damping,
     dt,
   );
-  if (state.displacement > 0) {
+  if (store.displacement > 0) {
     cameraSpace.fromWorld(scratchLocal, out.position, out.quaternion, point);
-    vec3.scaleAndAdd(out.position, point, scratchDirection, state.distance);
+    vec3.scaleAndAdd(out.position, point, scratchDirection, store.distance);
     if (scratchLocal[2] < 0) {
       lookRotation(scratchLook, out.position, point, out.referenceUp, out.quaternion);
       cameraSpace.rotateToDirection(out.quaternion, scratchLook, scratchLocal, out.referenceUp);

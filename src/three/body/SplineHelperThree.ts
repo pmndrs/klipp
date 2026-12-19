@@ -42,7 +42,7 @@ export class SplineHelperThree extends Group {
     this.visible = path !== null;
     if (!path) return;
     if (path !== this.drawn) this.draw(path);
-    this.markerPosition.set(spline.pointAt(scratchPoint, path, body.state.distance));
+    this.markerPosition.set(spline.pointAt(scratchPoint, path, body.store.distance));
     this.marker.geometry.getAttribute('position').needsUpdate = true;
   }
 

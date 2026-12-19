@@ -24,10 +24,11 @@ pnpm run build
 
 ## Writing code
 
-- **One piece, three parts.** Logic lives in a core namespace (`follow.ts`: `createParams`, `createState`,
-  `update(out, state, params, ...)`). The core class (`FollowBody`) implements the params as plain mutable fields,
-  passes itself as `params`, and has `update` as an arrow field. The three.js class (`FollowBodyThree`) overrides
-  only `readTarget` and takes three.js types. The React component only builds params, keeps one instance with
+- **One piece, three parts.** Logic lives in a core namespace (`follow.ts`: `create`, `update(out, store, ...)`,
+  `start`, `reset`, `stop`) that works on one flat record of settings and history. The core class (`FollowBody`)
+  keeps that record as `store`, exposes each setting through a hand-written accessor, passes `this.store` to the
+  namespace, and has `update` as an arrow field. The three.js class (`FollowBodyThree`) overrides only `readTarget`
+  and takes three.js types. The React component only builds params, keeps one instance with
   `useState`, assigns props to it in render, exposes it through `ref`, calls `useInvalidateOnRender()` and adds it
   in one `useEffect`. Behavior is tested on the class, React tests cover wiring only.
 - **No allocations in per-frame code.** Functions that run every frame write into an `out` parameter, passed

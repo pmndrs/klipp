@@ -4,7 +4,7 @@ import * as basis from '../basis';
 import * as spline from '../spline';
 import type { CameraState } from '../cameraState';
 import { dataSchema, nullable, objectSchema, selectSchema, standardSchema } from '../dataSchema';
-import { definePiece, positionStart, type PositionStart, type PieceInput } from '../piece';
+import { definePiece, positionStart, type PositionStart } from '../piece';
 import type { Spline, SplinePositionUnits } from '../spline';
 
 import * as damping from '../damping/damping';
@@ -55,7 +55,6 @@ export type SplineDollyState = PositionStart & {
 };
 
 export type SplineDolly = SplineDollyParams & SplineDollyState;
-type Input = PieceInput<SplineDollyParams, SplineDollyState>;
 const piece = /* @__PURE__ */ definePiece<SplineDollyParams, SplineDollyState>(
   () => ({
     spline: null,
@@ -132,27 +131,26 @@ const scratchFrame: Quat = [0, 0, 0, 1];
  */
 export function update(
   out: CameraState,
-  params: Input,
+  store: SplineDolly,
   targetPosition: Vec3 | null,
   dt: number,
   up: Vec3 = basis.up,
 ): boolean {
-  const state = piece.stateOf(params);
-  state.hasPlacement = false;
-  const path = params.spline;
-  if (!path || path.knots.length === 0 || (params.automaticDolly?.method === 'nearestPointToTarget' && !targetPosition))
+  store.hasPlacement = false;
+  const path = store.spline;
+  if (!path || path.knots.length === 0 || (store.automaticDolly?.method === 'nearestPointToTarget' && !targetPosition))
     return false;
-  const from = positionStart.take(state);
-  const restart = !state.damper.hasUpdated;
-  if (from) inheritPosition(state, params, from);
-  if (!restart) state.elapsed += dt;
-  const moving = advance(state, params, path, targetPosition, dt, restart);
-  damping.damp(state.damper, travelDistance(path, state.currentPosition, params.positionUnits), params.damping, dt);
-  state.distance = spline.standardize(path, state.damper.value, 'distance');
+  const from = positionStart.take(store);
+  const restart = !store.damper.hasUpdated;
+  if (from) inheritPosition(store, from);
+  if (!restart) store.elapsed += dt;
+  const moving = advance(store, path, targetPosition, dt, restart);
+  damping.damp(store.damper, travelDistance(path, store.currentPosition, store.positionUnits), store.damping, dt);
+  store.distance = spline.standardize(path, store.damper.value, 'distance');
 
-  spline.pointAt(out.position, path, state.distance);
-  addOffset(out.position, path, state.distance, params.splineOffset, up);
-  state.hasPlacement = true;
+  spline.pointAt(out.position, path, store.distance);
+  addOffset(out.position, path, store.distance, store.splineOffset, up);
+  store.hasPlacement = true;
   if (targetPosition) {
     vec3.copy(out.target, targetPosition);
     out.hasTarget = true;
@@ -160,33 +158,26 @@ export function update(
   return moving;
 }
 
-function advance(
-  state: SplineDollyState,
-  params: SplineDollyParams,
-  path: Spline,
-  targetPosition: Vec3 | null,
-  dt: number,
-  restart: boolean,
-): boolean {
-  const { automaticDolly: dolly, positionUnits: units } = params;
+function advance(store: SplineDolly, path: Spline, targetPosition: Vec3 | null, dt: number, restart: boolean): boolean {
+  const { automaticDolly: dolly, positionUnits: units } = store;
   if (dolly?.method === 'duration') {
     const { from, to, duration, curve = BlendCurves.linear, loop = 'once' } = dolly;
     if (!(duration > 0)) {
-      state.currentPosition = to;
+      store.currentPosition = to;
       return false;
     }
-    const runs = state.elapsed / duration;
+    const runs = store.elapsed / duration;
     const progress =
       loop === 'once' ? Math.min(runs, 1) : loop === 'loop' ? repeat(runs, 1) : 1 - Math.abs((runs % 2) - 1);
     // Starting a run over jumps back to `from`: the damped camera jumps with it instead of travelling back.
-    if (loop === 'loop' && Math.floor(runs) > state.runs) {
+    if (loop === 'loop' && Math.floor(runs) > store.runs) {
       shift(
-        state,
-        (Math.floor(runs) - state.runs) * (travelDistance(path, from, units) - travelDistance(path, to, units)),
+        store,
+        (Math.floor(runs) - store.runs) * (travelDistance(path, from, units) - travelDistance(path, to, units)),
       );
     }
-    state.runs = Math.floor(runs);
-    state.currentPosition = lerp(from, to, curve(progress));
+    store.runs = Math.floor(runs);
+    store.currentPosition = lerp(from, to, curve(progress));
     return loop !== 'once' || runs < 1;
   }
   const max = spline.maxPosition(path, units);
@@ -196,23 +187,23 @@ function advance(
     const nearest = spline.nearest(path, targetPosition, searchResolution, searchIteration);
     const position = spline.fromDistance(path, nearest, units) + positionOffset;
     // The lap nearest to where the camera heads, so the target crossing the seam doesn't send it the long way round.
-    state.currentPosition =
-      path.closed && max > 0 ? position + Math.round((state.currentPosition - position) / max) * max : position;
-    wrapAround(state, path, max);
+    store.currentPosition =
+      path.closed && max > 0 ? position + Math.round((store.currentPosition - position) / max) * max : position;
+    wrapAround(store, path, max);
     return false;
   }
   if (!dolly || restart) {
-    state.currentPosition = params.position;
+    store.currentPosition = store.position;
     return dolly !== null && dolly.speed !== 0;
   }
 
-  state.currentPosition += dolly.speed * dt;
+  store.currentPosition += dolly.speed * dt;
   if (path.closed) {
-    wrapAround(state, path, max);
+    wrapAround(store, path, max);
     return dolly.speed !== 0;
   }
-  state.currentPosition = clamp(state.currentPosition, 0, max);
-  return dolly.speed > 0 ? state.currentPosition < max : dolly.speed < 0 && state.currentPosition > 0;
+  store.currentPosition = clamp(store.currentPosition, 0, max);
+  return dolly.speed > 0 ? store.currentPosition < max : dolly.speed < 0 && store.currentPosition > 0;
 }
 
 /** Brings `state.currentPosition` back within one lap of a closed path, moving the damped camera along with it. */
@@ -266,33 +257,31 @@ export function offsetAt(out: Vec3, path: Spline, distance: number, offset: Vec3
 }
 
 /** How far the damped camera still has to go to where it heads, in `positionUnits`; `0` once it's there. */
-export function remaining(params: Input): number {
-  const state = piece.stateOf(params);
-  const path = params.spline;
-  if (!path || path.knots.length === 0 || !state.damper.hasUpdated) return 0;
-  const units = params.positionUnits;
-  const heading = travelPosition(path, travelDistance(path, state.currentPosition, units), units);
-  return Math.abs(heading - travelPosition(path, state.damper.value, units));
+export function remaining(store: SplineDolly): number {
+  const path = store.spline;
+  if (!path || path.knots.length === 0 || !store.damper.hasUpdated) return 0;
+  const units = store.positionUnits;
+  const heading = travelPosition(path, travelDistance(path, store.currentPosition, units), units);
+  return Math.abs(heading - travelPosition(path, store.damper.value, units));
 }
 
 /** Starts a `fixedSpeed` or `duration` dolly over, as it does each time its camera becomes the active one. */
-export function startOver(params: Input): void {
-  const state = piece.stateOf(params);
-  const method = params.automaticDolly?.method;
-  if (method === 'fixedSpeed' || method === 'duration') reset(state);
+export function startOver(store: SplineDolly): void {
+  const method = store.automaticDolly?.method;
+  if (method === 'fixedSpeed' || method === 'duration') reset(store);
 }
 
 /** Start at the point on the path nearest to `position`. */
-function inheritPosition(state: SplineDollyState, params: SplineDollyParams, position: Vec3): void {
-  const path = params.spline;
+function inheritPosition(store: SplineDolly, position: Vec3): void {
+  const path = store.spline;
   if (!path) return;
-  damping.start(state.damper);
-  state.damper.value = state.distance = spline.nearest(path, position);
+  damping.start(store.damper);
+  store.damper.value = store.distance = spline.nearest(path, position);
   // On a closed path the first glide goes the short way round to where the camera heads.
-  const heading = startPosition(params);
+  const heading = startPosition(store);
   if (path.closed && heading !== null && path.length > 0) {
-    const toward = travelDistance(path, heading, params.positionUnits);
-    state.damper.value += Math.round((toward - state.damper.value) / path.length) * path.length;
+    const toward = travelDistance(path, heading, store.positionUnits);
+    store.damper.value += Math.round((toward - store.damper.value) / path.length) * path.length;
   }
 }
 

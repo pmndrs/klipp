@@ -3,7 +3,7 @@ import { vec3, type Quat, type Vec3 } from 'math';
 import * as basis from '../basis';
 import type { CameraState } from '../cameraState';
 import { dataSchema, selectSchema } from '../dataSchema';
-import { definePiece, positionStart, type PositionStart, type PieceInput } from '../piece';
+import { definePiece, positionStart, type PositionStart } from '../piece';
 import type { TargetPose } from '../targetPose';
 
 import type { DampingConstant } from '../damping/damping';
@@ -27,7 +27,6 @@ export type FollowParams = {
 
 export type FollowState = PositionStart & { tracker: TrackerState };
 export type Follow = FollowParams & FollowState;
-type Input = PieceInput<FollowParams, FollowState>;
 
 const piece = /* @__PURE__ */ definePiece<FollowParams, FollowState>(
   () => ({
@@ -50,8 +49,8 @@ export const paramsSchema = /* @__PURE__ */ selectSchema(schema, createParams);
 export const stateSchema = /* @__PURE__ */ selectSchema(schema, createState);
 
 /** Whether `update` will read `target.rotation` this frame. */
-export function needsTargetRotation(body: Input): boolean {
-  return tracker.needsTargetRotation(piece.stateOf(body).tracker, body.bindingMode);
+export function needsTargetRotation(store: Follow): boolean {
+  return tracker.needsTargetRotation(store.tracker, store.bindingMode);
 }
 
 const noOffset: Vec3 = [0, 0, 0];
@@ -61,23 +60,22 @@ const scratchRotatedOffset: Vec3 = [0, 0, 0];
 /** Move to the target plus the rotated offset. A missing target leaves the shot untouched. */
 export function update(
   out: CameraState,
-  params: Input,
+  store: Follow,
   target: TargetPose | null,
   dt: number,
   up: Vec3 = basis.up,
 ): void {
   if (!target) return;
-  const state = piece.stateOf(params);
-  const from = positionStart.take(state);
-  vec3.normalize(state.tracker.up, up);
+  const from = positionStart.take(store);
+  vec3.normalize(store.tracker.up, up);
   if (from) {
-    tracker.referenceOrientation(scratchRotation, state.tracker, params.bindingMode, target);
-    vec3.transformQuat(scratchRotatedOffset, params.offset, scratchRotation);
+    tracker.referenceOrientation(scratchRotation, store.tracker, store.bindingMode, target);
+    vec3.transformQuat(scratchRotatedOffset, store.offset, scratchRotation);
     vec3.subtract(scratchRotatedOffset, from, scratchRotatedOffset);
-    tracker.prime(state.tracker, scratchRotatedOffset, params.offset, scratchRotation);
+    tracker.prime(store.tracker, scratchRotatedOffset, store.offset, scratchRotation);
   }
-  tracker.trackTarget(out.target, scratchRotation, state.tracker, params, target, params.offset, noOffset, dt);
-  vec3.add(out.position, out.target, vec3.transformQuat(scratchRotatedOffset, params.offset, scratchRotation));
+  tracker.trackTarget(out.target, scratchRotation, store.tracker, store, target, store.offset, noOffset, dt);
+  vec3.add(out.position, out.target, vec3.transformQuat(scratchRotatedOffset, store.offset, scratchRotation));
   out.hasTarget = true;
   vec3.transformQuat(out.referenceUp, basis.up, scratchRotation);
 }

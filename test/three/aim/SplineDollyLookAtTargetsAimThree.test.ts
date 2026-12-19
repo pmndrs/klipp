@@ -36,7 +36,7 @@ describe('SplineDollyLookAtTargetsAimThree', () => {
     dolly.update(out, 1 / 60);
     aim.stop();
     aim.update(out, 1 / 60);
-    expect(aim.state.lookAt.map((v) => Number(v.toFixed(6)))).toEqual([5, 0, 7.071068]);
+    expect(aim.store.lookAt.map((v) => Number(v.toFixed(6)))).toEqual([5, 0, 7.071068]);
   });
 
   it('reads its Object3D targets through the target registry, and gives them back once removed', () => {
@@ -61,7 +61,7 @@ describe('SplineDollyLookAtTargetsAimThree', () => {
     klipp.update(0.1);
     expect([...aim[slottedTargets].slots.keys()]).toEqual([door]);
     expect(klipp[targetRegistry].has(door)).toBe(true);
-    expect(aim.state.lookAt).toEqual([5, 0, 5]);
+    expect(aim.store.lookAt).toEqual([5, 0, 5]);
 
     camera.aim = null;
     klipp.update(0.1);

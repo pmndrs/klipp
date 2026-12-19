@@ -54,18 +54,18 @@ describe('SplineDollyLookAtTargetsAim', () => {
     camera.setAim(aim);
     camera.addExtension(new SplineRollExtension({ points: [{ position: 0, roll: 90 }] }));
     klipp.update(1 / 60);
-    expect(aim.state.lookAt).toEqual([0, 0, 0]);
+    expect(aim.store.lookAt).toEqual([0, 0, 0]);
     expect(camera.state.referenceUp).toEqual([0, 1, 0]);
 
     dolly.target = targetPose.create();
     klipp.update(1 / 60);
-    expect(aim.state.lookAt[0]).toBeCloseTo(1);
+    expect(aim.store.lookAt[0]).toBeCloseTo(1);
     expect(camera.state.referenceUp[2]).toBeCloseTo(1, 9);
 
     dolly.enabled = false;
     aim.stop();
     klipp.update(1 / 60);
-    expect(aim.state.lookAt).toEqual([0, 0, 0]);
+    expect(aim.store.lookAt).toEqual([0, 0, 0]);
     expect(camera.state.referenceUp).toEqual([0, 1, 0]);
   });
 
@@ -115,7 +115,7 @@ describe('SplineDollyLookAtTargetsAim', () => {
     camera.setBody({
       spline: line,
       positionUnits: 'normalized',
-      state: { distance: 2 },
+      store: { distance: 2 },
       update: (out) => void out.position.splice(0, 3, 2, 0, 0),
     } as BodyPiece);
     camera.setAim(new SplineDollyLookAtTargetsAim());

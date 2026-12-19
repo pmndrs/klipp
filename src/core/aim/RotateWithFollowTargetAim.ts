@@ -1,5 +1,4 @@
 import type { CameraState } from '../cameraState';
-import { pieceState } from '../piece';
 import type { TargetPose } from '../targetPose';
 
 import type { DampingConstant } from '../damping/damping';
@@ -14,25 +13,37 @@ export class RotateWithFollowTargetAim<T = TargetPose | null> implements RotateW
   /** `false` skips it, keeping its place in the camera. Enabled again, it starts over. */
   enabled = true;
   target: T;
-  declare damping: DampingConstant;
-  declare maxSpeed: number | null;
 
-  readonly state = rotateWithFollowTarget.createState();
-  readonly [pieceState] = this.state;
+  /** The record `rotateWithFollowTarget` works on: these settings and its history. */
+  readonly store: rotateWithFollowTarget.RotateWithFollowTarget;
 
   constructor(target: T, options?: RotateWithFollowTargetOptions) {
     this.target = target;
-    Object.assign(this, rotateWithFollowTarget.createParams(options));
+    this.store = rotateWithFollowTarget.create(options);
   }
 
-  start = (from: Readonly<Partial<CameraState>>): void => rotateWithFollowTarget.start(this.state, from);
-  reset = (): void => rotateWithFollowTarget.reset(this.state);
-  stop = (): void => rotateWithFollowTarget.stop(this.state);
+  get damping(): DampingConstant {
+    return this.store.damping;
+  }
+  set damping(value: DampingConstant) {
+    this.store.damping = value;
+  }
+
+  get maxSpeed(): number | null {
+    return this.store.maxSpeed;
+  }
+  set maxSpeed(value: number | null) {
+    this.store.maxSpeed = value;
+  }
+
+  start = (from: Readonly<Partial<CameraState>>): void => rotateWithFollowTarget.start(this.store, from);
+  reset = (): void => rotateWithFollowTarget.reset(this.store);
+  stop = (): void => rotateWithFollowTarget.stop(this.store);
 
   update = (out: CameraState, dt: number): void => {
     const pose = this.readTarget();
     const rotation = pose?.hasRotation ? pose.rotation : null;
-    rotateWithFollowTarget.update(out, this, rotation, dt);
+    rotateWithFollowTarget.update(out, this.store, rotation, dt);
   };
 
   /** This frame's target pose, or `null` when there is none. Only its rotation is read. */

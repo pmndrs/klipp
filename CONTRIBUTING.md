@@ -71,11 +71,11 @@ A core piece defines its settings and memory once in a namespace. For example, `
 `FollowParams` and `FollowState` into one flat record. Plain JavaScript and ECS hosts both call
 `follow.update(out, body, target, dt)` once per frame. The host decides when the piece runs.
 
-Core classes take `(target, options)`, fill their fields from `x.createParams` and keep `x.createState()` as
-`state`. They expose that same state through the internal `pieceState` symbol and call `x.update(out, this, ...)`.
-The namespace reads settings directly and finds the memory with `piece.stateOf`. A layer extends them under the same
-name with its own suffix (`KlippThree`, `FollowBodyThree`), overriding only what it adapts, like `readTarget`.
-React components read defaults from the same factory. Reuse scratch values on hot paths.
+Core classes take `(target, options)` and keep the record from `x.create(options)` as `store`. Each setting is a
+hand-written accessor onto it, and the class calls `x.update(out, this.store, ...)`, so a namespace only ever sees the
+record. A layer extends them under the same name with its own suffix (`KlippThree`, `FollowBodyThree`), overriding
+only what it adapts, like `readTarget`. React components read defaults from `x.createParams`. Reuse scratch values on
+hot paths.
 
 Register each piece in `test/core/pieces.ts`. The [piece contract](design/piece-lifecycle.md) is covered by
 `test/core/pieceContract.test.ts`.

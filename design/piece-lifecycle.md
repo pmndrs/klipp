@@ -14,7 +14,7 @@ follow.start(body, previousShot);
 follow.update(shot, body, target, dt);
 ```
 
-Plain JavaScript and ECS hosts use the same record. A class keeps settings on its public fields and memory in `state`. It forwards `start`, `reset`, `stop` and `update` to the namespace.
+Plain JavaScript and ECS hosts use the same record. A class keeps the record as `store` and exposes each setting through an accessor. It forwards `start`, `reset`, `stop` and `update` to the namespace with `this.store`.
 
 | Event         | Action                                                                                                  |
 | ------------- | ------------------------------------------------------------------------------------------------------- |

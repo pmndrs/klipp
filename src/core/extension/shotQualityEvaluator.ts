@@ -4,7 +4,7 @@ import * as cameraSpace from '../cameraSpace';
 import type { CameraState } from '../cameraState';
 import { dataSchema, selectSchema } from '../dataSchema';
 import type { Obstacles } from '../Obstacles';
-import { definePiece, type PieceInput } from '../piece';
+import { definePiece } from '../piece';
 
 import * as lineOfSight from './lineOfSight';
 
@@ -37,7 +37,6 @@ export type ShotQualityEvaluatorState = {
 };
 
 export type ShotQualityEvaluator = ShotQualityEvaluatorParams & ShotQualityEvaluatorState;
-type Input = PieceInput<ShotQualityEvaluatorParams, ShotQualityEvaluatorState>;
 const piece = /* @__PURE__ */ definePiece<ShotQualityEvaluatorParams, ShotQualityEvaluatorState>(
   () => ({
     minimumDistanceFromTarget: 0.2,
@@ -82,22 +81,21 @@ function inView(out: CameraState, point: Vec3, params: ShotQualityEvaluatorParam
  * Scales the shot quality of `out` down when the camera doesn't see its target, behind `obstacles` or out of view, and
  * up near `optimalDistance`. Without a target it leaves `out` as is.
  */
-export function update(out: CameraState, params: Input, obstacles: Obstacles | null): void {
-  const state = piece.stateOf(params);
-  state.occluded = false;
-  state.offScreen = false;
+export function update(out: CameraState, store: ShotQualityEvaluator, obstacles: Obstacles | null): void {
+  store.occluded = false;
+  store.offScreen = false;
   const point = lineOfSight.target(out);
   if (!point) return;
   const distance = vec3.length(vec3.subtract(scratchDirection, out.position, point));
-  state.offScreen = !inView(out, point, params);
-  const nearest = Math.max(params.minimumDistanceFromTarget, 0);
-  if (!state.offScreen && obstacles && distance > nearest) {
+  store.offScreen = !inView(out, point, store);
+  const nearest = Math.max(store.minimumDistanceFromTarget, 0);
+  if (!store.offScreen && obstacles && distance > nearest) {
     vec3.scaleAndAdd(scratchFrom, point, scratchDirection, nearest / distance);
-    state.occluded = lineOfSight.blocked(obstacles, scratchFrom, out.position, Math.max(params.cameraRadius, 0));
+    store.occluded = lineOfSight.blocked(obstacles, scratchFrom, out.position, Math.max(store.cameraRadius, 0));
   }
-  if (state.occluded || state.offScreen) out.shotQuality *= UNSEEN_SHOT_QUALITY;
+  if (store.occluded || store.offScreen) out.shotQuality *= UNSEEN_SHOT_QUALITY;
 
-  const { optimalDistance, nearLimit, farLimit, maxQualityBoost } = params;
+  const { optimalDistance, nearLimit, farLimit, maxQualityBoost } = store;
   if (optimalDistance > 0) {
     const nearness =
       distance <= optimalDistance

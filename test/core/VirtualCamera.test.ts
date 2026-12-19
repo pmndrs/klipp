@@ -355,7 +355,7 @@ describe('VirtualCamera', () => {
       klipp.update(1 / 60);
       camera.active = false;
       klipp.update(1 / 60);
-      expect(body.state.hasInitialPosition).toBe(false);
+      expect(body.store.hasInitialPosition).toBe(false);
       camera.active = true;
       camera.priority = 20;
       klipp.update(1 / 60);
@@ -458,11 +458,11 @@ describe('VirtualCamera', () => {
     klipp.update(1 / 60);
     expect(camera.state.hasTarget).toBe(false);
     expect(camera.state.hasLookAtTarget).toBe(false);
-    expect(aim.state.hasInitialRotation).toBe(true);
+    expect(aim.store.hasInitialRotation).toBe(true);
 
     body.target = targetPose.create();
     klipp.update(1 / 60);
-    expect(aim.state.hasInitialRotation).toBe(false);
+    expect(aim.store.hasInitialRotation).toBe(false);
     aim.enabled = false;
     klipp.update(1 / 60);
     expect(camera.state.hasTarget).toBe(true);
@@ -489,14 +489,14 @@ describe('VirtualCamera', () => {
       const body = new FollowBody<targetPose.TargetPose | null>(null, { damping: 0.4 });
       camera.body = body;
       klipp.update(1 / 60);
-      expect(body.state.hasInitialPosition).toBe(true);
+      expect(body.store.hasInitialPosition).toBe(true);
       body.enabled = false;
       klipp.update(1 / 60);
-      expect(body.state.hasInitialPosition).toBe(true);
+      expect(body.store.hasInitialPosition).toBe(true);
       body.target = targetPose.create();
       body.enabled = true;
       klipp.update(1 / 60);
-      expect(body.state.hasInitialPosition).toBe(false);
+      expect(body.store.hasInitialPosition).toBe(false);
       expect(camera.state.position[0]).toBeGreaterThan(39);
       expect(camera.state.position[0]).toBeLessThan(40);
     });

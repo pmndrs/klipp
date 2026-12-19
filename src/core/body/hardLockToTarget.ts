@@ -2,7 +2,7 @@ import { vec3, type Vec3 } from 'math';
 
 import type { CameraState } from '../cameraState';
 import { dataSchema, selectSchema } from '../dataSchema';
-import { definePiece, positionStart, type PositionStart, type PieceInput } from '../piece';
+import { definePiece, positionStart, type PositionStart } from '../piece';
 
 import * as damping from '../damping/damping';
 import type { DampingConstant, Vector3DamperState } from '../damping/damping';
@@ -17,7 +17,6 @@ export type HardLockToTargetParams = {
 export type HardLockToTargetState = PositionStart & { damper: Vector3DamperState };
 
 export type HardLockToTarget = HardLockToTargetParams & HardLockToTargetState;
-type Input = PieceInput<HardLockToTargetParams, HardLockToTargetState>;
 const piece = /* @__PURE__ */ definePiece<HardLockToTargetParams, HardLockToTargetState>(
   () => ({ damping: 0, maxSpeed: null }),
   () => ({ ...positionStart.create(), damper: damping.createVector3State() }),
@@ -29,15 +28,14 @@ export const paramsSchema = /* @__PURE__ */ selectSchema(schema, createParams);
 export const stateSchema = /* @__PURE__ */ selectSchema(schema, createState);
 
 /** Moves `out` onto `targetPosition`, optionally damped. A `null` target leaves `out` as is. */
-export function update(out: CameraState, params: Input, targetPosition: Vec3 | null, dt: number): void {
-  const state = piece.stateOf(params);
+export function update(out: CameraState, store: HardLockToTarget, targetPosition: Vec3 | null, dt: number): void {
   if (!targetPosition) return;
-  const from = positionStart.take(state);
+  const from = positionStart.take(store);
   if (from) {
     vec3.copy(out.position, from);
-    damping.startVector3(state.damper);
+    damping.startVector3(store.damper);
   }
-  damping.dampVector3(out.position, state.damper, targetPosition, params.damping, dt, params.maxSpeed);
+  damping.dampVector3(out.position, store.damper, targetPosition, store.damping, dt, store.maxSpeed);
   vec3.copy(out.target, out.position);
   out.hasTarget = true;
 }

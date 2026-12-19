@@ -3,7 +3,7 @@ import { perlin2d } from 'math/noise';
 
 import type { CameraState } from '../cameraState';
 import { dataSchema, selectSchema } from '../dataSchema';
-import { definePiece, type PieceInput } from '../piece';
+import { definePiece } from '../piece';
 
 import * as damping from '../damping/damping';
 import type { DamperState, DampingConstant } from '../damping/damping';
@@ -35,7 +35,6 @@ export type BasicMultiChannelPerlinState = {
 };
 
 export type BasicMultiChannelPerlin = BasicMultiChannelPerlinParams & BasicMultiChannelPerlinState;
-type Input = PieceInput<BasicMultiChannelPerlinParams, BasicMultiChannelPerlinState>;
 const piece = /* @__PURE__ */ definePiece<BasicMultiChannelPerlinParams, BasicMultiChannelPerlinState>(
   () => ({
     positionAmplitude: [0, 0, 0],
@@ -84,30 +83,29 @@ const scratchEuler: Euler = [0, 0, 0, EulerOrder.XYZ];
 const scratchRotation: Quat = [0, 0, 0, 1];
 
 /** Adds Perlin position and rotation noise to `out`, in camera-local space. */
-export function update(out: CameraState, params: Input, dt: number): void {
-  const state = piece.stateOf(params);
-  const { positionPhase, rotationPhase } = state;
-  const frequencyStep = dt * params.frequencyGain;
-  positionPhase[0] += frequencyStep * params.positionFrequency[0];
-  positionPhase[1] += frequencyStep * params.positionFrequency[1];
-  positionPhase[2] += frequencyStep * params.positionFrequency[2];
-  rotationPhase[0] += frequencyStep * params.rotationFrequency[0];
-  rotationPhase[1] += frequencyStep * params.rotationFrequency[1];
-  rotationPhase[2] += frequencyStep * params.rotationFrequency[2];
+export function update(out: CameraState, store: BasicMultiChannelPerlin, dt: number): void {
+  const { positionPhase, rotationPhase } = store;
+  const frequencyStep = dt * store.frequencyGain;
+  positionPhase[0] += frequencyStep * store.positionFrequency[0];
+  positionPhase[1] += frequencyStep * store.positionFrequency[1];
+  positionPhase[2] += frequencyStep * store.positionFrequency[2];
+  rotationPhase[0] += frequencyStep * store.rotationFrequency[0];
+  rotationPhase[1] += frequencyStep * store.rotationFrequency[1];
+  rotationPhase[2] += frequencyStep * store.rotationFrequency[2];
 
-  if (damping.isInstant(params.amplitudeDamping)) {
-    state.effectiveAmplitudeGain = params.amplitudeGain;
+  if (damping.isInstant(store.amplitudeDamping)) {
+    store.effectiveAmplitudeGain = store.amplitudeGain;
   } else {
-    state.amplitudeGainDamper.value = state.effectiveAmplitudeGain;
-    state.effectiveAmplitudeGain = damping.damp(
-      state.amplitudeGainDamper,
-      params.amplitudeGain,
-      params.amplitudeDamping,
+    store.amplitudeGainDamper.value = store.effectiveAmplitudeGain;
+    store.effectiveAmplitudeGain = damping.damp(
+      store.amplitudeGainDamper,
+      store.amplitudeGain,
+      store.amplitudeDamping,
       dt,
     ).value;
   }
-  const gain = state.effectiveAmplitudeGain;
-  const { positionAmplitude, rotationAmplitude, seed } = params;
+  const gain = store.effectiveAmplitudeGain;
+  const { positionAmplitude, rotationAmplitude, seed } = store;
 
   // A part with no amplitude adds nothing, so skip sampling it.
   if (positionAmplitude[0] !== 0 || positionAmplitude[1] !== 0 || positionAmplitude[2] !== 0) {

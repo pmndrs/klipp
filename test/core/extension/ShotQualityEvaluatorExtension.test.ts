@@ -43,12 +43,12 @@ describe('ShotQualityEvaluatorExtension', () => {
     const { klipp, camera, evaluator } = scene(wall(5));
     camera.addExtension(new DeoccluderExtension({ cameraRadius: 0.2, damping: 0, dampingWhenOccluded: 0 }));
     klipp.update(0.1);
-    expect(evaluator.state.occluded).toBe(false);
+    expect(evaluator.store.occluded).toBe(false);
     expect(klipp.shot.shotQuality).toBeCloseTo(0.8, 12);
 
     camera.addNoise({ update: (out) => void vec3.set(out.position, 0, 0, 10) });
     klipp.update(0.1);
-    expect(evaluator.state.occluded).toBe(true);
+    expect(evaluator.store.occluded).toBe(true);
     expect(klipp.shot.shotQuality).toBeCloseTo(0.16, 12);
   });
 });

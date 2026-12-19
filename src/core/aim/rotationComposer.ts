@@ -17,7 +17,7 @@ import * as cameraSpace from '../cameraSpace';
 import * as targetExtent from '../targetExtent';
 import type { CameraState } from '../cameraState';
 import { dataSchema, selectSchema } from '../dataSchema';
-import { definePiece, rotationStart, type RotationStart, type PieceInput } from '../piece';
+import { definePiece, rotationStart, type RotationStart } from '../piece';
 import type { TargetPose } from '../targetPose';
 
 import * as damping from '../damping/damping';
@@ -71,7 +71,6 @@ export type RotationComposerState = RotationStart & {
 };
 
 export type RotationComposer = RotationComposerParams & RotationComposerState;
-type Input = PieceInput<RotationComposerParams, RotationComposerState>;
 const piece = /* @__PURE__ */ definePiece<RotationComposerParams, RotationComposerState>(
   () => ({
     lookAt: 'target',
@@ -252,68 +251,67 @@ function turnToward(
  * Rotates `out` to place the target at `screenPosition`. A `null` target or a lens with no view leaves `out` as is; a
  * target without rotation counts as identity for `targetOffset`.
  */
-export function update(out: CameraState, params: Input, targetPose: TargetPose | null, dt: number): void {
-  const state = piece.stateOf(params);
-  if (!targetPose || !cameraSpace.hasView(out, params.orthographic)) return;
-  const from = rotationStart.take(state);
-  const firstSample = !state.hasActiveDesiredRotation;
+export function update(out: CameraState, store: RotationComposer, targetPose: TargetPose | null, dt: number): void {
+  if (!targetPose || !cameraSpace.hasView(out, store.orthographic)) return;
+  const from = rotationStart.take(store);
+  const firstSample = !store.hasActiveDesiredRotation;
   if (from) {
     quat.copy(out.quaternion, from);
-    damping.startVector3(state.damper);
+    damping.startVector3(store.damper);
   }
   const { extent } = targetPose;
   const target = vec3.copy(scratchTarget, targetPose.position);
-  if (params.lookaheadTime <= 0 && state.predictor.hasPosition) predictor.reset(state.predictor);
-  if (params.lookaheadTime > 0) {
-    predictor.addPosition(state.predictor, target, dt, params.lookaheadSmoothing);
-    predictor.predictDelta(scratchLookaheadDelta, state.predictor, params.lookaheadTime);
-    if (params.lookaheadIgnoreY) scratchLookaheadDelta[1] = 0;
+  if (store.lookaheadTime <= 0 && store.predictor.hasPosition) predictor.reset(store.predictor);
+  if (store.lookaheadTime > 0) {
+    predictor.addPosition(store.predictor, target, dt, store.lookaheadSmoothing);
+    predictor.predictDelta(scratchLookaheadDelta, store.predictor, store.lookaheadTime);
+    if (store.lookaheadIgnoreY) scratchLookaheadDelta[1] = 0;
     vec3.add(target, target, scratchLookaheadDelta);
   }
 
   if (targetPose.hasRotation) quat.copy(scratchTargetRotation, targetPose.rotation);
   else quat.identity(scratchTargetRotation);
-  vec3.add(target, target, vec3.transformQuat(scratchOffset, params.targetOffset, scratchTargetRotation));
+  vec3.add(target, target, vec3.transformQuat(scratchOffset, store.targetOffset, scratchTargetRotation));
 
   const { position, referenceUp, quaternion: rotation, rotationDampingBypass: bypass } = out;
   if (!firstSample && bypass[3] !== 1) {
     turnWithOrbit(rotation, bypass, position, target, referenceUp);
     quat.normalize(
-      state.publishedLookRotation,
-      quat.multiply(state.publishedLookRotation, bypass, state.publishedLookRotation),
+      store.publishedLookRotation,
+      quat.multiply(store.publishedLookRotation, bypass, store.publishedLookRotation),
     );
     quat.normalize(
-      state.lastActiveDesiredRotation,
-      quat.multiply(state.lastActiveDesiredRotation, bypass, state.lastActiveDesiredRotation),
+      store.lastActiveDesiredRotation,
+      quat.multiply(store.lastActiveDesiredRotation, bypass, store.lastActiveDesiredRotation),
     );
   }
 
   // Publish the damped look-at point so blends do not jump to the raw target position.
   lookRotation(scratchLookRotation, position, target, referenceUp, rotation);
   damping.dampQuaternion(
-    state.publishedLookRotation,
-    state.lookAtDirectionDamper,
+    store.publishedLookRotation,
+    store.lookAtDirectionDamper,
     scratchLookRotation,
-    params.damping,
+    store.damping,
     dt,
-    degreesToRadians(params.maxSpeed ?? Infinity),
+    degreesToRadians(store.maxSpeed ?? Infinity),
   );
   const targetDistance = vec3.distance(position, target);
-  state.lookAtDistanceDamper.value = state.publishedDistance;
-  state.publishedDistance = damping.damp(state.lookAtDistanceDamper, targetDistance, params.damping, dt).value;
+  store.lookAtDistanceDamper.value = store.publishedDistance;
+  store.publishedDistance = damping.damp(store.lookAtDistanceDamper, targetDistance, store.damping, dt).value;
   // Publish the exact target only after both direction and distance have settled.
   if (
-    vec4.exactEquals(state.publishedLookRotation, scratchLookRotation) &&
-    Math.abs(state.publishedDistance - targetDistance) < damping.EPSILON
+    vec4.exactEquals(store.publishedLookRotation, scratchLookRotation) &&
+    Math.abs(store.publishedDistance - targetDistance) < damping.EPSILON
   ) {
     vec3.copy(out.lookAtTarget, target);
   } else {
-    vec3.transformQuat(out.lookAtTarget, basis.forward, state.publishedLookRotation);
-    vec3.scaleAndAdd(out.lookAtTarget, position, out.lookAtTarget, state.publishedDistance);
+    vec3.transformQuat(out.lookAtTarget, basis.forward, store.publishedLookRotation);
+    vec3.scaleAndAdd(out.lookAtTarget, position, out.lookAtTarget, store.publishedDistance);
   }
   out.hasLookAtTarget = true;
 
-  const { screenPosition, deadZone, hardLimit, aspect } = params;
+  const { screenPosition, deadZone, hardLimit, aspect } = store;
 
   let desiredX = screenPosition[0];
   let desiredY = screenPosition[1];
@@ -322,7 +320,7 @@ export function update(out: CameraState, params: Input, targetPose: TargetPose |
   // The first sample has no previous orientation for a dead-zone check.
   if (!firstSample && (deadZone[0] > 0 || deadZone[1] > 0)) {
     // Measure the target using the orientation from before this update.
-    const screenPoint = computeScreenPoint(out, target, params);
+    const screenPoint = computeScreenPoint(out, target, store);
     const depth = screenPoint[2];
 
     if (depth > 1e-6) {
@@ -359,21 +357,21 @@ export function update(out: CameraState, params: Input, targetPose: TargetPose |
       desiredX,
       desiredY,
       out,
-      params,
+      store,
       targetDistance,
     );
-    quat.copy(state.lastActiveDesiredRotation, scratchDesiredRotation);
-    state.hasActiveDesiredRotation = true;
+    quat.copy(store.lastActiveDesiredRotation, scratchDesiredRotation);
+    store.hasActiveDesiredRotation = true;
   } else {
     // Keep damping toward the last active target instead of the current camera rotation.
-    quat.copy(scratchDesiredRotation, state.lastActiveDesiredRotation);
+    quat.copy(scratchDesiredRotation, store.lastActiveDesiredRotation);
   }
 
-  turnToward(rotation, state.damper, scratchDesiredRotation, referenceUp, params, dt);
+  turnToward(rotation, store.damper, scratchDesiredRotation, referenceUp, store, dt);
 
   if (hardLimit[0] <= 0 && hardLimit[1] <= 0) return;
 
-  const screenPoint = computeScreenPoint(out, target, params);
+  const screenPoint = computeScreenPoint(out, target, store);
   const depth = screenPoint[2];
   if (depth <= 1e-6) return;
 
@@ -403,7 +401,7 @@ export function update(out: CameraState, params: Input, targetPose: TargetPose |
     clampedX,
     clampedY,
     out,
-    params,
+    store,
     targetDistance,
   );
   quat.copy(rotation, scratchHardLimitRotation);

@@ -5,7 +5,7 @@ import type { CameraState } from '../cameraState';
 import { dataSchema, objectSchema, selectSchema, standardSchema } from '../dataSchema';
 import type { Obstacles } from '../Obstacles';
 import { withDefaults } from '../params';
-import { definePiece, type PieceInput } from '../piece';
+import { definePiece } from '../piece';
 
 import * as damping from '../damping/damping';
 import { lookRotation } from '../aim/lookRotation';
@@ -62,7 +62,6 @@ export type DecolliderState = ObstacleDistanceState & {
 };
 
 export type Decollider = DecolliderParams & DecolliderState;
-type Input = PieceInput<DecolliderParams, DecolliderState>;
 const createMemory = (): DecolliderState => ({
   ...obstacleDistance.createState(),
   colliding: false,
@@ -193,16 +192,15 @@ function anchorOf(out: CameraState): Vec3 | null {
  */
 export function update(
   out: CameraState,
-  params: Input,
+  store: Decollider,
   obstacles: Obstacles | null,
   terrain: Obstacles | null,
   dt: number,
 ): boolean {
-  const state = piece.stateOf(params);
-  const held = state.colliding;
-  state.colliding = false;
-  const { decollision, terrainResolution } = params;
-  const radius = Math.max(params.cameraRadius, 0);
+  const held = store.colliding;
+  store.colliding = false;
+  const { decollision, terrainResolution } = store;
+  const radius = Math.max(store.cameraRadius, 0);
   const ground = terrainResolution.enabled ? terrain : null;
   const height = terrainResolution.maximumRaycast;
   const point = anchorOf(out);
@@ -213,44 +211,44 @@ export function update(
 
   const heightBeforeLift = vec3.dot(out.position, scratchUp);
   const needed = ground ? groundLift(ground, out.position, point, radius, height) : 0;
-  state.lift = settleLift(state, needed, heightBeforeLift - state.heightBeforeLift, terrainResolution.damping, dt);
-  state.heightBeforeLift = heightBeforeLift;
-  let moving = state.lift !== needed;
-  let moved = state.lift > 0;
-  vec3.scaleAndAdd(out.position, out.position, scratchUp, state.lift);
+  store.lift = settleLift(store, needed, heightBeforeLift - store.heightBeforeLift, terrainResolution.damping, dt);
+  store.heightBeforeLift = heightBeforeLift;
+  let moving = store.lift !== needed;
+  let moved = store.lift > 0;
+  vec3.scaleAndAdd(out.position, out.position, scratchUp, store.lift);
 
   const walls = decollision.enabled ? obstacles : null;
   const distance = point ? vec3.length(vec3.subtract(scratchDirection, out.position, point)) : 0;
   const nearest = Math.max(decollision.minimumDistanceFromTarget, 0) + radius + lineOfSight.PRECISION;
   if (walls && point && distance >= lineOfSight.ON_TARGET) {
     vec3.scale(scratchDirection, scratchDirection, 1 / distance);
-    const ranInto = held || runsInto(walls, state.hasPrevious ? state.previous : null, out.position, radius);
-    vec3.copy(state.previous, out.position);
+    const ranInto = held || runsInto(walls, store.hasPrevious ? store.previous : null, out.position, radius);
+    vec3.copy(store.previous, out.position);
     let goal = distance;
     // An obstacle it ran into keeps the camera on its target's side until nothing stands between them.
     if (ranInto) {
       const fraction = lineOfSight.cast(walls, point, out.position, radius);
-      state.colliding = fraction < 1;
-      if (state.colliding) goal = heldAt(walls, point, out.position, fraction * distance, distance, nearest);
+      store.colliding = fraction < 1;
+      if (store.colliding) goal = heldAt(walls, point, out.position, fraction * distance, distance, nearest);
     }
-    if (!state.colliding && state.displacement > 0) {
+    if (!store.colliding && store.displacement > 0) {
       // On its way back the camera stops before what it meets.
-      const from = Math.min(state.distance, distance);
+      const from = Math.min(store.distance, distance);
       const way = vec3.scaleAndAdd(scratchWay, point, scratchDirection, from);
       const back = lineOfSight.cast(walls, way, out.position, radius);
       if (back < 1) goal = from + Math.max(0, back * (distance - from) - lineOfSight.PRECISION);
     }
     moving =
-      obstacleDistance.update(state, distance, goal, decollision.smoothingTime, 0, decollision.damping, dt) || moving;
-    if (state.displacement > 0) {
+      obstacleDistance.update(store, distance, goal, decollision.smoothingTime, 0, decollision.damping, dt) || moving;
+    if (store.displacement > 0) {
       moved = true;
-      vec3.scaleAndAdd(out.position, point, scratchDirection, state.distance);
+      vec3.scaleAndAdd(out.position, point, scratchDirection, store.distance);
       // Pushed toward the target, the camera can sink into the ground, which lifts it again at once.
       const again = ground ? groundLift(ground, out.position, point, radius, height) : 0;
       if (again > 0) vec3.scaleAndAdd(out.position, out.position, scratchUp, again);
     }
   } else {
-    obstacleDistance.reset(state);
+    obstacleDistance.reset(store);
   }
 
   if (framed && moved && scratchLocal[2] < 0) {

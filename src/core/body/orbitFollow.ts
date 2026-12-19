@@ -14,7 +14,7 @@ import {
 import * as basis from '../basis';
 import type { CameraState } from '../cameraState';
 import { dataSchema, selectSchema } from '../dataSchema';
-import { definePiece, positionStart, type PositionStart, type PieceInput } from '../piece';
+import { definePiece, positionStart, type PositionStart } from '../piece';
 import type { TargetPose } from '../targetPose';
 
 import * as damping from '../damping/damping';
@@ -91,7 +91,6 @@ export const axisSettingsSchema = /* @__PURE__ */ dataSchema(createAxisSettings,
 });
 
 export type OrbitFollow = OrbitFollowParams & OrbitFollowState;
-type Input = PieceInput<OrbitFollowParams, OrbitFollowState>;
 const piece = /* @__PURE__ */ definePiece<OrbitFollowParams, OrbitFollowState>(
   () => ({
     orbitStyle: 'sphere',
@@ -154,14 +153,13 @@ export const schema = /* @__PURE__ */ dataSchema(
 export const paramsSchema = /* @__PURE__ */ selectSchema(schema, createParams);
 export const stateSchema = /* @__PURE__ */ selectSchema(schema, createState);
 
-const recentersBehindTarget = (state: OrbitFollowState, params: OrbitFollowParams): boolean =>
-  params.recenteringTarget === 'trackingTarget' &&
-  ((state.horizontal.recentering.enabled && !state.horizontal.autoMove.enabled) || state.horizontal.recenterTriggered);
+const recentersBehindTarget = (store: OrbitFollow): boolean =>
+  store.recenteringTarget === 'trackingTarget' &&
+  ((store.horizontal.recentering.enabled && !store.horizontal.autoMove.enabled) || store.horizontal.recenterTriggered);
 
 /** Whether `update` will read `target.rotation` this frame. */
-export function needsTargetRotation(params: Input): boolean {
-  const state = piece.stateOf(params);
-  return tracker.needsTargetRotation(state.tracker, params.bindingMode) || recentersBehindTarget(state, params);
+export function needsTargetRotation(store: OrbitFollow): boolean {
+  return tracker.needsTargetRotation(store.tracker, store.bindingMode) || recentersBehindTarget(store);
 }
 
 const poleLimit = 90 - 1e-3;
@@ -176,18 +174,12 @@ const scratchAxes: [number, number] = [0, 0];
 const scratchPreviousOffset: Vec3 = [0, 0, 0];
 
 /** The camera's offset from the tracked point at these axis values, in the binding frame. */
-function orbitOffset(
-  out: Vec3,
-  state: OrbitFollowState,
-  params: OrbitFollowParams,
-  horizontal: number,
-  vertical: number,
-) {
-  const scale = Math.exp(state.radial.value);
-  if (params.orbitStyle === 'threeRing') {
-    const range = state.vertical.range;
+function orbitOffset(out: Vec3, store: OrbitFollow, horizontal: number, vertical: number) {
+  const scale = Math.exp(store.radial.value);
+  if (store.orbitStyle === 'threeRing') {
+    const range = store.vertical.range;
     const t = range && range[1] > range[0] ? remapClamp(vertical, range[0], range[1], 0, 1) : 0.5;
-    threeRing.point(out, state.threeRing, params.orbits, params.splineCurvature, t);
+    threeRing.point(out, store.threeRing, store.orbits, store.splineCurvature, t);
     vec3.scale(out, out, scale);
     quat.setAxisAngle(scratchRotation, basis.up, -degreesToRadians(horizontal));
   } else {
@@ -195,49 +187,45 @@ function orbitOffset(
     scratchEuler[0] = -degreesToRadians(clamp(vertical, -poleLimit, poleLimit));
     scratchEuler[1] = -degreesToRadians(horizontal);
     quat.fromEuler(scratchRotation, scratchEuler);
-    vec3.set(out, 0, 0, state.radiusDamper.value * scale);
+    vec3.set(out, 0, 0, store.radiusDamper.value * scale);
   }
   return vec3.transformQuat(out, out, scratchRotation);
 }
 
 /** Where the camera would be at these axis values, around the tracked point and in the frame of the last `update`. */
-export function point(out: Vec3, params: Input, horizontal: number, vertical: number): Vec3 {
-  const state = piece.stateOf(params);
-  orbitOffset(out, state, params, horizontal, vertical);
-  vec3.transformQuat(out, out, state.orientation);
-  return vec3.add(out, out, state.tracker.trackedPoint);
+export function point(out: Vec3, store: OrbitFollow, horizontal: number, vertical: number): Vec3 {
+  orbitOffset(out, store, horizontal, vertical);
+  vec3.transformQuat(out, out, store.orientation);
+  return vec3.add(out, out, store.tracker.trackedPoint);
 }
 
 /** Camera forward from the axis values alone. `flatten` keeps it level with `referenceUp`. */
-export function forward(out: Vec3, params: Input, flatten = false): Vec3 {
-  const state = piece.stateOf(params);
-  if (!flatten) orbitOffset(out, state, params, state.horizontal.value, state.vertical.value);
+export function forward(out: Vec3, store: OrbitFollow, flatten = false): Vec3 {
+  if (!flatten) orbitOffset(out, store, store.horizontal.value, store.vertical.value);
   if (!flatten && vec3.squaredLength(out) > 1e-12) vec3.normalize(out, vec3.negate(out, out));
   else {
-    quat.setAxisAngle(scratchRotation, basis.up, -degreesToRadians(state.horizontal.value));
+    quat.setAxisAngle(scratchRotation, basis.up, -degreesToRadians(store.horizontal.value));
     vec3.transformQuat(out, basis.forward, scratchRotation);
   }
-  return vec3.transformQuat(out, out, state.orientation);
+  return vec3.transformQuat(out, out, store.orientation);
 }
 
 /** The orbit's center for `target`: its position plus `targetOffset` in the binding frame. */
-export function center(out: Vec3, params: Input, target: TargetPose): Vec3 {
-  const state = piece.stateOf(params);
-  inspectOrientation(scratchOrientation, state.tracker, params.bindingMode, target);
-  return vec3.add(out, target.position, vec3.transformQuat(out, params.targetOffset, scratchOrientation));
+export function center(out: Vec3, store: OrbitFollow, target: TargetPose): Vec3 {
+  inspectOrientation(scratchOrientation, store.tracker, store.bindingMode, target);
+  return vec3.add(out, target.position, vec3.transformQuat(out, store.targetOffset, scratchOrientation));
 }
 
-function directionFrom(out: Vec3, params: Input, target: TargetPose, position: Vec3) {
-  return vec3.subtract(out, position, center(out, params, target));
+function directionFrom(out: Vec3, store: OrbitFollow, target: TargetPose, position: Vec3) {
+  return vec3.subtract(out, position, center(out, store, target));
 }
 
 /**
  * The `horizontal` and `vertical` values that put the camera along world `direction` from the orbit's center, or `null`
  * for a zero direction. The next call reuses the returned pair.
  */
-export function axesAlong(params: Input, target: TargetPose, direction: Vec3): [number, number] | null {
-  const state = piece.stateOf(params);
-  inspectOrientation(scratchOrientation, state.tracker, params.bindingMode, target);
+export function axesAlong(store: OrbitFollow, target: TargetPose, direction: Vec3): [number, number] | null {
+  inspectOrientation(scratchOrientation, store.tracker, store.bindingMode, target);
   vec3.transformQuat(scratchDirection, direction, quat.conjugate(scratchInverse, scratchOrientation));
   const x = scratchDirection[0];
   const y = scratchDirection[1];
@@ -245,10 +233,10 @@ export function axesAlong(params: Input, target: TargetPose, direction: Vec3): [
   if (x * x + y * y + z * z < 1e-12) return null;
   scratchAxes[0] = radiansToDegrees(Math.atan2(-x, z));
   const elevation = Math.atan2(y, Math.hypot(x, z));
-  const range = state.vertical.range;
-  if (params.orbitStyle !== 'threeRing') scratchAxes[1] = radiansToDegrees(elevation);
-  else if (range) scratchAxes[1] = range[0] + closestOrbitPoint(state, params, elevation) * (range[1] - range[0]);
-  else scratchAxes[1] = state.vertical.value;
+  const range = store.vertical.range;
+  if (store.orbitStyle !== 'threeRing') scratchAxes[1] = radiansToDegrees(elevation);
+  else if (range) scratchAxes[1] = range[0] + closestOrbitPoint(store, elevation) * (range[1] - range[0]);
+  else scratchAxes[1] = store.vertical.value;
   return scratchAxes;
 }
 
@@ -262,37 +250,45 @@ function easeAxesTo(state: OrbitFollowState, axes: [number, number] | null, time
  * Moves `horizontal` and `vertical` toward `position`'s direction around the target, right away or eased with `time`.
  * `radial` keeps its value.
  */
-export function setFromPosition(params: Input, target: TargetPose, position: Vec3, time: DampingConstant = 0): void {
-  const state = piece.stateOf(params);
-  const direction = directionFrom(scratchWorld, params, target, position);
-  easeAxesTo(state, axesAlong(params, target, direction), time);
+export function setFromPosition(
+  store: OrbitFollow,
+  target: TargetPose,
+  position: Vec3,
+  time: DampingConstant = 0,
+): void {
+  const direction = directionFrom(scratchWorld, store, target, position);
+  easeAxesTo(store, axesAlong(store, target, direction), time);
 }
 
 /** Moves `horizontal` and `vertical` so the camera looks along `rotation`'s forward at the target. */
-export function setFromRotation(params: Input, target: TargetPose, rotation: Quat, time: DampingConstant = 0): void {
-  const state = piece.stateOf(params);
-  easeAxesTo(state, axesAlong(params, target, vec3.transformQuat(scratchWorld, basis.back, rotation)), time);
+export function setFromRotation(
+  store: OrbitFollow,
+  target: TargetPose,
+  rotation: Quat,
+  time: DampingConstant = 0,
+): void {
+  easeAxesTo(store, axesAlong(store, target, vec3.transformQuat(scratchWorld, basis.back, rotation)), time);
 }
 
-function primeAxes(state: OrbitFollowState, params: Input, target: TargetPose, position: Vec3): void {
-  const axes = axesAlong(params, target, directionFrom(scratchWorld, params, target, position));
+function primeAxes(store: OrbitFollow, target: TargetPose, position: Vec3): void {
+  const axes = axesAlong(store, target, directionFrom(scratchWorld, store, target, position));
   if (!axes) return;
-  inputAxis.setValue(state.horizontal, axes[0]);
-  inputAxis.setValue(state.vertical, axes[1]);
+  inputAxis.setValue(store.horizontal, axes[0]);
+  inputAxis.setValue(store.vertical, axes[1]);
 }
 
-function elevationError(state: OrbitFollowState, params: OrbitFollowParams, t: number, elevation: number): number {
-  threeRing.point(scratchDirection, state.threeRing, params.orbits, params.splineCurvature, t);
+function elevationError(store: OrbitFollow, t: number, elevation: number): number {
+  threeRing.point(scratchDirection, store.threeRing, store.orbits, store.splineCurvature, t);
   return Math.abs(Math.atan2(scratchDirection[1], scratchDirection[2]) - elevation);
 }
 
 /** Where between the bottom (`0`) and top (`1`) ring the direction from the target is closest to `elevation`. */
-function closestOrbitPoint(state: OrbitFollowState, params: OrbitFollowParams, elevation: number): number {
+function closestOrbitPoint(store: OrbitFollow, elevation: number): number {
   const samples = 32;
   let best = 0;
   let bestError = Infinity;
   for (let i = 0; i <= samples; i++) {
-    const error = elevationError(state, params, i / samples, elevation);
+    const error = elevationError(store, i / samples, elevation);
     if (error < bestError) {
       bestError = error;
       best = i / samples;
@@ -301,8 +297,8 @@ function closestOrbitPoint(state: OrbitFollowState, params: OrbitFollowParams, e
   for (let step = 0.5 / samples; step > 1e-7; step /= 2) {
     const below = clamp(best - step, 0, 1);
     const above = clamp(best + step, 0, 1);
-    const belowError = elevationError(state, params, below, elevation);
-    const aboveError = elevationError(state, params, above, elevation);
+    const belowError = elevationError(store, below, elevation);
+    const aboveError = elevationError(store, above, elevation);
     if (belowError < bestError && belowError <= aboveError) {
       best = below;
       bestError = belowError;
@@ -314,19 +310,19 @@ function closestOrbitPoint(state: OrbitFollowState, params: OrbitFollowParams, e
   return best;
 }
 
-function updateBehind(state: OrbitFollowState, params: OrbitFollowParams, target: TargetPose): void {
+function updateBehind(store: OrbitFollow, target: TargetPose): void {
   if (!target.hasRotation) return;
-  tracker.referenceOrientation(scratchOrientation, state.tracker, params.bindingMode, target);
+  tracker.referenceOrientation(scratchOrientation, store.tracker, store.bindingMode, target);
   vec3.transformQuat(scratchDirection, basis.forward, target.rotation);
   vec3.transformQuat(scratchDirection, scratchDirection, quat.conjugate(scratchInverse, scratchOrientation));
   const x = scratchDirection[0];
   const z = scratchDirection[2];
   if (x * x + z * z < 1e-12) return;
-  state.behind = radiansToDegrees(Math.atan2(x, -z));
+  store.behind = radiansToDegrees(Math.atan2(x, -z));
 }
 
-const horizontalCenter = (state: OrbitFollowState, params: OrbitFollowParams): number =>
-  recentersBehindTarget(state, params) ? state.behind + state.horizontal.center : state.horizontal.center;
+const horizontalCenter = (store: OrbitFollow): number =>
+  recentersBehindTarget(store) ? store.behind + store.horizontal.center : store.horizontal.center;
 
 const isActive = (axis: InputAxisData): boolean => axis.held || axis.hadDelta;
 
@@ -359,54 +355,53 @@ export function retarget(state: OrbitFollowState): void {
  */
 export function update(
   out: CameraState,
-  params: Input,
+  store: OrbitFollow,
   target: TargetPose | null,
   dt: number,
   up: Vec3 = basis.up,
 ): boolean {
-  const state = piece.stateOf(params);
   quat.identity(out.rotationDampingBypass);
-  vec3.normalize(state.tracker.up, up);
-  if (target && recentersBehindTarget(state, params)) updateBehind(state, params, target);
-  if (isActive(state.horizontal) || isActive(state.vertical) || isActive(state.radial)) {
-    inputAxis.stopEasing(state.horizontal);
-    inputAxis.stopEasing(state.vertical);
-    inputAxis.stopEasing(state.radial);
+  vec3.normalize(store.tracker.up, up);
+  if (target && recentersBehindTarget(store)) updateBehind(store, target);
+  if (isActive(store.horizontal) || isActive(store.vertical) || isActive(store.radial)) {
+    inputAxis.stopEasing(store.horizontal);
+    inputAxis.stopEasing(store.vertical);
+    inputAxis.stopEasing(store.radial);
   }
-  syncRecentering(state);
-  const horizontalMoving = inputAxis.update(state.horizontal, dt, horizontalCenter(state, params));
-  const verticalMoving = inputAxis.update(state.vertical, dt);
-  const radialMoving = inputAxis.update(state.radial, dt);
+  syncRecentering(store);
+  const horizontalMoving = inputAxis.update(store.horizontal, dt, horizontalCenter(store));
+  const verticalMoving = inputAxis.update(store.vertical, dt);
+  const radialMoving = inputAxis.update(store.radial, dt);
   // The camera stays put without a target, so its radius waits too.
   if (!target) {
     // `forward` needs a radius before the first target too.
-    if (!state.radiusDamper.hasUpdated) state.radiusDamper.value = params.radius;
+    if (!store.radiusDamper.hasUpdated) store.radiusDamper.value = store.radius;
     return horizontalMoving || verticalMoving || radialMoving;
   }
-  const radius = damping.damp(state.radiusDamper, params.radius, state.radial.damping, dt).value;
-  const moving = horizontalMoving || verticalMoving || radialMoving || radius !== params.radius;
-  const from = positionStart.take(state);
-  if (from) primeAxes(state, params, target, from);
+  const radius = damping.damp(store.radiusDamper, store.radius, store.radial.damping, dt).value;
+  const moving = horizontalMoving || verticalMoving || radialMoving || radius !== store.radius;
+  const from = positionStart.take(store);
+  if (from) primeAxes(store, target, from);
 
-  orbitOffset(scratchOffset, state, params, state.horizontal.value, state.vertical.value);
+  orbitOffset(scratchOffset, store, store.horizontal.value, store.vertical.value);
 
-  const turned = state.tracker.hasPrevious && !vec3.exactEquals(state.tracker.previousOffset, scratchOffset);
-  vec3.copy(scratchPreviousOffset, state.tracker.previousOffset);
+  const turned = store.tracker.hasPrevious && !vec3.exactEquals(store.tracker.previousOffset, scratchOffset);
+  vec3.copy(scratchPreviousOffset, store.tracker.previousOffset);
   tracker.trackTarget(
     out.target,
-    state.orientation,
-    state.tracker,
-    params,
+    store.orientation,
+    store.tracker,
+    store,
     target,
     scratchOffset,
-    params.targetOffset,
+    store.targetOffset,
     dt,
   );
-  vec3.add(out.position, out.target, vec3.transformQuat(scratchOffset, scratchOffset, state.orientation));
+  vec3.add(out.position, out.target, vec3.transformQuat(scratchOffset, scratchOffset, store.orientation));
   out.hasTarget = true;
-  vec3.transformQuat(out.referenceUp, basis.up, state.orientation);
+  vec3.transformQuat(out.referenceUp, basis.up, store.orientation);
   if (turned) {
-    vec3.transformQuat(scratchPreviousOffset, scratchPreviousOffset, state.orientation);
+    vec3.transformQuat(scratchPreviousOffset, scratchPreviousOffset, store.orientation);
     safeFromToRotation(out.rotationDampingBypass, scratchPreviousOffset, scratchOffset, out.referenceUp);
   }
   return moving;
