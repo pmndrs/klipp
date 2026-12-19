@@ -551,8 +551,8 @@ export class KlippControls<T = TargetPose | null, B = ConfinerBounds | null>
     if (!movingY) inputAxis.setValue(this.panY, 0);
     if (!pivot) return movingX || movingY;
 
-    const frame = this.frameOf(pivot);
     const bounds = this.readPanBounds();
+    const frame = this.frameOf(pivot);
     const lock = this.panLock;
     const inView = lock.frame !== 'orbit' && (lock.x || lock.y || lock.z);
     const lockFrame = inView ? controls.viewFrame(scratchLockFrame, frame, this.shown.quaternion) : frame;

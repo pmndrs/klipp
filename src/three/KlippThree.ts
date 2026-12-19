@@ -44,7 +44,11 @@ export class KlippThree extends Klipp {
   private _camera: Camera;
 
   constructor(camera: Camera, options: KlippThreeOptions = {}) {
-    super({ ...options, up: options.up ?? (camera.up.toArray() as Vec3), initialCameraState: pristineStateOf(camera) });
+    super({
+      ...options,
+      up: options.up ?? (camera.up.toArray() as Vec3),
+      initialCameraState: cameraState.copy(cameraState.create(), pristineStateOf(camera)),
+    });
     this._camera = camera;
     this.orthographic = isOrthographicCamera(camera);
   }

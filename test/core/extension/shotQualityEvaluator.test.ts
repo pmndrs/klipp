@@ -46,6 +46,19 @@ function setup(settings: Partial<ShotQualityEvaluatorParams> = {}) {
 }
 
 describe('shotQualityEvaluator.update', () => {
+  it('keeps its cast origin when an obstacle rates a second camera', () => {
+    const { judge } = setup();
+    const other = setup();
+    const wall = walls(5);
+    const quality = judge({
+      cast(from, to, radius) {
+        other.judge(wall, [0, 0, 6]);
+        return wall.cast(from, to, radius);
+      },
+    });
+    expect(quality).toBeCloseTo(0.2);
+  });
+
   it('leaves a shot that sees its target as is, and never moves the camera', () => {
     const { out, state, judge } = setup();
     expect(judge(walls(12))).toBe(1);

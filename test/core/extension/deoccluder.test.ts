@@ -60,6 +60,19 @@ function setup(settings: Partial<DeoccluderParams> = {}) {
 }
 
 describe('deoccluder.update', () => {
+  it('keeps its cast and push direction when an obstacle updates a second camera', () => {
+    const { frame, out } = setup();
+    const other = setup();
+    const wall = walls(5);
+    frame({
+      cast(from, to, radius) {
+        other.frame(wall, -10);
+        return wall.cast(from, to, radius);
+      },
+    });
+    expect(out.position[2]).toBeCloseTo(4.8, 2);
+  });
+
   it('moves the camera in front of a wall between it and its target, cameraRadius off it', () => {
     const { out, state, frame } = setup();
     frame(walls(5));

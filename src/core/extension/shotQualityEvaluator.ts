@@ -46,19 +46,23 @@ export const createParams = (settings?: Partial<ShotQualityEvaluatorParams>): Sh
   );
 
 export type ShotQualityEvaluatorState = {
+  /** Start of the sight line passed to the obstacle query. */
+  castFrom: Vec3;
   /** Whether an obstacle hid the target in view this frame. */
   occluded: boolean;
   /** Whether the target was out of view this frame. */
   offScreen: boolean;
 };
 
-export const createState = (): ShotQualityEvaluatorState => ({ occluded: false, offScreen: false });
+export const createState = (): ShotQualityEvaluatorState => ({
+  castFrom: [0, 0, 0],
+  occluded: false,
+  offScreen: false,
+});
 
 /** Share of the shot quality left when the camera doesn't see its target. */
 const UNSEEN_SHOT_QUALITY = 0.2;
 
-const scratchDirection: Vec3 = [0, 0, 0];
-const scratchFrom: Vec3 = [0, 0, 0];
 const scratchLocal: Vec3 = [0, 0, 0];
 
 /** Where `value` lies from `start` to `end`, from `0` to `1`. */
@@ -89,12 +93,12 @@ export function update(
   state.offScreen = false;
   const point = lineOfSight.target(out);
   if (!point) return;
-  const distance = vec3.length(vec3.subtract(scratchDirection, out.position, point));
+  const distance = vec3.distance(out.position, point);
   state.offScreen = !inView(out, point, params);
   const nearest = Math.max(params.minimumDistanceFromTarget, 0);
   if (!state.offScreen && obstacles && distance > nearest) {
-    vec3.scaleAndAdd(scratchFrom, point, scratchDirection, nearest / distance);
-    state.occluded = lineOfSight.blocked(obstacles, scratchFrom, out.position, Math.max(params.cameraRadius, 0));
+    vec3.lerp(state.castFrom, point, out.position, nearest / distance);
+    state.occluded = lineOfSight.blocked(obstacles, state.castFrom, out.position, Math.max(params.cameraRadius, 0));
   }
   if (state.occluded || state.offScreen) out.shotQuality *= UNSEEN_SHOT_QUALITY;
 

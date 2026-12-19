@@ -36,6 +36,26 @@ function pointAt(x: number, y: number, z: number): TargetPose {
 }
 
 describe('KlippControls', () => {
+  it('pans in its own frame when reading bounds updates another camera', () => {
+    const other = setup();
+    class Controls extends KlippControls {
+      protected override readPanBounds() {
+        other.klipp.update(0);
+        return null;
+      }
+    }
+    const target = pointAt(0, 0, 0);
+    target.hasRotation = true;
+    quat.copy(target.rotation, yaw(90));
+    const klipp = new Klipp();
+    const controls = new Controls('orbit', { target, orbit: { bindingMode: 'lockToTarget' } });
+    controls.pan[0] = 1;
+    klipp.add(controls);
+    klipp.update(0);
+
+    expectVec3(controls.state.target, [0, 0, -1]);
+  });
+
   it('orbits the world origin at `distance` without a target, looking at it', () => {
     const { klipp, controls } = setup({ distance: 6 });
     klipp.update(1 / 60);

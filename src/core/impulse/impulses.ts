@@ -47,9 +47,6 @@ export type ImpulseFieldState = { events: ImpulseEvent[] };
 
 export const createFieldState = (): ImpulseFieldState => ({ events: [] });
 
-/** The default impulse clock, in seconds. */
-export const now = (): number => performance.now() / 1000;
-
 function distanceFalloff(distance: number, radius: number, dissipationDistance: number): number {
   if (dissipationDistance <= 0) return 1;
   if (distance <= radius) return 1;
@@ -104,11 +101,12 @@ export function sample(
   gain: number,
   now: number,
 ): number {
-  vec3.set(outPositionOffset, 0, 0, 0);
-  if (state.events.length === 0) return 0;
+  if (state.events.length > 0) prune(state, now);
 
-  prune(state, now);
-
+  // A custom shape can sample another listener before this offset is complete.
+  let x = 0;
+  let y = 0;
+  let z = 0;
   let strength = 0;
   for (const event of state.events) {
     if ((event.channel & channelMask) === 0) continue;
@@ -124,9 +122,12 @@ export function sample(
     const amplitude = event.shape(t) * distanceFalloff(distance, event.radius, event.dissipationDistance) * gain;
     if (amplitude <= 0) continue;
 
-    vec3.scaleAndAdd(outPositionOffset, outPositionOffset, event.direction, amplitude);
+    x += event.direction[0] * amplitude;
+    y += event.direction[1] * amplitude;
+    z += event.direction[2] * amplitude;
     strength += amplitude;
   }
 
+  vec3.set(outPositionOffset, x, y, z);
   return strength;
 }
