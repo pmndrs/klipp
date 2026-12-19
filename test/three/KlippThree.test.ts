@@ -122,6 +122,17 @@ describe('KlippThree', () => {
     expect(addCamera(new KlippThree(swapped), 'b').state.position).toEqual([1, 2, 3]);
   });
 
+  it('keeps edits to the initial shot local to each Klipp on the same camera', () => {
+    const camera = new PerspectiveCamera(55);
+    camera.position.set(1, 2, 3);
+    const first = new KlippThree(camera);
+    first.initialCameraState.position[0] = 10;
+    first.initialCameraState.fov = 90;
+
+    const second = new KlippThree(camera);
+    expect(addCamera(second, 'a').state).toMatchObject({ position: [1, 2, 3], fov: 55 });
+  });
+
   it("a new Klipp on the same camera starts from the camera's original pose, not the last shot (real bug: switching scenes carried it over)", () => {
     const camera = new PerspectiveCamera();
     camera.position.set(1, 2, 3);

@@ -7,7 +7,7 @@ import * as spline from '../../../src/core/spline';
 import type { SplineDollyBodyThree } from '../../../src/three/body/SplineDollyBodyThree';
 import { SplineHelperThree } from '../../../src/three/body/SplineHelperThree';
 
-import { Body } from '../../../src/react/body/Body';
+import * as Body from '../../../src/react/body/Body';
 import type { SplineDollyProps } from '../../../src/react/body/SplineDolly';
 
 import { expectPropsReachInstance, expectRefChangesKept, expectStopsWhenUnmounted, mountInCamera } from '../wiring';

@@ -4,9 +4,9 @@ import { describe, expect, it } from 'vitest';
 import type { DeoccluderExtension } from '../../../src/core/extension/DeoccluderExtension';
 import type { Obstacles } from '../../../src/core/Obstacles';
 
-import { Aim } from '../../../src/react/aim/Aim';
+import * as Aim from '../../../src/react/aim/Aim';
+import * as Extension from '../../../src/react/extension/Extension';
 import type { DeoccluderProps } from '../../../src/react/extension/Deoccluder';
-import { Extension } from '../../../src/react/extension/Extension';
 import { MeshObstacles } from '../../../src/react/obstacles/MeshObstacles';
 
 import { expectPropsReachInstance, expectRefChangesKept, mountInCamera } from '../wiring';

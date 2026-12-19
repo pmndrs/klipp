@@ -17,6 +17,51 @@ describe('klipp state', () => {
     expect(klippState.createParams({ defaultBlend: params.defaultBlend }).defaultBlend).toBe(params.defaultBlend);
   });
 
+  it('continues a copied blend with the cameras in the copy', () => {
+    const settings = klippState.createParams({ defaultBlend: { time: 1, curve: (t) => t * t } });
+    const state = klippState.create();
+    klippState.register(state, { name: 'a', priority: 1, state: cameraState.create() });
+    klippState.tick(state, settings, 0);
+    const b = cameraState.create();
+    b.position[0] = 8;
+    klippState.register(state, { name: 'b', priority: 2, state: b });
+    klippState.tick(state, settings, 0.25);
+
+    const copy = structuredClone(state);
+    b.position[0] = 16;
+    expect(klippState.tick(copy, settings, 0.25).position[0]).toBe(2);
+    expect(klippState.tick(state, settings, 0.25).position[0]).toBe(4);
+  });
+
+  it.each([
+    ['damping', { damping: 0.3 }],
+    ['a built-in curve', { curve: BlendCurves.easeOut, time: 1 }],
+    ['another custom curve', { curve: (t: number) => Math.sqrt(t), time: 1 }],
+  ])(
+    'finishes a blend with a custom curve without a jump, and on time, when the settings change to %s',
+    (_, defaultBlend) => {
+      const settings = klippState.createParams({ defaultBlend: { time: 1, curve: (t) => t * t } });
+      const state = klippState.create();
+      klippState.register(state, { name: 'a', priority: 1, state: cameraState.create() });
+      klippState.tick(state, settings, 0);
+      const b = cameraState.create();
+      b.position[0] = 1;
+      klippState.register(state, { name: 'b', priority: 2, state: b });
+
+      let last = 0;
+      for (let frame = 1; frame < 100; frame++) {
+        if (frame === 50) settings.defaultBlend = defaultBlend;
+        const x = klippState.tick(state, settings, 0.01).position[0];
+        expect(x).toBeGreaterThan(last);
+        expect(x - last).toBeLessThan(0.03);
+        last = x;
+      }
+      expect(state.blend.transition.active).toBe(true);
+      expect(klippState.tick(state, settings, 0.02).position[0]).toBe(1);
+      expect(state.blend.liveName).toBe('b');
+    },
+  );
+
   it('records transitions as data, in order, and leaves draining to the caller', () => {
     const state = klippState.create();
     klippState.register(state, { name: 'a', priority: 1, state: cameraState.create() });

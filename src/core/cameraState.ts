@@ -93,5 +93,3 @@ export const lensEquals = (a: CameraState, b: CameraState): boolean =>
   a.near === b.near &&
   a.far === b.far &&
   vec2.exactEquals(a.viewOffset, b.viewOffset);
-
-export { lerpCameraState as lerp } from './blend/lerpCameraState';

@@ -1,6 +1,5 @@
 import type { Vec3 } from 'math';
 
-import { boxIndex } from '../internal';
 import type { Obstacles } from '../Obstacles';
 
 import * as boxTree from './boxTree';
@@ -70,11 +69,11 @@ export class MeshObstacles<M> implements Obstacles {
   /** Trees over the boxes, which pay off in a scene read once: casts skip what is out of reach in a few steps. */
   private index(): void {
     const { table } = this;
-    if (table.count >= MIN_INDEXED_BOXES) table[boxIndex] = boxTree.fromBoxes(table.boxes, table.count);
+    if (table.count >= MIN_INDEXED_BOXES) table.boxIndex = boxTree.fromBoxes(table.boxes, table.count);
     for (let i = 0; i < table.count; i++) {
       const instances = table.instances[i];
-      if (instances && !instances[boxIndex] && instances.count >= MIN_INDEXED_BOXES) {
-        instances[boxIndex] = boxTree.fromBoxes(instances.boxes, instances.count);
+      if (instances && !instances.boxIndex && instances.count >= MIN_INDEXED_BOXES) {
+        instances.boxIndex = boxTree.fromBoxes(instances.boxes, instances.count);
       }
     }
     this.indexed = true;

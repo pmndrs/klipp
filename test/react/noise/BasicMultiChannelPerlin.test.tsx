@@ -4,8 +4,8 @@ import { describe, expect, it } from 'vitest';
 
 import type { BasicMultiChannelPerlinNoiseThree } from '../../../src/three/noise/BasicMultiChannelPerlinNoiseThree';
 
+import * as Noise from '../../../src/react/noise/Noise';
 import type { BasicMultiChannelPerlinProps } from '../../../src/react/noise/BasicMultiChannelPerlin';
-import { Noise } from '../../../src/react/noise/Noise';
 
 import { expectPropsReachInstance, expectRefChangesKept, mountInCamera } from '../wiring';
 
@@ -44,6 +44,7 @@ describe('Noise.BasicMultiChannelPerlin', () => {
         amplitudeGain: 0.5,
         frequencyGain: 2,
         amplitudeDamping: 0.3,
+        seed: 3,
       },
       {
         positionAmplitude: [3, 2, 1],
@@ -53,6 +54,7 @@ describe('Noise.BasicMultiChannelPerlin', () => {
         amplitudeGain: 1,
         frequencyGain: 0.5,
         amplitudeDamping: { into: 0.2, from: 1 },
+        seed: 9,
       },
     );
   });

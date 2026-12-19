@@ -1,9 +1,2 @@
-import { ImpulseListener } from '../impulse/ImpulseListener';
-
-import { BasicMultiChannelPerlin } from './BasicMultiChannelPerlin';
-
-/** Noise components add position and rotation offsets to a virtual camera. Multiple noise components can stack. */
-export const Noise = {
-  BasicMultiChannelPerlin,
-  ImpulseListener,
-};
+export { BasicMultiChannelPerlin, type BasicMultiChannelPerlinProps } from './BasicMultiChannelPerlin';
+export { ImpulseListener, type ImpulseListenerProps, type ImpulseShakeProps } from '../impulse/ImpulseListener';

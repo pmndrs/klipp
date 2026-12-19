@@ -5,7 +5,6 @@ import { describe, expect, it, vi } from 'vitest';
 import * as boxTree from '../../../src/core/obstacles/boxTree';
 import * as meshTable from '../../../src/core/obstacles/meshTable';
 import * as triangleTree from '../../../src/core/obstacles/triangleTree';
-import { boxIndex } from '../../../src/core/internal';
 import type { MeshCaster } from '../../../src/core/obstacles/meshTable';
 import type { TriangleTree } from '../../../src/core/obstacles/triangleTree';
 
@@ -121,28 +120,23 @@ describe('meshTable', () => {
 
     const oneByOne = castAll();
     expect(blockedAll()).toEqual(oneByOne.map((fraction) => fraction < 1));
-    table[boxIndex] = boxTree.fromBoxes(table.boxes, table.count);
-    instances[boxIndex] = boxTree.fromBoxes(instances.boxes, instances.count);
+    table.boxIndex = boxTree.fromBoxes(table.boxes, table.count);
+    instances.boxIndex = boxTree.fromBoxes(instances.boxes, instances.count);
     expect(castAll()).toEqual(oneByOne);
     expect(blockedAll()).toEqual(oneByOne.map((fraction) => fraction < 1));
     expect(oneByOne.filter((fraction) => fraction < 1).length).toBeGreaterThan(100);
   });
 
-  it('drops the trees over its boxes once they change', () => {
+  it('finds a nearer instance added after the scene was indexed', () => {
     const table = meshTable.create<TestMesh>();
     meshTable.add(table, square(), at(0, 0, 5), squareBox);
-    const index = () => boxTree.fromBoxes(table.boxes, table.count);
-    table[boxIndex] = index();
-    meshTable.add(table, square(), at(0, 0, 3), squareBox);
-    expect(table[boxIndex]).toBeNull();
-    table[boxIndex] = index();
-    meshTable.clear(table);
-    expect(table[boxIndex]).toBeNull();
+    table.boxIndex = boxTree.fromBoxes(table.boxes, table.count);
+    const instances = meshTable.placeInstances(meshTable.createInstances(), squareBox, at(50, 0, 3), 1);
+    instances.boxIndex = boxTree.fromBoxes(instances.boxes, instances.count);
 
-    const instances = meshTable.placeInstances(meshTable.createInstances(), squareBox, at(0, 0, 5), 1);
-    instances[boxIndex] = boxTree.fromBoxes(instances.boxes, instances.count);
     meshTable.placeInstances(instances, squareBox, at(0, 0, 3), 1);
-    expect(instances[boxIndex]).toBeNull();
+    meshTable.addInstances(table, square(), mat4.create(), instances);
+    expect(meshTable.cast(table, caster, [0, 0, 0], [0, 0, 10], 0)).toBeCloseTo(0.3);
   });
 
   it('places instances with a box holding them all, in the arrays it already has', () => {

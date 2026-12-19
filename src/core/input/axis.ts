@@ -100,6 +100,28 @@ export type InputAxisData = InputAxisParams & {
   holding: boolean;
 };
 
+/** Creates an axis resting at `value`. */
+export function create(settings?: InputAxisSettings & { value?: number }): InputAxisData {
+  const params = createParams(settings);
+  const damper = damping.createState();
+  damping.start(damper);
+  return {
+    ...params,
+    held: false,
+    rawValue: params.value,
+    idleTime: 0,
+    hadDelta: false,
+    damper,
+    easing: false,
+    easeGoal: 0,
+    easeDamping: 0,
+    recenterTriggered: false,
+    autoMoveDirection: 1,
+    autoMoveSpeed: 0,
+    holding: false,
+  };
+}
+
 const clampToRange = (axis: InputAxisData, value: number): number =>
   axis.range ? clamp(value, axis.range[0], axis.range[1]) : value;
 

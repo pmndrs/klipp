@@ -57,12 +57,12 @@ export type CameraSelection = 'priority' | 'manual';
 export type KlippState = {
   selection: CameraSelection;
   cameras: Map<string, KlippCamera>;
-  /** The state of a registered camera, by name. */
-  stateOf: (name: string) => CameraState | undefined;
   /** The camera the output is heading to. */
   activeName: string | null;
   activationCounter: number;
   blend: BlendState<string>;
+  /** Source of the current transition, even if its camera has since left. */
+  blendFromName: string | null;
   customBlendFromName: string | null;
   customBlendFromHints: BlendHints;
   /** Events since the last drain. The caller empties it. */
@@ -70,11 +70,10 @@ export type KlippState = {
 };
 
 export function create(selection: CameraSelection = 'priority'): KlippState {
-  const cameras = new Map<string, KlippCamera>();
   return {
     selection,
-    cameras,
-    stateOf: (name) => cameras.get(name)?.state,
+    cameras: new Map(),
+    blendFromName: null,
     activeName: null,
     activationCounter: 0,
     blend: blend.create<string>(),
@@ -130,8 +129,16 @@ function reportLiveChange(state: KlippState, previousLiveName: string | null): v
 
 /** Register a camera and return its record, needed to unregister it. */
 export function register(state: KlippState, config: VirtualCameraConfig): KlippCamera {
-  const camera: KlippCamera = { ...config, activatedAt: ++state.activationCounter, leaving: false };
-  state.cameras.set(config.name, camera);
+  const { name, priority, state: shot, hints } = config;
+  const camera: KlippCamera = {
+    name,
+    priority,
+    state: shot,
+    hints,
+    activatedAt: ++state.activationCounter,
+    leaving: false,
+  };
+  state.cameras.set(name, camera);
   recompute(state);
   return camera;
 }
@@ -203,6 +210,7 @@ function retarget(state: KlippState, params: KlippParams, incoming: string): boo
   const outgoing = blend.targetName(state.blend);
   const isFirstEver = !state.blend.hasEverActivated;
   blend.setTarget(state.blend, incoming, incomingCamera.state, definition, fromHints | toHints);
+  state.blendFromName = state.customBlendFromName;
   state.customBlendFromName = incoming;
   state.customBlendFromHints = toHints;
 
@@ -225,8 +233,12 @@ export function tick(state: KlippState, params: KlippParams, dt: number, up?: Ve
     state.activeName !== blend.targetName(blendState) &&
     retarget(state, params, state.activeName);
 
-  const wasBlending = blendState.transition.active;
-  const result = blend.tick(blendState, dt, state.stateOf, up);
+  const { active: wasBlending, toName, curve, damping } = blendState.transition;
+  const customCurve =
+    wasBlending && toName !== null && curve === null && damping === undefined
+      ? blend.resolveDefinition(params.customBlends, state.blendFromName, toName, params.defaultBlend).curve
+      : undefined;
+  const result = blend.tick(blendState, dt, state.cameras, up, customCurve);
   if (wasBlending && !blendState.transition.active && !justCreatedCut) {
     state.events.push({ type: 'blendFinished', incoming: blendState.liveName! });
   }

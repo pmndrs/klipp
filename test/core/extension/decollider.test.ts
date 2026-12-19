@@ -72,6 +72,21 @@ describe('decollider.createParams', () => {
 });
 
 describe('decollider.update', () => {
+  it('keeps its lift direction when a terrain cast updates a second camera', () => {
+    const { frame, out } = setup();
+    const other = setup();
+    other.out.referenceUp = [1, 0, 0];
+    const floor = ground(0);
+    frame(null, {
+      cast(from, to, radius) {
+        other.frame(null, floor);
+        return floor.cast(from, to, radius);
+      },
+    });
+    expect(out.position[1]).toBeCloseTo(0.2, 2);
+    expect(out.position[0]).toBe(0);
+  });
+
   it('lifts a camera below the ground to cameraRadius above it', () => {
     const { out, state, frame } = setup();
     frame(null, ground(0), [0, -1, 10]);

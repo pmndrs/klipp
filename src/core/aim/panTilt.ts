@@ -15,11 +15,10 @@ import type { CameraState } from '../cameraState';
 
 import * as inputAxis from '../input/axis';
 import type { DampingConstant } from '../damping/damping';
-import type { InputAxisSettings } from '../input/axis';
-import { InputAxis } from '../input/InputAxis';
+import type { InputAxisData, InputAxisSettings } from '../input/axis';
 
 /** `pan` (yaw, wraps ±180°) and `tilt` (pitch, clamped) in degrees, and the `referenceUp` and frame of the last update. */
-export type PanTiltState = { pan: InputAxis; tilt: InputAxis; referenceUp: Vec3; frame: Quat };
+export type PanTiltState = { pan: InputAxisData; tilt: InputAxisData; referenceUp: Vec3; frame: Quat };
 
 /** Default settings of each axis. Every axis starts at its `center`. */
 export const createAxisSettings = (): { pan: InputAxisSettings; tilt: InputAxisSettings } => ({
@@ -30,8 +29,8 @@ export const createAxisSettings = (): { pan: InputAxisSettings; tilt: InputAxisS
 export function createState(): PanTiltState {
   const { pan, tilt } = createAxisSettings();
   return {
-    pan: new InputAxis({ ...pan, value: pan.center }),
-    tilt: new InputAxis({ ...tilt, value: tilt.center }),
+    pan: inputAxis.create({ ...pan, value: pan.center }),
+    tilt: inputAxis.create({ ...tilt, value: tilt.center }),
     referenceUp: [0, 1, 0],
     frame: [0, 0, 0, 1],
   };
@@ -57,8 +56,8 @@ export function update(out: CameraState, state: PanTiltState, targetRotation: Qu
     inputAxis.stopEasing(pan);
     inputAxis.stopEasing(tilt);
   }
-  const panMoving = pan.update(dt);
-  const tiltMoving = tilt.update(dt);
+  const panMoving = inputAxis.update(pan, dt);
+  const tiltMoving = inputAxis.update(tilt, dt);
 
   vec3.copy(state.referenceUp, out.referenceUp);
   referenceFrame(state.frame, targetRotation, out.referenceUp);

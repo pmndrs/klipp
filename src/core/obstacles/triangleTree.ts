@@ -1,7 +1,5 @@
 import { mat4, vec3, type Mat4, type Vec3, type Vec4 } from 'math';
 
-import { placement } from '../internal';
-
 import * as boxTree from './boxTree';
 
 /** Triangles of one geometry in a bounding volume hierarchy, held in flat arrays. */
@@ -14,7 +12,7 @@ export type TriangleTree = {
   boxes: Float32Array;
   /** Two numbers per node: a leaf's first triangle and their count, any other node's second child and `0`. */
   nodes: Int32Array;
-  readonly [placement]: Placement;
+  readonly placement: Placement;
 };
 
 type Placement = {
@@ -73,7 +71,7 @@ export function create(positions: Float32Array, triangles: Uint16Array | Uint32A
     triangles: sorted,
     boxes,
     nodes,
-    [placement]: {
+    placement: {
       matrix: new Float64Array(16).fill(NaN),
       inverse: mat4.create(),
       invertible: false,
@@ -85,7 +83,7 @@ export function create(positions: Float32Array, triangles: Uint16Array | Uint32A
 
 /** What `tree` works out from `matrix`, worked out again only when the matrix changed since the last cast. */
 function placementOf(tree: TriangleTree, matrix: Mat4): Placement {
-  const placed = tree[placement];
+  const placed = tree.placement;
   const kept = placed.matrix;
   // The translation goes first: it is what differs most often between meshes sharing a tree.
   for (let k = 12; k < 28; k++) {

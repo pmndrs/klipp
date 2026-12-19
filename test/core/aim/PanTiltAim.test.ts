@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import * as panTilt from '../../../src/core/aim/panTilt';
 import * as cameraState from '../../../src/core/cameraState';
+import * as inputAxis from '../../../src/core/input/axis';
 import * as targetPose from '../../../src/core/targetPose';
 import { PanTiltAim } from '../../../src/core/aim/PanTiltAim';
 import { Klipp } from '../../../src/core/Klipp';
@@ -83,6 +84,18 @@ describe('PanTiltAim', () => {
     expect(vec3.length(level)).toBeCloseTo(1, 9);
   });
 
+  it('continues a damped pan from a copy of the aim state', () => {
+    const aim = new PanTiltAim();
+    const out = cameraState.create();
+    aim.pan.easeTo(60, 0.5);
+    aim.update(out, 0.1);
+
+    const resumed = cameraState.create();
+    panTilt.update(resumed, structuredClone(aim.state), null, 0.1);
+    aim.update(out, 0.1);
+    expect(resumed.quaternion).toEqual(out.quaternion);
+  });
+
   it('matches panTilt.update step for step on a TargetPose the caller updates', () => {
     expectSameAs(
       (pose) => {
@@ -92,7 +105,7 @@ describe('PanTiltAim', () => {
       },
       (pose) => {
         const state = panTilt.createState();
-        state.pan.applyDelta(30);
+        inputAxis.applyDelta(state.pan, 30);
         return (out, dt) => panTilt.update(out, state, pose.rotation, dt);
       },
     );

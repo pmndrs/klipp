@@ -17,7 +17,9 @@ Smooth, random shake on each axis of the camera: `x` left and right, `y` up and 
 | `amplitudeGain` | Multiplies all amplitudes. `0` turns the shake off. | `1` |
 | `frequencyGain` | Multiplies all frequencies. | `1` |
 | `amplitudeDamping` | Seconds to fade to a new `amplitudeGain`, so the shake fades in and out smoothly. | `0` |
-| `seed` | Same seed, same shake. Read once on creation. | random |
+| `seed` | Same seed, same shake. A change takes effect on the next frame. | random |
+
+When using the core functions directly, pass `seed` to `basicMultiChannelPerlin.createParams({ seed })` and call `basicMultiChannelPerlin.createState()` with no arguments. The functions default to seed `0`. The class and React component pick a random seed when you omit it.
 
 ## Usage
 

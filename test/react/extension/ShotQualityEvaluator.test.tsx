@@ -4,8 +4,8 @@ import { describe, expect, it } from 'vitest';
 import type { ShotQualityEvaluatorExtension } from '../../../src/core/extension/ShotQualityEvaluatorExtension';
 import type { Obstacles } from '../../../src/core/Obstacles';
 
-import { Aim } from '../../../src/react/aim/Aim';
-import { Extension } from '../../../src/react/extension/Extension';
+import * as Aim from '../../../src/react/aim/Aim';
+import * as Extension from '../../../src/react/extension/Extension';
 import type { ShotQualityEvaluatorProps } from '../../../src/react/extension/ShotQualityEvaluator';
 
 import { expectPropsReachInstance, expectRefChangesKept, mountInCamera } from '../wiring';

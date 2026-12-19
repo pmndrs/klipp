@@ -7,7 +7,7 @@ import type { SequencerCamera as SequencerCameraCore } from '../../../src/core/g
 
 import type { KlippThree } from '../../../src/three/KlippThree';
 
-import { Body } from '../../../src/react/body/Body';
+import * as Body from '../../../src/react/body/Body';
 import { SequencerCamera } from '../../../src/react/groups/SequencerCamera';
 import { Klipp } from '../../../src/react/Klipp';
 import { useKlipp } from '../../../src/react/KlippContext';

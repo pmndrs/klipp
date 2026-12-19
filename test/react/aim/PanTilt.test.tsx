@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import type { PanTiltAimThree } from '../../../src/three/aim/PanTiltAimThree';
 import type { KlippThree } from '../../../src/three/KlippThree';
 
-import { Aim } from '../../../src/react/aim/Aim';
+import * as Aim from '../../../src/react/aim/Aim';
 import type { PanTiltProps } from '../../../src/react/aim/PanTilt';
 import { InputController } from '../../../src/react/input/InputController';
 import { Klipp } from '../../../src/react/Klipp';

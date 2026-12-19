@@ -2,7 +2,7 @@
 
 This project uses [Conventional Commits](https://www.conventionalcommits.org/) and semver.
 
-This repo is the library itself (`src/`, built with Vite into `dist/`). [`apps/`](apps) holds Vite apps used as
+This repo is the library itself (`src/`, compiled with `tsc` into `dist/`). [`apps/`](apps) holds Vite apps used as
 live testbeds while developing: [`apps/react/`](apps/react) has the showcase and the examples, and
 [`apps/vue/`](apps/vue) is a TresJS playground. They resolve `@pmndrs/klipp` straight to `src/` via a Vite alias, so
 there's no build step in the loop while iterating.
@@ -16,7 +16,8 @@ pnpm run dev:react # or pnpm run dev:vue
 
 ## Scripts (run at the repo root)
 
-- `pnpm run build` - builds `src/` to `dist/` with Vite, one file per source file, and the declarations with `tsc`.
+- `pnpm run build` - emits ES modules and declarations into `dist/`. The build then bundles small examples with Vite to check
+  that apps can drop unused functions and React components.
 - `pnpm run test` - the unit suite (`vitest`), including the golden trajectory tests.
 - `pnpm run lint` - `oxlint`, which also enforces the layer boundaries below.
 - `pnpm run typecheck` - `tsc` over `src/`, the config files, `test/` and `benches/`.
@@ -69,6 +70,8 @@ already published. Publishing runs queue so a newer push does not cancel a pendi
 
 Core modules follow one pattern: a namespace `x` with an `XParams` type and `x.createParams(settings)`
 for defaults, an `XState` type with `x.createState()` for memory, and `x.update(out, state, params, ...)`.
+Core functions take all inputs as arguments. The caller owns any state that persists between calls.
+Keep state plain so a `structuredClone()` can resume with the same inputs.
 Core classes are thin wrappers that take `(target, options)`, fill their fields from `x.createParams` and
 pass themselves as params. A layer extends them under the same name with its own suffix (`KlippThree`,
 `FollowBodyThree`), overriding only what it adapts, like `readTarget`, and taking three.js vectors in its

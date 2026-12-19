@@ -34,7 +34,7 @@ export type ImpulseEvent = {
   position: Vec3;
   direction: Vec3;
   startTime: number;
-  shape: ImpulseShape;
+  shape: keyof typeof ImpulseShapes | number;
   duration: number;
   radius: number;
   dissipationDistance: number;
@@ -46,9 +46,6 @@ export type ImpulseEvent = {
 export type ImpulseFieldState = { events: ImpulseEvent[] };
 
 export const createFieldState = (): ImpulseFieldState => ({ events: [] });
-
-/** The default impulse clock, in seconds. */
-export const now = (): number => performance.now() / 1000;
 
 function distanceFalloff(distance: number, radius: number, dissipationDistance: number): number {
   if (dissipationDistance <= 0) return 1;
@@ -68,8 +65,24 @@ export function prune(state: ImpulseFieldState, now: number): void {
   events.length = writeIndex;
 }
 
-/** Register a new impulse event. */
-export function generate(state: ImpulseFieldState, options: GenerateImpulseOptions, now: number): void {
+function shapeKey(shape: ImpulseShape, shapes: readonly ImpulseShape[] | undefined): ImpulseEvent['shape'] {
+  for (const key in ImpulseShapes) {
+    const name = key as keyof typeof ImpulseShapes;
+    if (ImpulseShapes[name] === shape) return name;
+  }
+  const index = shapes?.lastIndexOf(shape) ?? -1;
+  if (index < 0) throw new Error('Include the custom impulse shape in the shapes passed to generate and sample');
+  return index;
+}
+
+/** Register an impulse. Pass the same custom shapes to `sample`. */
+export function generate(
+  state: ImpulseFieldState,
+  options: GenerateImpulseOptions,
+  now: number,
+  shapes?: readonly ImpulseShape[],
+): void {
+  const shape = options.shape ? shapeKey(options.shape, shapes) : 'bump';
   // Sampling only runs while a listener is active, so prune here too.
   prune(state, now);
   const duration = options.duration ?? 0.4;
@@ -85,7 +98,7 @@ export function generate(state: ImpulseFieldState, options: GenerateImpulseOptio
     position: vec3.clone(options.position),
     direction: options.direction ? vec3.clone(options.direction) : [0, 0, 0],
     startTime: now,
-    shape: options.shape ?? ImpulseShapes.bump,
+    shape,
     duration,
     radius,
     dissipationDistance,
@@ -103,12 +116,14 @@ export function sample(
   channelMask: number,
   gain: number,
   now: number,
+  shapes?: readonly ImpulseShape[],
 ): number {
-  vec3.set(outPositionOffset, 0, 0, 0);
-  if (state.events.length === 0) return 0;
+  if (state.events.length > 0) prune(state, now);
 
-  prune(state, now);
-
+  // A custom shape can sample another listener before this offset is complete.
+  let x = 0;
+  let y = 0;
+  let z = 0;
   let strength = 0;
   for (const event of state.events) {
     if ((event.channel & channelMask) === 0) continue;
@@ -121,12 +136,17 @@ export function sample(
     // Felt once the clock moves past the moment it was fired, so a stopped clock holds every shape at rest.
     if (localTime <= 0 || t < 0 || t > 1) continue;
 
-    const amplitude = event.shape(t) * distanceFalloff(distance, event.radius, event.dissipationDistance) * gain;
+    const shape = typeof event.shape === 'number' ? shapes?.[event.shape] : ImpulseShapes[event.shape];
+    if (!shape) throw new Error('Pass the custom impulse shapes to sample');
+    const amplitude = shape(t) * distanceFalloff(distance, event.radius, event.dissipationDistance) * gain;
     if (amplitude <= 0) continue;
 
-    vec3.scaleAndAdd(outPositionOffset, outPositionOffset, event.direction, amplitude);
+    x += event.direction[0] * amplitude;
+    y += event.direction[1] * amplitude;
+    z += event.direction[2] * amplitude;
     strength += amplitude;
   }
 
+  vec3.set(outPositionOffset, x, y, z);
   return strength;
 }

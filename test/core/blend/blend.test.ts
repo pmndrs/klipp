@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import * as blend from '../../../src/core/blend/blend';
 import * as cameraState from '../../../src/core/cameraState';
 import { lookRotation } from '../../../src/core/aim/lookRotation';
-import { BlendCurves } from '../../../src/core/blend/BlendCurves';
+import { BlendCurves, type Ease } from '../../../src/core/blend/BlendCurves';
 import type { BlendDefinition } from '../../../src/core/blend/BlendDefinition';
 import { BlendHints } from '../../../src/core/blend/BlendHints';
 
@@ -20,7 +20,7 @@ function setup(first: Name = 'a') {
   blend.setTarget(state, first, states[first], linear);
   blend.tick(state, 0, stateOf);
   const to = (name: Name, definition = linear) => blend.setTarget(state, name, states[name], definition);
-  const tick = (dt: number) => blend.tick(state, dt, stateOf);
+  const tick = (dt: number, curve?: Ease) => blend.tick(state, dt, stateOf, undefined, curve);
   const weights = () => ({
     a: blend.weightOf(state, 'a'),
     b: blend.weightOf(state, 'b'),
@@ -115,16 +115,18 @@ describe('blend.weightOf', () => {
 describe('blend.tick', () => {
   it('ends a timed blend when its time is up, wherever the curve is on the way', () => {
     const { state, to, tick, weights } = setup();
-    to('b', { curve: (t) => 0.999 * t, time: 1 });
-    tick(1);
+    const slow = (t: number) => 0.999 * t;
+    to('b', { curve: slow, time: 1 });
+    tick(1, slow);
     expect(state.transition.active).toBe(false);
     expect(state.liveName).toBe('b');
     expectWeights(weights(), { a: 0, b: 1, c: 0 });
 
-    to('c', { curve: (t) => t * (2.5 - 1.5 * t), time: 1 });
-    tick(0.7);
+    const overshoot = (t: number) => t * (2.5 - 1.5 * t);
+    to('c', { curve: overshoot, time: 1 });
+    tick(0.7, overshoot);
     expect(state.transition.active).toBe(true);
-    tick(0.3);
+    tick(0.3, overshoot);
     expect(state.liveName).toBe('c');
   });
 

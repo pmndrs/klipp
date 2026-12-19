@@ -3,6 +3,7 @@ import type { CameraState } from '../cameraState';
 import type { DampingConstant } from '../damping/damping';
 import { applyAxisSettings } from '../input/applyAxisSettings';
 import type { InputAxisSettings } from '../input/axis';
+import { InputAxis } from '../input/InputAxis';
 import type { InputAxisOwner } from '../input/InputAxisOwner';
 
 import * as lens from './lens';
@@ -31,7 +32,7 @@ export class LensExtension implements LensParams, InputAxisOwner {
   declare farMaxSpeed: number;
 
   readonly state = lens.createState();
-  readonly zoom = this.state.zoom;
+  readonly zoom = new InputAxis({ state: this.state.zoom });
   readonly inputAxes = { zoom: this.zoom };
   readonly applyAfter = 'start';
 

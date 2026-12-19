@@ -55,7 +55,6 @@ Compare `src/react/body/Follow.tsx` with `src/tres/body/Follow.ts`. A component:
 
 - `package.json`: the `./tres` export, `vue` and `@tresjs/core` as optional peer dependencies, and the dev
   dependencies to build and test.
-- `vite.config.ts`: `src/tres/index.ts` as an entry. The library builds file by file with Vite and `tsc`.
 - `src/tres/`: `<Klipp>`, `<VirtualCamera>`, `Body.Follow`, `Aim.HardLookAt`, `useKlipp` and `useVirtualCamera`.
 - `test/tres/Klipp.test.ts`: a wiring test that mounts a scene with `@vue/test-utils` and stands in for Tres's context
   and loop, since jsdom has no WebGL.

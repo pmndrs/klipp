@@ -25,6 +25,16 @@ function setup() {
 }
 
 describe('SequencerCamera', () => {
+  it('keeps the first cut local to each sequence', () => {
+    const a = setup();
+    const b = setup();
+    for (const { klipp, sequence } of [a, b]) {
+      klipp.add(sequence);
+      klipp.update(0);
+    }
+    expect(a.sequence.children.defaultBlend).not.toBe(b.sequence.children.defaultBlend);
+  });
+
   it('cuts to the first child, holds it, then blends into the next with its blend', () => {
     const { klipp, sequence } = setup();
     klipp.add(sequence);
