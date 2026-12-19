@@ -64,6 +64,8 @@ Under its class, every piece is plain data and functions on [`math`](https://git
 
 Give each camera its own state. You can share settings and choose which inputs the cameras share. For example, two cameras can listen to the same [impulse field](/impulse/introduction) at the same time, or each simulation can pass its own field and time.
 
+Copy a running piece with `structuredClone(state)`. Each copy advances independently with the same settings. Custom curves and impulse shapes stay outside the copy.
+
 Call the functions directly for full control, for example from an ECS or a simulation:
 
 ```ts

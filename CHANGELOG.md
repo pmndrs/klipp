@@ -9,13 +9,14 @@ All notable changes to `@pmndrs/klipp` are listed here. Versions follow [semver]
 - `inputMapping.feedAxes` takes a list as its first argument, where it keeps the axes it holds between calls: `feedAxes(held, config, input, enabled)`. `inputMapping.release(held)` lets go of them.
 - Pass the field and time to `impulseListener.update(out, params, field.state, field.clock())`. Remove `field` from `ImpulseListenerParams` and replace `impulses.now()` with `field.clock()` or your simulation time in seconds. The class and React APIs still accept `field`. ([#228](https://github.com/pmndrs/klipp/pull/228))
 - Create obstacle state with `decollider.createState()`, `deoccluder.createState()` or `shotQualityEvaluator.createState()` if you previously built it by hand. Each state now owns the vectors it needs during obstacle queries. ([#228](https://github.com/pmndrs/klipp/pull/228))
-
-- The axes in `orbitFollow.createState()`, `panTilt.createState()` and `lens.createState()` are plain data from `inputAxis.create()`. Replace `state.pan.applyDelta(5)` with `inputAxis.applyDelta(state.pan, 5)`. Class instances keep their axis methods. ([#229](https://github.com/pmndrs/klipp/pull/229))
-
+- The axes in orbit, pan/tilt and lens state are plain data. Replace `state.pan.applyDelta(5)` with `inputAxis.applyDelta(state.pan, 5)` or use `aim.pan.applyDelta(5)` on the class. ([#229](https://github.com/pmndrs/klipp/pull/229))
+- Replace `state.stateOf(name)` with `state.cameras.get(name)?.state`. Blend settings now live directly on `transition`. For a custom curve, pass it to `blend.tick(state, dt, cameras, up, curve)`. `BlendDriver` and `Klipp` do this for you. ([#229](https://github.com/pmndrs/klipp/pull/229))
+- For custom impulse shapes, pass the same array of functions as the last argument to `impulses.generate`, `impulses.sample` and `impulseListener.update`. Events store the index or a built-in shape name. `ImpulseField` manages the array for you. ([#229](https://github.com/pmndrs/klipp/pull/229))
 - Replace `basicMultiChannelPerlin.createState(seed, amplitudeGain)` with `basicMultiChannelPerlin.createState()` and pass `{ seed, amplitudeGain }` to `basicMultiChannelPerlin.createParams()`. The default seed is `0` for the core functions and random for the class and React component. The shared noise field changes the shake for existing seeds. ([#229](https://github.com/pmndrs/klipp/pull/229))
 
 ### 🐛 Bug Fixes
 
+- Mesh tables and triangle trees keep their indexes and working data through `structuredClone()`, so casts work on the copy. ([#229](https://github.com/pmndrs/klipp/pull/229))
 - Updating another camera inside an impulse shape, obstacle query or pan bounds reader no longer changes the first camera's shot. ([#228](https://github.com/pmndrs/klipp/pull/228))
 - Editing a group's first cut or a `KlippThree` instance's initial shot no longer affects another instance. ([#228](https://github.com/pmndrs/klipp/pull/228))
 - An axis no longer stays held, without recentering or following `easeTo`, when its `InputController` gets another mapping or `target` during a drag.
