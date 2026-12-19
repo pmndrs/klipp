@@ -4,7 +4,6 @@ import { describe, expect, it, vi } from 'vitest';
 
 import * as meshTable from '../../../src/core/obstacles/meshTable';
 import * as triangleTree from '../../../src/core/obstacles/triangleTree';
-import { boxIndex } from '../../../src/core/internal';
 import { Klipp } from '../../../src/core/Klipp';
 import { MeshObstacles } from '../../../src/core/obstacles/MeshObstacles';
 import type { MeshCaster, MeshTable } from '../../../src/core/obstacles/meshTable';
@@ -90,16 +89,16 @@ describe('MeshObstacles', () => {
     const few = new Squares([square(5)]);
     few.autoUpdate = false;
     few.cast([0, 0, 0], [0, 0, 10], 0);
-    expect(few.table[boxIndex]).toBeNull();
+    expect(few.table.boxIndex).toBeNull();
 
     const many = new Squares(Array.from({ length: 64 }, (_, i) => square(5 + i)));
     many.autoUpdate = false;
     expect(many.cast([0, 0, 0], [0, 0, 10], 0)).toBeCloseTo(0.5, 12);
-    expect(many.table[boxIndex]).not.toBeNull();
+    expect(many.table.boxIndex).not.toBeNull();
     many.autoUpdate = true;
     many.update();
     many.cast([0, 0, 0], [0, 0, 10], 0);
-    expect(many.table[boxIndex]).toBeNull();
+    expect(many.table.boxIndex).toBeNull();
   });
 
   it('reads the scene and prepares the caster for each of its meshes', () => {

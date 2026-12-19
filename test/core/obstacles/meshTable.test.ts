@@ -5,7 +5,6 @@ import { describe, expect, it, vi } from 'vitest';
 import * as boxTree from '../../../src/core/obstacles/boxTree';
 import * as meshTable from '../../../src/core/obstacles/meshTable';
 import * as triangleTree from '../../../src/core/obstacles/triangleTree';
-import { boxIndex } from '../../../src/core/internal';
 import type { MeshCaster } from '../../../src/core/obstacles/meshTable';
 import type { TriangleTree } from '../../../src/core/obstacles/triangleTree';
 
@@ -29,6 +28,23 @@ describe('meshTable', () => {
     meshTable.add(table, square(), at(0, 0, 3), squareBox);
     expect(meshTable.cast(table, caster, [0, 0, 0], [0, 0, 10], 0)).toBeCloseTo(0.3, 12);
     expect(meshTable.cast(table, caster, [0, 0, 0], [0, 0, 10], 0.5)).toBeCloseTo(0.25, 12);
+  });
+
+  it('casts independently through a copy of an indexed mesh and its instances', () => {
+    const table = meshTable.create<TestMesh>();
+    const instances = meshTable.placeInstances(meshTable.createInstances(), squareBox, at(0, 0, 3), 1);
+    meshTable.addInstances(table, square(), at(0, 0, 2), instances);
+    table.boxIndex = boxTree.fromBoxes(table.boxes, table.count);
+    instances.boxIndex = boxTree.fromBoxes(instances.boxes, instances.count);
+    const cast = (scene: meshTable.MeshTable<TestMesh>) => meshTable.cast(scene, caster, [0, 0, 0], [0, 0, 10], 0);
+    expect(cast(table)).toBeCloseTo(0.5);
+
+    const copy = structuredClone(table);
+    expect(copy.boxIndex).toEqual(table.boxIndex);
+    expect(copy.instances[0]?.boxIndex).toEqual(instances.boxIndex);
+    meshTable.clear(table);
+    expect(cast(copy)).toBeCloseTo(0.5);
+    expect(cast(table)).toBe(1);
   });
 
   it('hands only the meshes in reach to the caster, with their world matrix', () => {
@@ -121,8 +137,8 @@ describe('meshTable', () => {
 
     const oneByOne = castAll();
     expect(blockedAll()).toEqual(oneByOne.map((fraction) => fraction < 1));
-    table[boxIndex] = boxTree.fromBoxes(table.boxes, table.count);
-    instances[boxIndex] = boxTree.fromBoxes(instances.boxes, instances.count);
+    table.boxIndex = boxTree.fromBoxes(table.boxes, table.count);
+    instances.boxIndex = boxTree.fromBoxes(instances.boxes, instances.count);
     expect(castAll()).toEqual(oneByOne);
     expect(blockedAll()).toEqual(oneByOne.map((fraction) => fraction < 1));
     expect(oneByOne.filter((fraction) => fraction < 1).length).toBeGreaterThan(100);
@@ -132,17 +148,17 @@ describe('meshTable', () => {
     const table = meshTable.create<TestMesh>();
     meshTable.add(table, square(), at(0, 0, 5), squareBox);
     const index = () => boxTree.fromBoxes(table.boxes, table.count);
-    table[boxIndex] = index();
+    table.boxIndex = index();
     meshTable.add(table, square(), at(0, 0, 3), squareBox);
-    expect(table[boxIndex]).toBeNull();
-    table[boxIndex] = index();
+    expect(table.boxIndex).toBeNull();
+    table.boxIndex = index();
     meshTable.clear(table);
-    expect(table[boxIndex]).toBeNull();
+    expect(table.boxIndex).toBeNull();
 
     const instances = meshTable.placeInstances(meshTable.createInstances(), squareBox, at(0, 0, 5), 1);
-    instances[boxIndex] = boxTree.fromBoxes(instances.boxes, instances.count);
+    instances.boxIndex = boxTree.fromBoxes(instances.boxes, instances.count);
     meshTable.placeInstances(instances, squareBox, at(0, 0, 3), 1);
-    expect(instances[boxIndex]).toBeNull();
+    expect(instances.boxIndex).toBeNull();
   });
 
   it('places instances with a box holding them all, in the arrays it already has', () => {

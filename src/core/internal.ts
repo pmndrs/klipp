@@ -52,9 +52,3 @@ export const readTargets = Symbol('readTargets');
 export const releaseTargets = Symbol('releaseTargets');
 /** Start a camera fresh from a shot, for `BlendHints.inheritPosition`. */
 export const inherit = Symbol('inherit');
-/** A mesh table's working data for the cast in progress. */
-export const castScratch = Symbol('castScratch');
-/** A tree over the boxes of a mesh table or of instances, kept while they stay as they are. */
-export const boxIndex = Symbol('boxIndex');
-/** What a triangle tree last worked out from the matrix placing it, kept while the matrix stays the same. */
-export const placement = Symbol('placement');
