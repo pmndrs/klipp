@@ -31,9 +31,9 @@ export class LensExtension implements LensParams, InputAxisOwner {
   declare nearMaxSpeed: number;
   declare farMaxSpeed: number;
 
-  readonly zoom = new InputAxis();
+  readonly state = lens.createState();
+  readonly zoom = new InputAxis({ state: this.state.zoom });
   readonly inputAxes = { zoom: this.zoom };
-  readonly state = { ...lens.createState(), ...this.inputAxes };
   readonly applyAfter = 'start';
 
   constructor(options?: LensOptions) {

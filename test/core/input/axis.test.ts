@@ -4,7 +4,9 @@ import * as panTilt from '../../../src/core/aim/panTilt';
 import * as orbitFollow from '../../../src/core/body/orbitFollow';
 import * as lens from '../../../src/core/extension/lens';
 import * as inputAxis from '../../../src/core/input/axis';
-import { InputAxis } from '../../../src/core/input/InputAxis';
+import { PanTiltAim } from '../../../src/core/aim/PanTiltAim';
+import { OrbitFollowBody } from '../../../src/core/body/OrbitFollowBody';
+import { LensExtension } from '../../../src/core/extension/LensExtension';
 
 describe('inputAxis.create', () => {
   it('makes an axis of plain data, resting at its value', () => {
@@ -38,11 +40,20 @@ describe('inputAxis.create', () => {
     expect(axis.value).toBeLessThan(10);
   });
 
-  it('holds the same data as an InputAxis, which adds the methods', () => {
-    const settings = { center: 5, range: [-10, 10] as [number, number], wrap: true, recentering: { enabled: true } };
-    const { camera: _camera, ...data } = new InputAxis(settings);
-    const own = Object.fromEntries(Object.entries(data).filter(([, value]) => typeof value !== 'function'));
+  it('keeps class methods on the axis that drives each piece', () => {
+    const orbit = new OrbitFollowBody(null);
+    const aim = new PanTiltAim();
+    const lens = new LensExtension();
+    orbit.horizontal.setValue(35);
+    aim.pan.setValue(12);
+    lens.zoom.setValue(0.5);
+    const copy = structuredClone({ orbit: orbit.state, aim: aim.state, lens: lens.state });
 
-    expect(own).toEqual(inputAxis.create(settings));
+    expect(copy.orbit.horizontal.value).toBe(35);
+    expect(copy.aim.pan.value).toBe(12);
+    expect(copy.lens.zoom.value).toBe(0.5);
+    inputAxis.setValue(aim.state.pan, 24);
+    expect(aim.pan.value).toBe(24);
+    expect(copy.aim.pan.value).toBe(12);
   });
 });

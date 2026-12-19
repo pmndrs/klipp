@@ -42,11 +42,11 @@ export class OrbitFollowBody<T = TargetPose | null> implements OrbitFollowParams
   declare maxSpeed: number;
   declare recenteringTarget: RecenteringTarget;
 
-  readonly horizontal = new InputAxis();
-  readonly vertical = new InputAxis();
-  readonly radial = new InputAxis();
+  readonly state = orbitFollow.createState();
+  readonly horizontal = new InputAxis({ state: this.state.horizontal });
+  readonly vertical = new InputAxis({ state: this.state.vertical });
+  readonly radial = new InputAxis({ state: this.state.radial });
   readonly inputAxes = { horizontal: this.horizontal, vertical: this.vertical, radial: this.radial };
-  readonly state = { ...orbitFollow.createState(), ...this.inputAxes };
   /** The camera this Body is on, set by the camera. */
   camera: VirtualCamera | null = null;
   private lastTarget: T | undefined = undefined;

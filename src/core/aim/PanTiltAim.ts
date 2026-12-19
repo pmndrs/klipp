@@ -20,10 +20,10 @@ const noOptions: EaseOptions = {};
 export class PanTiltAim<T = TargetPose | null> implements InputAxisOwner {
   /** `false` skips it, keeping its place in the camera. Enabled again, it starts over. */
   enabled = true;
-  readonly pan = new InputAxis();
-  readonly tilt = new InputAxis();
+  readonly state = panTilt.createState();
+  readonly pan = new InputAxis({ state: this.state.pan });
+  readonly tilt = new InputAxis({ state: this.state.tilt });
   readonly inputAxes = { pan: this.pan, tilt: this.tilt };
-  readonly state = { ...panTilt.createState(), ...this.inputAxes };
   /** The camera this Aim is on, set by the camera. */
   camera: VirtualCamera | null = null;
 
