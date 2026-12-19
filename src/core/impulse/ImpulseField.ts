@@ -51,7 +51,6 @@ export class ImpulseField {
   }
 }
 
-// Custom shapes follow their events in insertion order, so pruning can only move them to earlier slots.
 export function compactShapes({ state, shapes }: ImpulseField): void {
   if (shapes.length === 0) return;
   let count = 0;

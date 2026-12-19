@@ -260,7 +260,6 @@ export class CameraMixer extends EventDispatcher<CameraTransitionEventMap> imple
 
   /** Advance the blend and return the reusable output state. */
   [advance](dt: number): CameraState {
-    // Editing the blend list during a transition must not replace its custom curve.
     const { activeName, customBlendFromName } = this.state;
     if (activeName !== null && activeName !== blend.targetName(this.state.blend)) {
       this.blendParams.defaultBlend = blend.resolveDefinition(

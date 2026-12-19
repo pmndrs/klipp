@@ -100,11 +100,10 @@ export type InputAxisData = InputAxisParams & {
   holding: boolean;
 };
 
-/** A new axis as plain data, resting at its `value`. */
+/** Creates an axis resting at `value`. */
 export function create(settings?: InputAxisSettings & { value?: number }): InputAxisData {
   const params = createParams(settings);
   const damper = damping.createState();
-  // An axis has a value from the start, so its first update eases from it and does not snap.
   damping.start(damper);
   return {
     ...params,

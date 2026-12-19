@@ -22,7 +22,7 @@ export type BasicMultiChannelPerlinParams = {
   frequencyGain: number;
   /** Response time for changes to `amplitudeGain`. */
   amplitudeDamping: DampingConstant;
-  /** Where in the noise field the six channels read. Layers with different seeds shake differently. */
+  /** Seed for the six noise channels. */
   seed: number;
 };
 
@@ -56,22 +56,15 @@ export const createState = (): BasicMultiChannelPerlinState => ({
   rotationPhase: [0, 0, 0],
 });
 
-// One fixed noise field for every layer. A seed says where in it a layer reads, so a layer holds no tables.
 const field = /* @__PURE__ */ perlin2d.create(0);
-
-// A channel reads along a row of the field, mid-cell and so off the lattice lines, where the gradients can become
-// degenerate. The rows of a layer are two cells apart, so that no two of its channels share a gradient.
 const ROW_SPACING = 2;
-// The field repeats after 256 cells, which leaves 128 such rows for a seed to start from.
 const ROWS = 128;
-// Turns of the golden ratio spread seeds evenly over those rows, whole seeds and fractions alike.
 const SEED_TURN = 0.6180339887498949;
-// Cells a seed slides a layer along its rows. No small multiple of it is a multiple of the 256.
 const SEED_SLIDE = 37.13;
 
-/** One channel's noise at `phase`: channels 0 to 2 move the position, 3 to 5 the rotation. */
 function sample(seed: number, channel: number, phase: number): number {
   const row = Math.floor(((seed * SEED_TURN) % 1) * ROWS) + channel;
+  // Avoid the lattice line where the noise gradients can become degenerate.
   return perlin2d.sample(field, phase + seed * SEED_SLIDE, row * ROW_SPACING + 0.5);
 }
 

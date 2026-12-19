@@ -34,7 +34,6 @@ export type ImpulseEvent = {
   position: Vec3;
   direction: Vec3;
   startTime: number;
-  /** Built-in name or index into the caller's custom shapes. */
   shape: keyof typeof ImpulseShapes | number;
   duration: number;
   radius: number;
@@ -76,7 +75,7 @@ function shapeKey(shape: ImpulseShape, shapes: readonly ImpulseShape[] | undefin
   return index;
 }
 
-/** Supply the same list of custom shapes to generate and sample, including for copies of the field. */
+/** Register an impulse. Pass the same custom shapes to `sample`. */
 export function generate(
   state: ImpulseFieldState,
   options: GenerateImpulseOptions,

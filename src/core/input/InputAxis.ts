@@ -7,10 +7,10 @@ import type { InputAxisAutoMove, InputAxisData, InputAxisRecentering, InputAxisS
 
 export type InputAxisOptions = (InputAxisSettings & { value?: number }) | { state: InputAxisData };
 
-/** Controls an axis and requests a frame from its camera when the input changes. */
+/** Shapes an input value with range, wrapping, damping, recentering and `autoMove`. */
 export class InputAxis implements InputAxisData {
   readonly state: InputAxisData;
-  /** The camera with the piece that has this axis, set by the camera. */
+  /** The camera with the piece that has this axis, set by the camera. Changing the axis asks its Klipp for a frame. */
   camera: VirtualCameraBase | null = null;
 
   constructor(options: InputAxisOptions = {}) {

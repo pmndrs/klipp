@@ -20,7 +20,6 @@ export class BasicMultiChannelPerlinNoise implements BasicMultiChannelPerlinPara
   declare amplitudeGain: number;
   declare frequencyGain: number;
   declare amplitudeDamping: DampingConstant;
-  /** Random when omitted. */
   declare seed: number;
 
   readonly state: BasicMultiChannelPerlinState;

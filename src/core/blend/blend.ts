@@ -35,7 +35,6 @@ export type BlendTransition<Name> = {
   sources: BlendSource<Name>[];
   sourceCount: number;
   toName: Name | null;
-  /** Built-in curve, or null for a custom curve supplied to tick. */
   curve: keyof typeof BlendCurves | null;
   time: number;
   damping: number | undefined;
@@ -271,7 +270,7 @@ type Cameras<Name> = ((name: Name) => CameraState | undefined) | ReadonlyMap<Nam
 const stateOf = <Name>(cameras: Cameras<Name>, name: Name) =>
   typeof cameras === 'function' ? cameras(name) : cameras.get(name)?.state;
 
-/** Advance the transition. Supply the same custom curve on each tick. Built-in curves are kept by name. */
+/** Advance the transition. Pass the same custom curve on each tick. Blend hints arc around `up`. */
 export function tick<Name>(
   state: BlendState<Name>,
   dt: number,
