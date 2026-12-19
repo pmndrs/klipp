@@ -1,6 +1,7 @@
 import type { Vec3 } from 'math';
 import { describe, expect, it, vi } from 'vitest';
 
+import * as impulses from '../../../src/core/impulse/impulses';
 import { ImpulseField } from '../../../src/core/impulse/ImpulseField';
 import { ImpulseShapes, type GenerateImpulseOptions } from '../../../src/core/impulse/impulses';
 
@@ -29,6 +30,18 @@ function feel(field: ImpulseField, now: number, at: Vec3 = [0, 0, 0], channelMas
 }
 
 describe('ImpulseField', () => {
+  it('plays overlapping impulses from a copy after the originals expire', () => {
+    const field = fieldWith({ shape: ImpulseShapes.recoil });
+    field.generate({ position: [0, 0, 0], direction: [0, 4, 0], shape: (t) => t, duration: 1 });
+    const copy = structuredClone(field.state);
+    const shapes = field.shapes.slice();
+
+    expect(feel(field, 2).strength).toBe(0);
+    const offset: Vec3 = [0, 0, 0];
+    impulses.sample(offset, copy, [0, 0, 0], 1, 1, 0.5, shapes);
+    expect(offset).toEqual([5, 2, 0]);
+  });
+
   it('feels nothing without events, and nothing without a direction', () => {
     expect(feel(new ImpulseField(), 0)).toEqual({ offset: [0, 0, 0], strength: 0 });
     expect(feel(fieldWith({ direction: undefined }), 0.5).offset).toEqual([0, 0, 0]);
@@ -119,12 +132,10 @@ describe('ImpulseField', () => {
   describe('expired events', () => {
     it('are dropped without disturbing the live events after them', () => {
       const field = fieldWith({ duration: 0.1 });
-      field.generate({ position: [0, 0, 0], direction: [0, 20, 0], shape: always, duration: 5 });
+      field.generate({ position: [0, 0, 0], direction: [0, 20, 0], shape: (t) => t, duration: 5 });
 
-      const { offset } = feel(field, 1);
-
-      expect(offset[0]).toBe(0);
-      expect(offset[1]).toBeCloseTo(20, 5);
+      expect(feel(field, 1).offset).toEqual([0, 4, 0]);
+      expect(feel(field, 2).offset).toEqual([0, 8, 0]);
     });
 
     it('are dropped on generate too, while live ones stay (real bug: grew without bound when nothing listened)', () => {

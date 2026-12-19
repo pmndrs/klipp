@@ -3,7 +3,7 @@ import type { CameraState } from '../cameraState';
 import type { BasicMultiChannelPerlinNoise } from '../noise/BasicMultiChannelPerlinNoise';
 
 import * as impulseListener from './impulseListener';
-import { impulseField, type ImpulseField } from './ImpulseField';
+import { compactShapes, impulseField, type ImpulseField } from './ImpulseField';
 import type { ImpulseListenerParams } from './impulseListener';
 
 export type ImpulseListenerOptions = Partial<ImpulseListenerParams> & {
@@ -37,7 +37,9 @@ export class ImpulseListenerNoise implements ImpulseListenerParams {
   update = (out: CameraState, dt: number, justActivated: boolean): boolean => {
     const { field } = this;
     const time = field.clock();
-    const strength = impulseListener.update(out, this, field.state, time);
+    const count = field.state.events.length;
+    const strength = impulseListener.update(out, this, field.state, time, field.shapes);
+    if (field.state.events.length !== count) compactShapes(field);
     // Another field or clock keeps its own time.
     if (field !== this.lastField || field.clock !== this.lastClock) {
       this.lastField = field;

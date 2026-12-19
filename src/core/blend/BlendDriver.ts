@@ -3,12 +3,14 @@ import type { Vec3 } from 'math';
 import type { CameraState } from '../cameraState';
 
 import * as blend from './blend';
+import type { Ease } from './BlendCurves';
 import type { BlendDefinition } from './BlendDefinition';
 import { BlendHints } from './BlendHints';
 
 /** Stateful wrapper over the blend functions, resolving camera states by name. */
 export class BlendDriver<Name> {
   readonly state = blend.create<Name>();
+  private curve?: Ease;
   private readonly getState: (name: Name) => CameraState | undefined;
 
   /** `getState` gives each camera's state by name, `undefined` for one that is gone. */
@@ -39,7 +41,9 @@ export class BlendDriver<Name> {
   setTarget(toName: Name, definition: BlendDefinition, hints: BlendHints = BlendHints.none): void {
     if (toName === blend.targetName(this.state)) return;
     const toState = this.getState(toName);
-    if (toState) blend.setTarget(this.state, toName, toState, definition, hints);
+    if (!toState) return;
+    blend.setTarget(this.state, toName, toState, definition, hints);
+    this.curve = definition.curve;
   }
 
   /**
@@ -55,6 +59,6 @@ export class BlendDriver<Name> {
 
   /** Advance the blend and return the reusable output state. Blend hints arc around `up`. */
   tick(dt: number, up?: Vec3): CameraState {
-    return blend.tick(this.state, dt, this.getState, up);
+    return blend.tick(this.state, dt, this.getState, up, this.curve);
   }
 }

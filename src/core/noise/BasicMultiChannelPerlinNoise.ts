@@ -7,10 +7,7 @@ import type { DampingConstant } from '../damping/damping';
 import * as basicMultiChannelPerlin from './basicMultiChannelPerlin';
 import type { BasicMultiChannelPerlinParams, BasicMultiChannelPerlinState } from './basicMultiChannelPerlin';
 
-export type BasicMultiChannelPerlinOptions = Partial<BasicMultiChannelPerlinParams> & {
-  /** Seed for the six independent Perlin channels, read once on creation. Random when omitted. */
-  seed?: number;
-};
+export type BasicMultiChannelPerlinOptions = Partial<BasicMultiChannelPerlinParams>;
 
 /** Adds Perlin position and rotation noise to a camera state. */
 export class BasicMultiChannelPerlinNoise implements BasicMultiChannelPerlinParams {
@@ -23,12 +20,15 @@ export class BasicMultiChannelPerlinNoise implements BasicMultiChannelPerlinPara
   declare amplitudeGain: number;
   declare frequencyGain: number;
   declare amplitudeDamping: DampingConstant;
+  declare seed: number;
 
   readonly state: BasicMultiChannelPerlinState;
 
   constructor(options?: BasicMultiChannelPerlinOptions) {
     Object.assign(this, basicMultiChannelPerlin.createParams(options));
-    this.state = basicMultiChannelPerlin.createState(options?.seed ?? Math.random() * 10000, this.amplitudeGain);
+    this.seed = options?.seed ?? Math.random() * 10000;
+    this.state = basicMultiChannelPerlin.createState();
+    this.state.effectiveAmplitudeGain = this.amplitudeGain;
   }
 
   update = (out: CameraState, dt: number, justActivated: boolean): void =>

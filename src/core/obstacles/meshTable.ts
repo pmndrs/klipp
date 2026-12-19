@@ -1,8 +1,6 @@
 import { mat4, vec3, type Mat4, type Vec3, type Vec4 } from 'math';
 import { box3, type Box3 } from 'math/shapes';
 
-import { boxIndex, castScratch } from '../internal';
-
 import * as boxTree from './boxTree';
 import * as triangleTree from './triangleTree';
 import type { BoxTree } from './boxTree';
@@ -29,7 +27,7 @@ export type MeshInstances = {
   all: Box3;
   /** The instances' matrices, 16 numbers each. */
   matrices: ArrayLike<number>;
-  [boxIndex]: BoxTree | null;
+  boxIndex: BoxTree | null;
 };
 
 /** A cast's way: from `from` along `delta`, as far as `max` of it, with what comes within `reach` of it in the way. */
@@ -71,8 +69,8 @@ export type MeshTable<M> = {
   /** Each mesh's instances, `null` for a mesh drawn once. */
   instances: (MeshInstances | null)[];
   /** What the cast in progress works with, kept per table so a caster can cast against another one meanwhile. */
-  readonly [castScratch]: CastScratch;
-  [boxIndex]: BoxTree | null;
+  readonly castScratch: CastScratch;
+  boxIndex: BoxTree | null;
 };
 
 const unitSphere: Vec4 = [0, 0, 0, 1];
@@ -94,7 +92,7 @@ export function create<M>(): MeshTable<M> {
     matrices: [],
     meshes: [],
     instances: [],
-    [castScratch]: {
+    castScratch: {
       to: [0, 0, 0],
       anyTouch: false,
       world: createWay(),
@@ -106,7 +104,7 @@ export function create<M>(): MeshTable<M> {
       placed: mat4.create(),
       sphere: [0, 0, 0, 0],
     },
-    [boxIndex]: null,
+    boxIndex: null,
   };
 }
 
@@ -118,7 +116,7 @@ export function clear<M>(table: MeshTable<M>): void {
     table.instances[i] = null;
   }
   table.count = 0;
-  table[boxIndex] = null;
+  table.boxIndex = null;
 }
 
 /**
@@ -147,7 +145,7 @@ function insert<M>(
   instances: MeshInstances | null,
 ): void {
   if (!(box[0] <= box[3] && box[1] <= box[4] && box[2] <= box[5])) return;
-  table[boxIndex] = null;
+  table.boxIndex = null;
   const index = table.count++;
   if (table.boxes.length < table.count * 6) {
     const boxes = new Float64Array(table.boxes.length * 2);
@@ -161,7 +159,7 @@ function insert<M>(
 }
 
 export function createInstances(): MeshInstances {
-  return { count: 0, boxes: new Float64Array(0), all: box3.empty(box3.create()), matrices: [], [boxIndex]: null };
+  return { count: 0, boxes: new Float64Array(0), all: box3.empty(box3.create()), matrices: [], boxIndex: null };
 }
 
 /**
@@ -177,7 +175,7 @@ export function placeInstances(
   if (out.boxes.length < count * 6) out.boxes = new Float64Array(count * 6);
   out.count = count;
   out.matrices = matrices;
-  out[boxIndex] = null;
+  out.boxIndex = null;
   const { boxes, all } = out;
   box3.empty(all);
   for (let i = 0; i < count; i++) {
@@ -227,7 +225,7 @@ function castTable<M>(
   radius: number,
   anyTouch: boolean,
 ): number {
-  const scratch = table[castScratch];
+  const scratch = table.castScratch;
   scratch.anyTouch = anyTouch;
   const { world } = scratch;
   vec3.subtract(world.delta, to, from);
@@ -237,7 +235,7 @@ function castTable<M>(
   setSlope(world);
   world.reach = radius > 0 ? radius : 0;
   world.max = 1;
-  const index = table[boxIndex];
+  const index = table.boxIndex;
   if (index) {
     castIndexed(table, caster, world, index, table.boxes, null, null);
     return world.max;
@@ -251,7 +249,7 @@ function castTable<M>(
 }
 
 function castMesh<M>(table: MeshTable<M>, caster: MeshCaster<M>, i: number): void {
-  const scratch = table[castScratch];
+  const scratch = table.castScratch;
   const matrix = table.matrices[i]!;
   for (let k = 0; k < 16; k++) scratch.matrix[k] = matrix[k];
   const instances = table.instances[i];
@@ -261,7 +259,7 @@ function castMesh<M>(table: MeshTable<M>, caster: MeshCaster<M>, i: number): voi
 
 /** Tests the instances in the mesh's own space, where their boxes stay put while the mesh moves. */
 function castInstances<M>(table: MeshTable<M>, caster: MeshCaster<M>, mesh: M, instances: MeshInstances): void {
-  const scratch = table[castScratch];
+  const scratch = table.castScratch;
   const { world, local, matrix, inverse } = scratch;
   if (!mat4.invert(inverse, matrix)) return;
   vec3.transformMat4(local.from, world.from, inverse);
@@ -271,7 +269,7 @@ function castInstances<M>(table: MeshTable<M>, caster: MeshCaster<M>, mesh: M, i
   local.reach = world.reach * stretch[3];
   local.max = world.max;
   const { boxes, count } = instances;
-  const index = instances[boxIndex];
+  const index = instances.boxIndex;
   if (index) {
     castIndexed(table, caster, local, index, boxes, mesh, instances);
     return;
@@ -287,7 +285,7 @@ function foundAnyTouch(scratch: CastScratch): boolean {
 }
 
 function castInstance<M>(table: MeshTable<M>, caster: MeshCaster<M>, mesh: M, instances: MeshInstances, i: number) {
-  const scratch = table[castScratch];
+  const scratch = table.castScratch;
   const { matrices } = instances;
   for (let k = 0; k < 16; k++) scratch.instance[k] = matrices[i * 16 + k];
   castPlaced(table, caster, mesh, mat4.multiply(scratch.placed, scratch.matrix, scratch.instance));
@@ -309,7 +307,7 @@ function castIndexed<M>(
 ): void {
   const { boxes, nodes, order } = index;
   if (nodes.length === 0) return;
-  const scratch = table[castScratch];
+  const scratch = table.castScratch;
   const { stackNodes, stackEntries } = way;
   let top = push(way, 0, enterBox(way, boxes, 0), 0);
   while (top > 0) {
@@ -369,7 +367,7 @@ function enterBox(way: Way, boxes: Float32Array | Float64Array, i: number): numb
 }
 
 function castPlaced<M>(table: MeshTable<M>, caster: MeshCaster<M>, mesh: M, matrix: Mat4): void {
-  const { world, to, anyTouch } = table[castScratch];
+  const { world, to, anyTouch } = table.castScratch;
   world.max = Math.min(world.max, caster.cast(mesh, matrix, world.from, to, world.reach, world.max, anyTouch));
 }
 

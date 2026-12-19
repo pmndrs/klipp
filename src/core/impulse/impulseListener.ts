@@ -4,7 +4,7 @@ import type { CameraState } from '../cameraState';
 import { withDefaults } from '../params';
 
 import * as impulses from './impulses';
-import type { ImpulseFieldState } from './impulses';
+import type { ImpulseFieldState, ImpulseShape } from './impulses';
 
 export type ImpulseListenerParams = {
   /** Only reacts to events where `(event.channel & channelMask) !== 0`. */
@@ -25,8 +25,14 @@ const scratchOffset: Vec3 = [0, 0, 0];
  * Apply the impulses felt at the camera and return their strength.
  * Pass `now` in seconds on the same clock used by `impulses.generate`.
  */
-export function update(out: CameraState, params: ImpulseListenerParams, field: ImpulseFieldState, now: number): number {
-  const strength = impulses.sample(scratchOffset, field, out.position, params.channelMask, params.gain, now);
+export function update(
+  out: CameraState,
+  params: ImpulseListenerParams,
+  field: ImpulseFieldState,
+  now: number,
+  shapes?: readonly ImpulseShape[],
+): number {
+  const strength = impulses.sample(scratchOffset, field, out.position, params.channelMask, params.gain, now, shapes);
   if (params.cameraSpace) vec3.transformQuat(scratchOffset, scratchOffset, out.quaternion);
   vec3.add(out.position, out.position, scratchOffset);
   return strength;

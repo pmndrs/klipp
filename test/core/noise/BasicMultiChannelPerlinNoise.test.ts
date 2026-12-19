@@ -89,6 +89,13 @@ describe('BasicMultiChannelPerlinNoise', () => {
     expect(offset(seeded([3, 3, 3], undefined, 999), 0.1)).not.toBe(a);
   });
 
+  it('changes seed on the next frame without restarting the shake', () => {
+    const noise = seeded([1, 1, 1]);
+    offset(noise, 0.1);
+    noise.seed = 7;
+    expect(offset(noise, 0.1)).toBeCloseTo(offset(seeded([1, 1, 1], undefined, 7), 0.2), 10);
+  });
+
   it('frequencyGain speeds up its clock', () => {
     expect(offset(seeded([3, 3, 3], undefined, 5, 2), 0.1)).toBeCloseTo(
       offset(seeded([3, 3, 3], undefined, 5, 1), 0.2),

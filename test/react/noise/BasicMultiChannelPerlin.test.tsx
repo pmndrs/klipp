@@ -44,6 +44,7 @@ describe('Noise.BasicMultiChannelPerlin', () => {
         amplitudeGain: 0.5,
         frequencyGain: 2,
         amplitudeDamping: 0.3,
+        seed: 3,
       },
       {
         positionAmplitude: [3, 2, 1],
@@ -53,6 +54,7 @@ describe('Noise.BasicMultiChannelPerlin', () => {
         amplitudeGain: 1,
         frequencyGain: 0.5,
         amplitudeDamping: { into: 0.2, from: 1 },
+        seed: 9,
       },
     );
   });
