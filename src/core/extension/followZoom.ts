@@ -1,7 +1,8 @@
 import { clamp, degreesToRadians, radiansToDegrees, vec3, type Vec3 } from 'math';
 
 import type { CameraState } from '../cameraState';
-import { withDefaults } from '../params';
+import { dataSchema, selectSchema } from '../dataSchema';
+import { definePiece } from '../piece';
 
 import * as damping from '../damping/damping';
 import type { DamperState, DampingConstant } from '../damping/damping';
@@ -21,17 +22,20 @@ export type FollowZoomParams = {
   orthographic: boolean;
 };
 
-/** Every setting from `settings`, or its default. */
-export const createParams = (settings?: Partial<FollowZoomParams>): FollowZoomParams =>
-  withDefaults({ width: 2, damping: 1, fovRange: [3, 60], aspect: 1, freeHeight: 1, orthographic: false }, settings);
-
 export type FollowZoomState = {
   damper: DamperState;
   /** The field of view it set last frame. */
   fov: number;
 };
 
-export const createState = (): FollowZoomState => ({ damper: damping.createState(), fov: 0 });
+export type FollowZoom = FollowZoomParams & FollowZoomState;
+const piece = /* @__PURE__ */ definePiece<FollowZoomParams, FollowZoomState>(
+  () => ({ width: 2, damping: 1, fovRange: [3, 60], aspect: 1, freeHeight: 1, orthographic: false }),
+  () => ({ damper: damping.create(), fov: 0 }),
+);
+export const { create, createParams, reset, start, stop } = piece;
+export const schema = /* @__PURE__ */ dataSchema(create, { damping: 'damping' });
+export const paramsSchema = /* @__PURE__ */ selectSchema(schema, createParams);
 
 const MIN_DISTANCE = 1e-4;
 
@@ -40,44 +44,36 @@ const widthAt = (distance: number, fov: number, widthPerHeight: number): number 
   2 * distance * Math.tan(degreesToRadians(fov) / 2) * widthPerHeight;
 
 /**
- * Sets `out.fov` so the shot is `params.width` wide at `target`, or `out.orthographicSize` for an orthographic
+ * Sets `out.fov` so the shot is `store.width` wide at `target`, or `out.orthographicSize` for an orthographic
  * camera. A `null` target leaves it as is.
  */
-export function update(
-  out: CameraState,
-  state: FollowZoomState,
-  params: FollowZoomParams,
-  target: Vec3 | null,
-  dt: number,
-  justActivated: boolean,
-): void {
+export function update(out: CameraState, store: FollowZoom, target: Vec3 | null, dt: number): void {
   if (!target) return;
-  if (justActivated) damping.reset(state.damper);
 
   // The free part's width over the whole view's height, which `fov` and `orthographicSize` span.
-  const widthPerHeight = params.aspect * params.freeHeight;
-  const instant = damping.isInstant(params.damping);
-  if (params.orthographic) {
-    const width = instant ? params.width : damping.damp(state.damper, params.width, params.damping, dt).value;
+  const widthPerHeight = store.aspect * store.freeHeight;
+  const instant = damping.isInstant(store.damping);
+  if (store.orthographic) {
+    const width = instant ? store.width : damping.damp(store.damper, store.width, store.damping, dt).value;
     out.orthographicSize = width / (2 * widthPerHeight);
     return;
   }
 
-  const maxFov = clamp(params.fovRange[1], 1, 179);
-  const minFov = clamp(params.fovRange[0], 1, maxFov);
+  const maxFov = clamp(store.fovRange[1], 1, 179);
+  const minFov = clamp(store.fovRange[0], 1, maxFov);
   const distance = vec3.distance(out.position, target);
   let fov = maxFov;
   if (distance > MIN_DISTANCE) {
     let width = clamp(
-      params.width,
+      store.width,
       widthAt(distance, minFov, widthPerHeight),
       widthAt(distance, maxFov, widthPerHeight),
     );
     if (!instant) {
-      if (state.damper.hasUpdated) state.damper.value = widthAt(distance, state.fov, widthPerHeight);
-      width = damping.damp(state.damper, width, params.damping, dt).value;
+      if (store.damper.hasUpdated) store.damper.value = widthAt(distance, store.fov, widthPerHeight);
+      width = damping.damp(store.damper, width, store.damping, dt).value;
     }
     fov = radiansToDegrees(2 * Math.atan(width / widthPerHeight / (2 * distance)));
   }
-  state.fov = out.fov = clamp(fov, minFov, maxFov);
+  store.fov = out.fov = clamp(fov, minFov, maxFov);
 }

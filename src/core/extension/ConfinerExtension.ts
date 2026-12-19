@@ -9,17 +9,26 @@ export type ConfinerOptions = Partial<ConfinerParams>;
 export class ConfinerExtension<B = ConfinerBounds | null> implements ConfinerParams {
   /** `false` skips it, keeping its place in the camera. Enabled again, it starts over. */
   enabled = true;
-  declare slowingDistance: number;
 
   bounds: B;
   readonly applyAfter = 'body';
 
+  /** The record `confiner` works on. */
+  readonly store: confiner.ConfinerParams;
+
   constructor(bounds: B, options?: ConfinerOptions) {
     this.bounds = bounds;
-    Object.assign(this, confiner.createParams(options));
+    this.store = confiner.create(options);
   }
 
-  update = (out: CameraState): void => confiner.update(out, this, this.readBounds());
+  get slowingDistance(): number {
+    return this.store.slowingDistance;
+  }
+  set slowingDistance(value: number) {
+    this.store.slowingDistance = value;
+  }
+
+  update = (out: CameraState): void => confiner.update(out, this.store, this.readBounds());
 
   /** This frame's bounds, or `null` when there are none. */
   protected readBounds(): ConfinerBounds | null {

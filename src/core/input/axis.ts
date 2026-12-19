@@ -1,5 +1,6 @@
 import { clamp, wrap } from 'math';
 
+import { dampingProperty, dataSchema, objectSchema, selectSchema, standardSchema, vector } from '../dataSchema';
 import { withDefaults } from '../params';
 
 import * as damping from '../damping/damping';
@@ -41,7 +42,7 @@ export type InputAxisParams = {
   /** Response time to the input. */
   damping: DampingConstant;
   /** Maximum change per second. */
-  maxSpeed: number;
+  maxSpeed: number | null;
   /** Whether to normalize a wrapped axis after it settles. */
   autoNormalize: boolean;
 };
@@ -65,7 +66,7 @@ export const createParams = ({
   ...settings
 }: InputAxisSettings & { value?: number } = {}): InputAxisParams => ({
   ...withDefaults<Omit<InputAxisParams, 'recentering' | 'autoMove'>>(
-    { value: 0, center: 0, range: null, wrap: false, damping: 0, maxSpeed: Infinity, autoNormalize: false },
+    { value: 0, center: 0, range: null, wrap: false, damping: 0, maxSpeed: null, autoNormalize: false },
     settings,
   ),
   recentering: withDefaults({ enabled: false, wait: 1, time: 1 }, recentering),
@@ -82,6 +83,8 @@ export type InputAxisData = InputAxisParams & {
   idleTime: number;
   /** Whether a delta arrived since the last update. Internal. */
   hadDelta: boolean;
+  /** Input accumulated while waiting for an inherited value, before range clamping. Internal. */
+  pendingDelta: number | null;
   /** Internal. */
   damper: DamperState;
   /** Whether a move from `easeTo` is under way. Internal. */
@@ -100,12 +103,61 @@ export type InputAxisData = InputAxisParams & {
   holding: boolean;
 };
 
+/** A new axis as plain data, resting at its `value`. */
+export function create(settings?: InputAxisSettings & { value?: number }): InputAxisData {
+  const params = createParams(settings);
+  const damper = damping.create();
+  // An axis has a value from the start, so its first update eases from it and does not snap.
+  damping.start(damper);
+  return {
+    ...params,
+    held: false,
+    rawValue: params.value,
+    idleTime: 0,
+    hadDelta: false,
+    pendingDelta: null,
+    damper,
+    easing: false,
+    easeGoal: 0,
+    easeDamping: 0,
+    recenterTriggered: false,
+    autoMoveDirection: 1,
+    autoMoveSpeed: 0,
+    holding: false,
+  };
+}
+
+export const recenteringSchema = /* @__PURE__ */ dataSchema(() => createParams().recentering);
+export const autoMoveSchema = /* @__PURE__ */ dataSchema(() => createParams().autoMove);
+export const easeOptionsSchema = /* @__PURE__ */ standardSchema<EaseOptions>(() =>
+  objectSchema({ damping: dampingProperty() }, []),
+);
+
+export const schema = /* @__PURE__ */ dataSchema(create, {
+  range: (options) => ({ anyOf: [vector(options, 2), { type: 'null' }] }),
+  damping: 'damping',
+  maxSpeed: 'nullableNumber',
+  pendingDelta: 'nullableNumber',
+  easeDamping: 'damping',
+});
+export const paramsSchema = /* @__PURE__ */ selectSchema(schema, createParams);
+
+export const settingsSchema = /* @__PURE__ */ standardSchema<InputAxisSettings>((options) => {
+  const params = paramsSchema['~standard'].jsonSchema.output(options);
+  const fields = params.properties as Record<string, Record<string, unknown>>;
+  delete fields.value;
+  fields.recentering.required = [];
+  fields.autoMove.required = [];
+  return objectSchema(fields, []);
+});
+
 const clampToRange = (axis: InputAxisData, value: number): number =>
   axis.range ? clamp(value, axis.range[0], axis.range[1]) : value;
 
 /** Add an input delta to the axis target. */
 export function applyDelta(axis: InputAxisData, delta: number): void {
   if (delta === 0) return;
+  if (axis.pendingDelta !== null) axis.pendingDelta += delta;
   axis.rawValue = axis.wrap ? axis.rawValue + delta : clampToRange(axis, axis.rawValue + delta);
   axis.idleTime = 0;
   axis.hadDelta = true;
@@ -114,6 +166,7 @@ export function applyDelta(axis: InputAxisData, delta: number): void {
 /** Jump straight to `value`, without easing and without counting as input. Stops a move from `easeTo`. */
 export function setValue(axis: InputAxisData, value: number): void {
   const next = axis.wrap ? value : clampToRange(axis, value);
+  axis.pendingDelta = null;
   axis.value = next;
   axis.rawValue = next;
   axis.damper.velocity = 0;

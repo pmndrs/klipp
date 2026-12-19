@@ -22,7 +22,7 @@ export type SplineRollProps = SplineRollOptions & {
 /** Banks the path of the camera's `<Body.SplineDolly>` at points along it. */
 export function SplineRoll({ debug = false, enabled = true, ref, ...settings }: SplineRollProps) {
   const camera = useVirtualCamera();
-  const params = splineRoll.createParams(settings);
+  const params = splineRoll.create(settings);
   const [extension] = useState(() => new SplineRollExtension(params));
   assignChanged(extension, { ...params, enabled });
 

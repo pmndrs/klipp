@@ -15,31 +15,36 @@ camera.addNoise({ update });     // stacks
 
 `addExtension` and `addNoise` return a function that removes the piece, and so do `setBody` and `setAim`, which also warn if the camera already has one. A class with an `update` field works too.
 
+A piece belongs to one slot on one camera. Assigning it elsewhere ends its old run before starting the new one. The previous removal function can safely be called later. Use a separate instance for each camera that needs to run the piece independently.
+
 ## The update function
 
 ```ts
-(out: CameraState, dt: number, justActivated: boolean) => boolean | void
+(out: CameraState, dt: number) => boolean | void
 ```
 
 - `out` is the camera's state: change it in place. Each frame starts from where the Body and Aim left it the frame before, so what Extensions and Noise change doesn't carry over.
 - `dt` is the frame time in seconds.
-- `justActivated` is `true` on the camera's first frame and when it turns back on. Reset any smoothing then.
 - Return `true` while the piece is still moving, so [on-demand rendering](/advanced/on-demand-rendering) keeps going.
 
 ## Optional members
 
+A piece can start in standby and keep running through several camera switches. Its run begins with its first frame and ends with `stop`. Disabling a piece pauses its run. Use `onCameraActivated` for a move that restarts each time the mixer picks the camera.
+
 | Member | What it does |
 | ------ | ------------ |
-| `primeFrom` | Starts the piece from the camera's `initialState`: `(position)` on a Body, `(rotation, referenceUp)` on an Aim, `(initialState)` on an Extension. |
+| `reset()` | Clear smoothing. Called once when the piece is disabled, and when its run ends if the piece has no `stop`. Keep anything `start` copied that the piece has not used yet. |
+| `start(from)` | Begin from a shot: the one the camera inherits when the mixer picks it, or its `initialState` before its first frame. Also called while the piece is disabled. Clear smoothing, and copy the fields you need from the `Readonly<Partial<CameraState>>` before returning. |
+| `stop()` | End the run: release resources and leave the piece as it was when new. Called once when the piece is removed, when its camera stops and before the camera inherits another shot. An outgoing camera can keep running through a blend. |
 | `aspect` | Kept up to date with the aspect ratio of the part of the viewport the [insets](/api/klipp#insets) leave free. |
 | `freeHeight` | Kept up to date with the share of the viewport's height the insets leave free. Multiply the view's height by it to frame in that part. |
 | `orthographic` | Kept up to date with whether the camera is [orthographic](/api/klipp#orthographic-cameras). |
 | `cameraBody` | Kept up to date with the camera's Body, for a piece that follows what the Body does. |
 | `inputAxes` | Axes an [input controller](/input/input-controller) can drive, by name. |
 | `camera` | Set to the camera the piece is on, to ask for a frame: `this.camera?.klipp?.requestFrame()`. |
-| `onActivated` | Called each time the camera becomes the active one among its siblings, before its next update. For a move that starts over with every shot. |
+| `onCameraActivated` | Called when the mixer selects the camera, before the piece’s next update. |
 | `applyAfter` | When an Extension runs: `'start'` before the Body, to set the lens; `'body'` right after the Body, to limit where it put the camera; `'aim'`, the default, after the Aim; `'finalize'` last, after the Noise, to judge the finished shot. With `'start'` and `'body'`, only set the lens or limit the position: an offset would carry over to the next frame. |
-| `enabled` | `false` skips the piece, keeping its place. Enabled again, it gets `justActivated` once, to start over. |
+| `enabled` | `false` skips the piece, keeping its place and its run. Its smoothing is cleared, so it starts fresh when enabled again. |
 
 ## Example: drift toward the pointer
 
@@ -59,12 +64,11 @@ export function pointerDrift(pointer: { x: number; y: number }, strength = 6, da
   let pitch = 0;
 
   return {
-    update: (out, dt, justActivated) => {
-      if (justActivated) {
-        yawDamper.reset();
-        pitchDamper.reset();
-      }
-
+    reset: () => {
+      yawDamper.reset();
+      pitchDamper.reset();
+    },
+    update: (out, dt) => {
       const targetYaw = degreesToRadians(-pointer.x * strength);
       const targetPitch = degreesToRadians(pointer.y * strength);
       yaw = yawDamper.update(yaw, targetYaw, damping, dt);
@@ -107,7 +111,7 @@ These make your pieces behave like the built-in ones. From `@pmndrs/klipp`:
 | Helper | What it does |
 | ------ | ------------ |
 | `Damper` | Smooths a number with a `damping` value. `reset()` snaps on the next update. |
-| `damping.damp`, `damping.dampVector3`, `damping.dampQuaternion` | The same as functions, over state from `damping.createState()`. |
+| `damping.damp`, `damping.dampVector3`, `damping.dampQuaternion` | The same as functions, over state from `damping.create()`. |
 | `BlendDriver` | Blends between camera states you look up by name: `new BlendDriver((name) => states[name])`, then `setTarget(name, { curve, time })` to start a blend and `tick(dt)` for the result. Call `forget(name)` before you drop a camera from the lookup, so a blend from it finishes from its last frame. So does a blend to it, when you set the next target before the next `tick`. |
 | `blend.setTarget`, `blend.tick` | The same as functions, over state from `blend.create()`. |
 | `predictor.addPosition`, `predictor.predictDelta` | Track a target's velocity and predict how far it moves in the next `time` seconds, over state from `predictor.create()`. |

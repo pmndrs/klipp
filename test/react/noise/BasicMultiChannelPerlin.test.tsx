@@ -1,6 +1,6 @@
 import { vec3 } from 'math';
-import type { RefObject } from 'react';
-import { describe, expect, it } from 'vitest';
+import { createRef, type RefObject } from 'react';
+import { describe, expect, it, vi } from 'vitest';
 
 import type { BasicMultiChannelPerlinNoiseThree } from '../../../src/three/noise/BasicMultiChannelPerlinNoiseThree';
 
@@ -44,6 +44,7 @@ describe('Noise.BasicMultiChannelPerlin', () => {
         amplitudeGain: 0.5,
         frequencyGain: 2,
         amplitudeDamping: 0.3,
+        seed: 3,
       },
       {
         positionAmplitude: [3, 2, 1],
@@ -53,8 +54,22 @@ describe('Noise.BasicMultiChannelPerlin', () => {
         amplitudeGain: 1,
         frequencyGain: 0.5,
         amplitudeDamping: { into: 0.2, from: 1 },
+        seed: 9,
       },
     );
+  });
+
+  it('keeps the seed it picked for itself when it renders again without one', async () => {
+    const random = vi.spyOn(Math, 'random').mockReturnValue(0.5);
+    const ref = createRef<BasicMultiChannelPerlinNoiseThree>();
+    const mounted = await mountInCamera(<Noise.BasicMultiChannelPerlin ref={ref} positionAmplitude={[1, 1, 1]} />);
+    random.mockRestore();
+    expect(ref.current!.seed).toBe(5000);
+
+    await mounted.update(<Noise.BasicMultiChannelPerlin ref={ref} positionAmplitude={[2, 2, 2]} />);
+
+    expect(ref.current!.positionAmplitude).toEqual([2, 2, 2]);
+    expect(ref.current!.seed).toBe(5000);
   });
 
   it('stops shaking the camera once unmounted', async () => {

@@ -1,6 +1,7 @@
 import { quat, vec3, type Quat, type Vec3 } from 'math';
 
 import * as targetExtent from './targetExtent';
+import { dataSchema } from './dataSchema';
 import type { TargetExtent } from './targetExtent';
 
 /**
@@ -15,6 +16,8 @@ export const create = (): TargetPose => ({
   hasRotation: false,
   extent: targetExtent.create(),
 });
+
+export const schema = /* @__PURE__ */ dataSchema(create, { extent: targetExtent.schema });
 
 export function copy(out: TargetPose, source: TargetPose): TargetPose {
   vec3.copy(out.position, source.position);

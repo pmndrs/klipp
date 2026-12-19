@@ -35,45 +35,41 @@ describe('clearShot.best', () => {
 
 describe('clearShot.choose', () => {
   it('heads to the best at once without a current one or any waiting', () => {
-    const state = clearShot.createState();
-    const params = clearShot.createParams();
-    expect(clearShot.choose(state, params, null, 'a', 0.1)).toBe('a');
-    expect(clearShot.choose(state, params, 'a', 'b', 0.1)).toBe('b');
-    expect(clearShot.choose(state, params, 'b', null, 0.1)).toBe('b');
-    expect(clearShot.choose(state, params, null, null, 0.1)).toBe(null);
+    const store = clearShot.create();
+    expect(clearShot.choose(store, null, 'a', 0.1)).toBe('a');
+    expect(clearShot.choose(store, 'a', 'b', 0.1)).toBe('b');
+    expect(clearShot.choose(store, 'b', null, 0.1)).toBe('b');
+    expect(clearShot.choose(store, null, null, 0.1)).toBe(null);
   });
 
   it('heads to a new best once it has stayed the best for activateAfter, starting over for another', () => {
-    const state = clearShot.createState();
-    const params = clearShot.createParams({ activateAfter: 0.25 });
-    expect(clearShot.choose(state, params, 'a', 'b', 0.1)).toBe('a');
-    expect(clearShot.choose(state, params, 'a', 'b', 0.1)).toBe('a');
-    expect(clearShot.choose(state, params, 'a', 'c', 0.1)).toBe('a');
-    expect(state.pending).toBe('c');
-    expect(clearShot.choose(state, params, 'a', 'c', 0.1)).toBe('a');
-    expect(clearShot.choose(state, params, 'a', 'c', 0.1)).toBe('a');
-    expect(clearShot.choose(state, params, 'a', 'c', 0.1)).toBe('c');
-    expect(state.pending).toBe(null);
+    const store = clearShot.create({ activateAfter: 0.25 });
+    expect(clearShot.choose(store, 'a', 'b', 0.1)).toBe('a');
+    expect(clearShot.choose(store, 'a', 'b', 0.1)).toBe('a');
+    expect(clearShot.choose(store, 'a', 'c', 0.1)).toBe('a');
+    expect(store.pending).toBe('c');
+    expect(clearShot.choose(store, 'a', 'c', 0.1)).toBe('a');
+    expect(clearShot.choose(store, 'a', 'c', 0.1)).toBe('a');
+    expect(clearShot.choose(store, 'a', 'c', 0.1)).toBe('c');
+    expect(store.pending).toBe(null);
   });
 
   it('forgets a waiting best once the current one is the best again', () => {
-    const state = clearShot.createState();
-    const params = clearShot.createParams({ activateAfter: 0.15 });
-    clearShot.choose(state, params, 'a', 'b', 0.1);
-    clearShot.choose(state, params, 'a', 'a', 0.1);
-    expect(state.pending).toBe(null);
-    expect(clearShot.choose(state, params, 'a', 'b', 0.1)).toBe('a');
-    expect(clearShot.choose(state, params, 'a', 'b', 0.1)).toBe('a');
-    expect(clearShot.choose(state, params, 'a', 'b', 0.1)).toBe('b');
+    const store = clearShot.create({ activateAfter: 0.15 });
+    clearShot.choose(store, 'a', 'b', 0.1);
+    clearShot.choose(store, 'a', 'a', 0.1);
+    expect(store.pending).toBe(null);
+    expect(clearShot.choose(store, 'a', 'b', 0.1)).toBe('a');
+    expect(clearShot.choose(store, 'a', 'b', 0.1)).toBe('a');
+    expect(clearShot.choose(store, 'a', 'b', 0.1)).toBe('b');
   });
 
   it('stays on a child for minDuration, then heads to the best at once', () => {
-    const state = clearShot.createState();
-    const params = clearShot.createParams({ minDuration: 0.25 });
-    clearShot.choose(state, params, null, 'a', 0);
-    expect(clearShot.choose(state, params, 'a', 'b', 0.1)).toBe('a');
-    expect(clearShot.choose(state, params, 'a', 'b', 0.1)).toBe('a');
-    expect(clearShot.choose(state, params, 'a', 'b', 0.1)).toBe('b');
-    expect(state.activeTime).toBe(0);
+    const store = clearShot.create({ minDuration: 0.25 });
+    clearShot.choose(store, null, 'a', 0);
+    expect(clearShot.choose(store, 'a', 'b', 0.1)).toBe('a');
+    expect(clearShot.choose(store, 'a', 'b', 0.1)).toBe('a');
+    expect(clearShot.choose(store, 'a', 'b', 0.1)).toBe('b');
+    expect(store.activeTime).toBe(0);
   });
 });

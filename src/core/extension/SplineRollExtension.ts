@@ -1,17 +1,12 @@
-import type { Vec3 } from 'math';
-
 import type { CameraState } from '../cameraState';
 import type { BodyPiece } from '../VirtualCamera';
 
-import type { SplineDollyLike } from '../aim/SplineDollyLookAtTargetsAim';
+import { isDollyReady } from '../body/SplineDollyBody';
 
 import * as splineRoll from './splineRoll';
 import type { SplineRollParams, SplineRollPoint } from './splineRoll';
 
 export type SplineRollOptions = Partial<SplineRollParams>;
-
-const isDolly = (body: BodyPiece | null): body is BodyPiece & SplineDollyLike & { splineOffset?: Vec3 } =>
-  body !== null && 'spline' in body && 'positionUnits' in body && 'state' in body;
 
 /**
  * Banks the path of the camera's Body, a `SplineDollyBody` or any `SplineDollyLike`: turns the camera's up around the
@@ -20,19 +15,41 @@ const isDolly = (body: BodyPiece | null): body is BodyPiece & SplineDollyLike & 
 export class SplineRollExtension implements SplineRollParams {
   /** `false` skips it, keeping its place in the camera. Enabled again, it starts over. */
   enabled = true;
-  declare points: SplineRollPoint[];
-  declare easing: number;
   readonly applyAfter = 'body';
   /** The camera's Body, kept up to date by the camera. */
   cameraBody: BodyPiece | null = null;
 
+  /** The record `splineRoll` works on. */
+  readonly store: splineRoll.SplineRollParams;
+
   constructor(options?: SplineRollOptions) {
-    Object.assign(this, splineRoll.createParams(options));
+    this.store = splineRoll.create(options);
+  }
+
+  get points(): SplineRollPoint[] {
+    return this.store.points;
+  }
+  set points(value: SplineRollPoint[]) {
+    this.store.points = value;
+  }
+
+  get easing(): number {
+    return this.store.easing;
+  }
+  set easing(value: number) {
+    this.store.easing = value;
   }
 
   update = (out: CameraState): void => {
     const dolly = this.cameraBody;
-    if (!isDolly(dolly) || !dolly.spline) return;
-    splineRoll.update(out, this, dolly.spline, dolly.positionUnits, dolly.state.distance, dolly.splineOffset ?? null);
+    if (!isDollyReady(dolly)) return;
+    splineRoll.update(
+      out,
+      this.store,
+      dolly.spline,
+      dolly.positionUnits,
+      dolly.store.distance,
+      dolly.splineOffset ?? null,
+    );
   };
 }

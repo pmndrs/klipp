@@ -8,6 +8,7 @@ export { ConfinerExtension, type ConfinerOptions } from './ConfinerExtension';
 
 export * as decollider from './decollider';
 export type {
+  Decollider,
   DecolliderDecollision,
   DecolliderParams,
   DecolliderSettings,
@@ -17,15 +18,16 @@ export type {
 export { DecolliderExtension, type DecolliderOptions } from './DecolliderExtension';
 
 export * as deoccluder from './deoccluder';
-export type { DeoccluderParams, DeoccluderState } from './deoccluder';
+export type { Deoccluder, DeoccluderParams, DeoccluderState } from './deoccluder';
 export { DeoccluderExtension, type DeoccluderOptions } from './DeoccluderExtension';
 
 export * as followZoom from './followZoom';
-export type { FollowZoomParams, FollowZoomState } from './followZoom';
+export type { FollowZoom, FollowZoomParams, FollowZoomState } from './followZoom';
 export { FollowZoomExtension, type FollowZoomOptions } from './FollowZoomExtension';
 
 export * as groupFraming from './groupFraming';
 export type {
+  GroupFraming,
   GroupFramingFitMode,
   GroupFramingMode,
   GroupFramingParams,
@@ -36,7 +38,7 @@ export type {
 export { GroupFramingExtension, type GroupFramingOptions } from './GroupFramingExtension';
 
 export * as lens from './lens';
-export type { LensParams, LensState } from './lens';
+export type { Lens, LensParams, LensState } from './lens';
 export { LensExtension, type LensOptions } from './LensExtension';
 
 export * as recomposer from './recomposer';
@@ -44,7 +46,11 @@ export type { RecomposerParams } from './recomposer';
 export { RecomposerExtension, type RecomposerOptions } from './RecomposerExtension';
 
 export * as shotQualityEvaluator from './shotQualityEvaluator';
-export type { ShotQualityEvaluatorParams, ShotQualityEvaluatorState } from './shotQualityEvaluator';
+export type {
+  ShotQualityEvaluator,
+  ShotQualityEvaluatorParams,
+  ShotQualityEvaluatorState,
+} from './shotQualityEvaluator';
 export { ShotQualityEvaluatorExtension, type ShotQualityEvaluatorOptions } from './ShotQualityEvaluatorExtension';
 
 export * as splineRoll from './splineRoll';

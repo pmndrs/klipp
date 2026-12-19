@@ -23,7 +23,7 @@ const square = spline.create(
   { closed: true },
 );
 
-const params = (points: splineRoll.SplineRollPoint[], easing = 0) => splineRoll.createParams({ points, easing });
+const params = (points: splineRoll.SplineRollPoint[], easing = 0) => splineRoll.create({ points, easing });
 
 describe('splineRoll.rollAt', () => {
   it('is 0 without points, and the one roll everywhere with one point', () => {

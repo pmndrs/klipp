@@ -12,9 +12,8 @@ describe('PositionComposerBody', () => {
     expectSameAs(
       (pose) => new PositionComposerBody(pose, composed),
       (pose) => {
-        const state = positionComposer.createState();
-        const params = positionComposer.createParams(composed);
-        return (out, dt, justActivated) => positionComposer.update(out, state, params, pose, dt, justActivated);
+        const store = positionComposer.create(composed);
+        return (out, dt) => positionComposer.update(out, store, pose, dt);
       },
     );
   });

@@ -137,7 +137,7 @@ describe('KlippControls', () => {
     const first = controls.state.position[2];
     expect(first).toBeLessThan(10);
     expect(first).toBeGreaterThan(10 * Math.exp(-1));
-    expect(controls.update(controls.state, 1 / 60, false)).toBe(true);
+    expect(controls.update(controls.state, 1 / 60)).toBe(true);
   });
 
   it('gives an input controller horizontal, vertical and zoom', () => {
@@ -426,7 +426,7 @@ describe('KlippControls', () => {
     klipp.update(1 / 60);
     expect(controls.horizontal.value).toBeLessThan(0);
     expect(controls.horizontal.value).toBeGreaterThan(-90);
-    expect(controls.update(controls.state, 1 / 60, false)).toBe(true);
+    expect(controls.update(controls.state, 1 / 60)).toBe(true);
     for (let i = 0; i < 600; i++) klipp.update(1 / 60);
     expect(controls.horizontal.value).toBe(-90);
     expectVec3(controls.state.position, [10, 0, 0]);
@@ -706,7 +706,7 @@ describe('KlippControls', () => {
   it('never rests while autoMove turns it', () => {
     const { klipp, controls } = setup({ horizontal: { autoMove: { enabled: true, speed: 30, wait: 0 } } });
     for (let i = 0; i < 10; i++) klipp.update(1 / 60);
-    expect(controls.update(controls.state, 1 / 60, false)).toBe(true);
+    expect(controls.update(controls.state, 1 / 60)).toBe(true);
   });
 
   it('holds autoMove with no wait while the viewer pans and while a method moves the camera', () => {

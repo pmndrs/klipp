@@ -21,7 +21,7 @@ export type HardLookAtProps = HardLookAtOptions & {
 /** Rotates the camera to look straight at a target. */
 export function HardLookAt({ target, enabled = true, ref, ...settings }: HardLookAtProps) {
   const camera = useVirtualCamera();
-  const params = hardLookAt.createParams(settings);
+  const params = hardLookAt.create(settings);
   const [aim] = useState(() => new HardLookAtAimThree(target, params));
   assignChanged(aim, { ...params, enabled }, { target });
 

@@ -21,7 +21,7 @@ To start from a specific spot, pass a `position` in the camera's [`initialState`
 | `bindingMode` | How the orbit turns with the target. See [Follow](/body/follow#bindingmode). | `'worldSpace'` |
 | `damping` | Seconds to catch up with a moving target. See [Damping](#damping). | `0` |
 | `rotationDamping` | Seconds to turn with the target. | `0` |
-| `maxSpeed` | Maximum catch-up speed, in units per second. | `Infinity` |
+| `maxSpeed` | Maximum catch-up speed, in units per second. | `null` (no limit) |
 | `recenteringTarget` | What `horizontal`'s `center` is measured from when it recenters: `'trackingTarget'` from behind the target, `'axisCenter'` from the `bindingMode` frame. | `'trackingTarget'` |
 | `horizontal`, `vertical`, `radial` | Settings for each axis, like `range`, `damping`, `recentering` or `autoMove`. Later, change them on `body.horizontal` and the others. | see [Axes](#axes) |
 | `autoNormalize` | React only. Keep `horizontal` inside its range after each drag. On the core and in three.js, set it on the axis. | `false` |

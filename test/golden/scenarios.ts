@@ -52,7 +52,7 @@ import { orbitCamera, simulate, type World } from './world';
 
 export type Scenario = { name: string; run: () => number[][] };
 
-type Update = (out: CameraState, dt: number, justActivated: boolean) => unknown;
+type Update = (out: CameraState, dt: number) => unknown;
 
 function initialState(): CameraState {
   const state = cameraState.create();
@@ -73,7 +73,7 @@ const body = (name: string, make: (w: World) => Update): Scenario => ({
     simulate((w) => {
       const update = make(w);
       const state = initialState();
-      return (dt, frame) => (update(startFrame(state), dt, frame === 0), state);
+      return (dt) => (update(startFrame(state), dt), state);
     }),
 });
 
@@ -84,10 +84,10 @@ const aim = (name: string, make: (w: World) => Update, perFrame?: (w: World, dt:
     simulate((w) => {
       const update = make(w);
       const state = initialState();
-      return (dt, frame) => {
+      return (dt) => {
         perFrame?.(w, dt);
         orbitCamera(state, w.clock.time);
-        update(state, dt, frame === 0);
+        update(state, dt);
         return state;
       };
     }),
@@ -179,8 +179,8 @@ function coreScenario(name: string, defaultBlend: BlendDefinition, hints: BlendH
         core[register]({ name: 'a', priority: 10, state: a.state, hints });
         core[register]({ name: 'b', priority: 5, state: bState, hints });
         return (dt, frame) => {
-          a.controller.update(startFrame(a.state), dt, frame === 0);
-          b.update(startFrame(bState), dt, frame === 0);
+          a.controller.update(startFrame(a.state), dt);
+          b.update(startFrame(bState), dt);
           if (frame === 60) core[setPriority]('b', 20);
           if (frame === 170) core[setPriority]('b', 1);
           return core[advance](dt);
@@ -213,7 +213,7 @@ const orbitFollowScenario = (name: string, options: OrbitFollowThreeOptions): Sc
         orbit.vertical.applyDelta(Math.cos(w.clock.time * 1.3) * 40 * dt);
         orbit.radial.applyDelta(Math.sin(w.clock.time * 0.7) * 0.5 * dt);
         if (frame === 100) orbit.radius = 6;
-        orbit.update(startFrame(state), dt, frame === 0);
+        orbit.update(startFrame(state), dt);
         return state;
       };
     }),
@@ -392,12 +392,13 @@ export const scenarios: Scenario[] = [
     });
     let frames = 0;
     c.addExtension({
-      update: (out, dt, justActivated) => {
+      start: lens.start,
+      update: (out, dt) => {
         if (++frames === 100) {
           lens.fov = 70;
           lens.far = 200;
         }
-        return lens.update(out, dt, justActivated);
+        return lens.update(out, dt);
       },
     });
   }),
@@ -541,8 +542,8 @@ export const scenarios: Scenario[] = [
         return (dt, frame) => {
           if (frame === 20) field.generate({ position: [0, 0, 0], direction: [1, 0.5, 0], duration: 0.6 });
           if (frame === 90) field.generate({ position: [2, 0, 1], direction: [0, 1, 0], duration: 1, radius: 30 });
-          controller.update(startFrame(state), dt, frame === 0);
-          listener.update(state, dt, frame === 0);
+          controller.update(startFrame(state), dt);
+          listener.update(state, dt);
           return state;
         };
       }),
@@ -636,9 +637,9 @@ export const scenarios: Scenario[] = [
         });
         look.cameraBody = dolly;
         const state = initialState();
-        return (dt, frame) => {
-          dolly.update(startFrame(state), dt, frame === 0);
-          look.update(state, dt, frame === 0);
+        return (dt) => {
+          dolly.update(startFrame(state), dt);
+          look.update(state, dt);
           return state;
         };
       }),

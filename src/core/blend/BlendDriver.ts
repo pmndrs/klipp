@@ -8,7 +8,7 @@ import { BlendHints } from './BlendHints';
 
 /** Stateful wrapper over the blend functions, resolving camera states by name. */
 export class BlendDriver<Name> {
-  readonly state = blend.create<Name>();
+  readonly store = blend.create<Name>();
   private readonly getState: (name: Name) => CameraState | undefined;
 
   /** `getState` gives each camera's state by name, `undefined` for one that is gone. */
@@ -18,28 +18,28 @@ export class BlendDriver<Name> {
 
   /** Candidate whose state is currently settled in the output. */
   get liveName(): Name | null {
-    return this.state.liveName;
+    return this.store.liveName;
   }
 
   get isBlending(): boolean {
-    return this.state.transition.active;
+    return this.store.transition.active;
   }
 
   /** Whether the driver has produced a real output at least once. */
   get hasEverActivated(): boolean {
-    return this.state.hasEverActivated;
+    return this.store.hasEverActivated;
   }
 
   /** Destination of the active blend, or `liveName` when settled. */
   get blendTargetName(): Name | null {
-    return blend.targetName(this.state);
+    return blend.targetName(this.store);
   }
 
   /** Set the transition destination, if it has a state. Retargeting mid-blend starts from the current output. */
   setTarget(toName: Name, definition: BlendDefinition, hints: BlendHints = BlendHints.none): void {
-    if (toName === blend.targetName(this.state)) return;
+    if (toName === blend.targetName(this.store)) return;
     const toState = this.getState(toName);
-    if (toState) blend.setTarget(this.state, toName, toState, definition, hints);
+    if (toState) blend.setTarget(this.store, toName, toState, definition, hints);
   }
 
   /**
@@ -47,14 +47,14 @@ export class BlendDriver<Name> {
    * does a blend to it when a new target is set before the next `tick`.
    */
   forget(name: Name): void {
-    const { sources, sourceCount, active, toName } = this.state.transition;
+    const { sources, sourceCount, active, toName } = this.store.transition;
     let held = active && toName === name;
     for (let i = 0; i < sourceCount; i++) held ||= sources[i].name === name;
-    blend.forget(this.state, name, held ? this.getState(name) : undefined);
+    blend.forget(this.store, name, held ? this.getState(name) : undefined);
   }
 
   /** Advance the blend and return the reusable output state. Blend hints arc around `up`. */
   tick(dt: number, up?: Vec3): CameraState {
-    return blend.tick(this.state, dt, this.getState, up);
+    return blend.tick(this.store, dt, this.getState, up);
   }
 }

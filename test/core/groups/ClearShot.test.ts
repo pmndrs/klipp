@@ -97,7 +97,7 @@ describe('ClearShot', () => {
     a.quality.value = 0.2;
     klipp.update(0.1);
     expect(klipp.update(0.1)).toBe(false);
-    expect(group.choice.pending).toBe('b');
+    expect(group.store.pending).toBe('b');
   });
 
   it('rates a child with standbyUpdate never only on its first frame, and keeps that rating', () => {

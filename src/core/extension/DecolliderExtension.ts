@@ -21,15 +21,13 @@ export type DecolliderOptions = DecolliderSettings & {
 export class DecolliderExtension implements DecolliderParams {
   /** `false` skips it, keeping its place in the camera. Enabled again, it starts over. */
   enabled = true;
-  declare cameraRadius: number;
-  declare decollision: DecolliderDecollision;
-  declare terrainResolution: DecolliderTerrainResolution;
 
   /** Obstacles of its own to push the camera out of, in place of the camera's `klipp.obstacles`. */
   obstacles: Obstacles | null;
   /** The ground to keep the camera above. */
   terrain: Obstacles | null;
-  readonly state = decollider.createState();
+  /** The record `decollider` works on: these settings and its history. */
+  readonly store: decollider.Decollider;
   readonly applyAfter = 'aim';
   /** The camera the extension is on, set by the camera. */
   camera: VirtualCamera | null = null;
@@ -37,17 +35,41 @@ export class DecolliderExtension implements DecolliderParams {
   constructor({ obstacles = null, terrain = null, ...settings }: DecolliderOptions = {}) {
     this.obstacles = obstacles;
     this.terrain = terrain;
-    Object.assign(this, decollider.createParams(settings));
+    this.store = decollider.create(settings);
   }
 
-  update = (out: CameraState, dt: number, justActivated: boolean): boolean =>
-    decollider.update(
+  get cameraRadius(): number {
+    return this.store.cameraRadius;
+  }
+  set cameraRadius(value: number) {
+    this.store.cameraRadius = value;
+  }
+
+  get decollision(): DecolliderDecollision {
+    return this.store.decollision;
+  }
+  set decollision(value: DecolliderDecollision) {
+    this.store.decollision = value;
+  }
+
+  get terrainResolution(): DecolliderTerrainResolution {
+    return this.store.terrainResolution;
+  }
+  set terrainResolution(value: DecolliderTerrainResolution) {
+    this.store.terrainResolution = value;
+  }
+
+  start = (from: Readonly<Partial<CameraState>>): void => decollider.start(this.store, from);
+  reset = (): void => decollider.reset(this.store);
+  stop = (): void => decollider.stop(this.store);
+
+  update = (out: CameraState, dt: number): boolean => {
+    return decollider.update(
       out,
-      this.state,
-      this,
+      this.store,
       this.obstacles ?? this.camera?.klipp?.obstacles ?? null,
       this.terrain,
       dt,
-      justActivated,
     );
+  };
 }

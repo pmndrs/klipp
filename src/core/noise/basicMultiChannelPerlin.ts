@@ -2,14 +2,11 @@ import { degreesToRadians, EulerOrder, quat, vec3, type Euler, type Quat, type V
 import { perlin2d } from 'math/noise';
 
 import type { CameraState } from '../cameraState';
-import { withDefaults } from '../params';
+import { dataSchema, selectSchema } from '../dataSchema';
+import { definePiece } from '../piece';
 
 import * as damping from '../damping/damping';
 import type { DamperState, DampingConstant } from '../damping/damping';
-
-type Generator = ReturnType<typeof perlin2d.create>;
-/** Three position and three rotation noise channels. */
-type Channels = [Generator, Generator, Generator, Generator, Generator, Generator];
 
 export type BasicMultiChannelPerlinParams = {
   /** Per-axis positional shake amplitude in camera-local space. */
@@ -26,94 +23,96 @@ export type BasicMultiChannelPerlinParams = {
   frequencyGain: number;
   /** Response time for changes to `amplitudeGain`. */
   amplitudeDamping: DampingConstant;
+  /** Where in the noise field the six channels read. Layers with different seeds shake differently. */
+  seed: number;
 };
 
-/** Every setting from `settings`, or its default. */
-export const createParams = (settings?: Partial<BasicMultiChannelPerlinParams>): BasicMultiChannelPerlinParams =>
-  withDefaults(
-    {
-      positionAmplitude: [0, 0, 0],
-      positionFrequency: [1, 1, 1],
-      rotationAmplitude: [0, 0, 0],
-      rotationFrequency: [1, 1, 1],
-      amplitudeGain: 1,
-      frequencyGain: 1,
-      amplitudeDamping: 0,
-    },
-    settings,
-  );
-
 export type BasicMultiChannelPerlinState = {
-  channels: Channels;
   amplitudeGainDamper: DamperState;
   effectiveAmplitudeGain: number;
   positionPhase: Vec3;
   rotationPhase: Vec3;
 };
 
-export const createState = (seed: number, amplitudeGain = 1): BasicMultiChannelPerlinState => ({
-  channels: [
-    perlin2d.create(seed),
-    perlin2d.create(seed + 1),
-    perlin2d.create(seed + 2),
-    perlin2d.create(seed + 3),
-    perlin2d.create(seed + 4),
-    perlin2d.create(seed + 5),
-  ],
-  amplitudeGainDamper: damping.createState(),
-  effectiveAmplitudeGain: amplitudeGain,
-  positionPhase: [0, 0, 0],
-  rotationPhase: [0, 0, 0],
-});
+export type BasicMultiChannelPerlin = BasicMultiChannelPerlinParams & BasicMultiChannelPerlinState;
+const piece = /* @__PURE__ */ definePiece<BasicMultiChannelPerlinParams, BasicMultiChannelPerlinState>(
+  () => ({
+    positionAmplitude: [0, 0, 0],
+    positionFrequency: [1, 1, 1],
+    rotationAmplitude: [0, 0, 0],
+    rotationFrequency: [1, 1, 1],
+    amplitudeGain: 1,
+    frequencyGain: 1,
+    amplitudeDamping: 0,
+    seed: 0,
+  }),
+  () => ({
+    amplitudeGainDamper: damping.create(),
+    effectiveAmplitudeGain: 1,
+    positionPhase: [0, 0, 0],
+    rotationPhase: [0, 0, 0],
+  }),
+  { keep: ['positionPhase', 'rotationPhase'] },
+);
+export const { create, createParams, reset, start, stop } = piece;
+export const schema = /* @__PURE__ */ dataSchema(create, { amplitudeDamping: 'damping' });
+export const paramsSchema = /* @__PURE__ */ selectSchema(schema, createParams);
 
-// Avoid the lattice line where the noise gradients can become degenerate.
-const sampleY = 0.5;
+// One fixed noise field for every layer. A seed says where in it a layer reads, so a layer holds no tables.
+const field = /* @__PURE__ */ perlin2d.create(0);
+
+// A channel reads along a row of the field, mid-cell and so off the lattice lines, where the gradients can become
+// degenerate. The rows of a layer are two cells apart, so that no two of its channels share a gradient.
+const ROW_SPACING = 2;
+// The field repeats after 256 cells, which leaves 128 such rows for a seed to start from.
+const ROWS = 128;
+// Turns of the golden ratio spread seeds evenly over those rows, whole seeds and fractions alike.
+const SEED_TURN = 0.6180339887498949;
+// Cells a seed slides a layer along its rows. No small multiple of it is a multiple of the 256.
+const SEED_SLIDE = 37.13;
+
+/** One channel's noise at `phase`: channels 0 to 2 move the position, 3 to 5 the rotation. */
+function sample(seed: number, channel: number, phase: number): number {
+  const row = Math.floor(((seed * SEED_TURN) % 1) * ROWS) + channel;
+  return perlin2d.sample(field, phase + seed * SEED_SLIDE, row * ROW_SPACING + 0.5);
+}
 
 const scratchOffset: Vec3 = [0, 0, 0];
 const scratchEuler: Euler = [0, 0, 0, EulerOrder.XYZ];
 const scratchRotation: Quat = [0, 0, 0, 1];
 
 /** Adds Perlin position and rotation noise to `out`, in camera-local space. */
-export function update(
-  out: CameraState,
-  state: BasicMultiChannelPerlinState,
-  params: BasicMultiChannelPerlinParams,
-  dt: number,
-  justActivated: boolean,
-): void {
-  const { channels, positionPhase, rotationPhase } = state;
-  const frequencyStep = dt * params.frequencyGain;
-  positionPhase[0] += frequencyStep * params.positionFrequency[0];
-  positionPhase[1] += frequencyStep * params.positionFrequency[1];
-  positionPhase[2] += frequencyStep * params.positionFrequency[2];
-  rotationPhase[0] += frequencyStep * params.rotationFrequency[0];
-  rotationPhase[1] += frequencyStep * params.rotationFrequency[1];
-  rotationPhase[2] += frequencyStep * params.rotationFrequency[2];
+export function update(out: CameraState, store: BasicMultiChannelPerlin, dt: number): void {
+  const { positionPhase, rotationPhase } = store;
+  const frequencyStep = dt * store.frequencyGain;
+  positionPhase[0] += frequencyStep * store.positionFrequency[0];
+  positionPhase[1] += frequencyStep * store.positionFrequency[1];
+  positionPhase[2] += frequencyStep * store.positionFrequency[2];
+  rotationPhase[0] += frequencyStep * store.rotationFrequency[0];
+  rotationPhase[1] += frequencyStep * store.rotationFrequency[1];
+  rotationPhase[2] += frequencyStep * store.rotationFrequency[2];
 
-  // Start a new activation from the current amplitude instead of stale damping state.
-  if (justActivated) damping.reset(state.amplitudeGainDamper);
-
-  if (damping.isInstant(params.amplitudeDamping)) {
-    state.effectiveAmplitudeGain = params.amplitudeGain;
+  if (damping.isInstant(store.amplitudeDamping)) {
+    store.effectiveAmplitudeGain = store.amplitudeGain;
   } else {
-    state.amplitudeGainDamper.value = state.effectiveAmplitudeGain;
-    state.effectiveAmplitudeGain = damping.damp(
-      state.amplitudeGainDamper,
-      params.amplitudeGain,
-      params.amplitudeDamping,
+    store.amplitudeGainDamper.value = store.effectiveAmplitudeGain;
+    store.effectiveAmplitudeGain = damping.damp(
+      store.amplitudeGainDamper,
+      store.amplitudeGain,
+      store.amplitudeDamping,
       dt,
     ).value;
   }
-  const gain = state.effectiveAmplitudeGain;
-  const { positionAmplitude, rotationAmplitude } = params;
+  const gain = store.effectiveAmplitudeGain;
+  const { positionAmplitude, rotationAmplitude, seed } = store;
 
   // A part with no amplitude adds nothing, so skip sampling it.
   if (positionAmplitude[0] !== 0 || positionAmplitude[1] !== 0 || positionAmplitude[2] !== 0) {
     vec3.set(
       scratchOffset,
-      perlin2d.sample(channels[0], positionPhase[0], sampleY) * positionAmplitude[0],
-      perlin2d.sample(channels[1], positionPhase[1], sampleY) * positionAmplitude[1],
-      perlin2d.sample(channels[2], positionPhase[2], sampleY) * positionAmplitude[2],
+      sample(seed, 0, positionPhase[0]) * positionAmplitude[0],
+      sample(seed, 1, positionPhase[1]) * positionAmplitude[1],
+      sample(seed, 2, positionPhase[2]) * positionAmplitude[2],
     );
     vec3.scale(scratchOffset, scratchOffset, gain);
     vec3.transformQuat(scratchOffset, scratchOffset, out.quaternion);
@@ -121,12 +120,9 @@ export function update(
   }
 
   if (rotationAmplitude[0] !== 0 || rotationAmplitude[1] !== 0 || rotationAmplitude[2] !== 0) {
-    scratchEuler[0] =
-      degreesToRadians(perlin2d.sample(channels[3], rotationPhase[0], sampleY) * rotationAmplitude[0]) * gain;
-    scratchEuler[1] =
-      degreesToRadians(perlin2d.sample(channels[4], rotationPhase[1], sampleY) * rotationAmplitude[1]) * gain;
-    scratchEuler[2] =
-      degreesToRadians(perlin2d.sample(channels[5], rotationPhase[2], sampleY) * rotationAmplitude[2]) * gain;
+    scratchEuler[0] = degreesToRadians(sample(seed, 3, rotationPhase[0]) * rotationAmplitude[0]) * gain;
+    scratchEuler[1] = degreesToRadians(sample(seed, 4, rotationPhase[1]) * rotationAmplitude[1]) * gain;
+    scratchEuler[2] = degreesToRadians(sample(seed, 5, rotationPhase[2]) * rotationAmplitude[2]) * gain;
     quat.multiply(out.quaternion, out.quaternion, quat.fromEuler(scratchRotation, scratchEuler));
   }
 }

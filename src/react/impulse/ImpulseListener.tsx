@@ -2,6 +2,7 @@ import { useThree } from '@react-three/fiber';
 import { useEffect, useImperativeHandle, useState, type Ref } from 'react';
 
 import * as impulseListener from '../../core/impulse/impulseListener';
+import { impulseField } from '../../core/impulse/ImpulseField';
 import { ImpulseListenerNoise, type ImpulseListenerOptions } from '../../core/impulse/ImpulseListenerNoise';
 
 import { assignChanged } from '../assignChanged';
@@ -23,17 +24,23 @@ export type ImpulseListenerProps = Omit<ImpulseListenerOptions, 'shake'> & {
 };
 
 /** Adds impulse-driven camera shake and kick. */
-export function ImpulseListener({ shake, enabled = true, ref, ...settings }: ImpulseListenerProps) {
+export function ImpulseListener({
+  shake,
+  enabled = true,
+  field = impulseField,
+  ref,
+  ...settings
+}: ImpulseListenerProps) {
   const camera = useVirtualCamera();
   const invalidate = useThree((state) => state.invalidate);
-  const params = impulseListener.createParams(settings);
-  const [listener] = useState(() => new ImpulseListenerNoise(params));
-  assignChanged(listener, { ...params, enabled });
+  const params = impulseListener.create(settings);
+  const [listener] = useState(() => new ImpulseListenerNoise({ ...params, field }));
+  assignChanged(listener, { ...params, field, enabled });
 
   useImperativeHandle(ref, () => listener, [listener]);
   useInvalidateOnRender();
   useEffect(() => camera.addNoise(listener), [camera, listener]);
-  useEffect(() => params.field.subscribeImpulses(invalidate), [params.field, invalidate]);
+  useEffect(() => field.subscribeImpulses(invalidate), [field, invalidate]);
 
   return shake ? <ImpulseListenerShake listener={listener} {...shake} /> : null;
 }

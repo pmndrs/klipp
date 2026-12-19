@@ -6,7 +6,7 @@ import * as targetPose from '../../src/core/targetPose';
 import type { CameraState } from '../../src/core/cameraState';
 import type { TargetPose } from '../../src/core/targetPose';
 
-export type Step = (out: CameraState, dt: number, justActivated: boolean) => unknown;
+export type Step = (out: CameraState, dt: number) => unknown;
 
 /** Runs a piece and its function side by side on one pose that moves and turns every frame. */
 export function expectSameAs(piece: (pose: TargetPose) => { update: Step }, fn: (pose: TargetPose) => Step) {
@@ -20,8 +20,8 @@ export function expectSameAs(piece: (pose: TargetPose) => { update: Step }, fn: 
   for (let i = 0; i < 30; i++) {
     vec3.set(pose.position, Math.sin(i * 0.2) * 4, 0, -i * 0.3);
     quat.setAxisAngle(pose.rotation, [0, 1, 0], i * 0.1);
-    a.step(a.out, 1 / 60, i === 0);
-    b.step(b.out, 1 / 60, i === 0);
+    a.step(a.out, 1 / 60);
+    b.step(b.out, 1 / 60);
     expect(a.out).toEqual(b.out);
   }
 }

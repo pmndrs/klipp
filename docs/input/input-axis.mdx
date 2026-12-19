@@ -15,7 +15,7 @@ An `InputAxis` is one value the user controls, like `pan` on [`PanTilt`](/aim/pa
 | `range` | `[min, max]` limits, or `null` for none. | `null` |
 | `wrap` | Loop around at the edges of `range` instead of stopping. | `false` |
 | `damping` | Seconds to catch up with the input. See [Damping](/getting-started/core-concepts#damping). | `0` |
-| `maxSpeed` | Maximum change per second. | `Infinity` |
+| `maxSpeed` | Maximum change per second. | `null` (no limit) |
 | `recentering` | Return to `center` after a while without input. See [Recentering](#recentering). | off |
 | `autoMove` | Move on its own after a while without input. See [Auto move](#auto-move). | off |
 | `autoNormalize` | With `wrap` on, bring `value` back inside `range` after each drag. | `false` |

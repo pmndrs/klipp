@@ -7,7 +7,7 @@ import * as targetPose from '../../../src/core/targetPose';
 import { angleBetween, yaw } from '../mathHelpers';
 
 function setup(damping = 0) {
-  const state = tracker.createState();
+  const state = tracker.create();
   const params: tracker.TrackerParams = {
     bindingMode: 'worldSpace',
     damping,
@@ -118,9 +118,9 @@ describe('tracker.trackTarget', () => {
     expect(Math.abs(quat.dot(orientation, target.rotation))).toBeCloseTo(1, 9);
   });
 
-  it('eases from a primed point instead of snapping', () => {
+  it('eases from the point it starts from instead of snapping', () => {
     const { state, point, track } = setup(0.5);
-    tracker.prime(state, [-20, 0, 0], [0, 0, 10], quat.create());
+    tracker.start(state, [-20, 0, 0], [0, 0, 10], quat.create());
     track([0, 0, 10]);
     expect(point[0]).toBeGreaterThan(-20);
     expect(point[0]).toBeLessThan(0);

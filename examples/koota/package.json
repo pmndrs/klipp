@@ -1,0 +1,13 @@
+{
+  "name": "klipp-koota-example",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test FollowCamera.test.ts",
+    "typecheck": "tsc --ignoreConfig --noEmit --strict --module nodenext --target es2023 --allowImportingTsExtensions --types node *.ts"
+  },
+  "dependencies": {
+    "@pmndrs/klipp": "file:../..",
+    "koota": "0.7.0-canary.6a7de31"
+  }
+}

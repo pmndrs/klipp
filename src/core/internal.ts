@@ -40,8 +40,8 @@ export const leave = Symbol('leave');
 export const rejoin = Symbol('rejoin');
 /** Tell a camera that was leaving that it is out of the shot, so it stops running. */
 export const left = Symbol('left');
-/** Start a camera, or every camera in a mixer, fresh on the next run, like a first activation. */
-export const startFresh = Symbol('startFresh');
+/** End a camera's run, including its children, without changing group membership. */
+export const stopRun = Symbol('stopRun');
 /** Whether a camera has run since it last started fresh, so its state holds a shot of its own. */
 export const started = Symbol('started');
 /** The cameras a mixer holds, taking part or not. */

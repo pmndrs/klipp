@@ -1,12 +1,12 @@
 import { quat, vec3, type Quat, type Vec3 } from 'math';
 
-import * as basis from '../basis';
+import { dataSchema, objectSchema, standardSchema, dampingProperty } from '../dataSchema';
 import type { TargetPose } from '../targetPose';
 
 import * as damping from '../damping/damping';
 import type { DamperState, DampingConstant, Vector3DamperState } from '../damping/damping';
 
-import type { BindingMode } from './BindingMode';
+import { bindingModes, inspectOrientation, type BindingMode } from './BindingMode';
 import { safeFromToRotation } from './safeFromToRotation';
 
 export type TrackerParams = {
@@ -17,7 +17,7 @@ export type TrackerParams = {
   /** Response time for turning with the target, for every `bindingMode` but `worldSpace`. */
   rotationDamping: DampingConstant;
   /** Maximum damping speed, in world units/sec. */
-  maxSpeed: number;
+  maxSpeed: number | null;
 };
 
 export type TrackerState = {
@@ -36,17 +36,27 @@ export type TrackerState = {
   up: Vec3;
 };
 
-export const createState = (): TrackerState => ({
+export const create = (): TrackerState => ({
   trackedPoint: [0, 0, 0],
   previousOffset: [0, 0, 0],
   hasPrevious: false,
   damper: damping.createVector3State(),
   orientation: [0, 0, 0, 1],
-  rotationDamper: damping.createState(),
+  rotationDamper: damping.create(),
   assignedRotation: [0, 0, 0, 1],
   assigned: false,
   up: [0, 1, 0],
 });
+
+export const paramsSchema = /* @__PURE__ */ standardSchema<TrackerParams>(() =>
+  objectSchema({
+    bindingMode: { enum: bindingModes },
+    damping: dampingProperty(),
+    rotationDamping: dampingProperty(),
+    maxSpeed: { type: ['number', 'null'] },
+  }),
+);
+export const schema = /* @__PURE__ */ dataSchema(create);
 
 /** Makes the next `trackTarget` snap to the target. */
 export function reset(state: TrackerState): void {
@@ -56,7 +66,7 @@ export function reset(state: TrackerState): void {
 }
 
 /** Makes the next `trackTarget` ease from `point` and `orientation` instead of snapping to the target. */
-export function prime(state: TrackerState, point: Vec3, offset: Vec3, orientation: Quat): void {
+export function start(state: TrackerState, point: Vec3, offset: Vec3, orientation: Quat): void {
   reset(state);
   vec3.copy(state.trackedPoint, point);
   vec3.copy(state.previousOffset, offset);
@@ -71,7 +81,6 @@ export const needsTargetRotation = (state: Pick<TrackerState, 'assigned'>, bindi
   bindingMode !== 'worldSpace' && !(bindingMode === 'lockToTargetOnAssign' && state.assigned);
 
 const origin: Vec3 = [0, 0, 0];
-const scratchForward: Vec3 = [0, 0, 0];
 
 /** The rotation `bindingMode` applies to offsets around `target`. Captures it on entering `lockToTargetOnAssign`. */
 export function referenceOrientation(
@@ -80,30 +89,11 @@ export function referenceOrientation(
   bindingMode: BindingMode,
   target: TargetPose,
 ): Quat {
-  if (bindingMode !== 'lockToTargetOnAssign') state.assigned = false;
-  if (bindingMode === 'worldSpace') return basis.upFrame(out, state.up);
-
-  if (bindingMode === 'lockToTargetOnAssign') {
-    if (!state.assigned) {
-      state.assigned = true;
-      if (target.hasRotation) quat.copy(state.assignedRotation, target.rotation);
-      else basis.upFrame(state.assignedRotation, state.up);
-    }
-    return quat.copy(out, state.assignedRotation);
-  }
-
-  if (!target.hasRotation) return basis.upFrame(out, state.up);
-  quat.copy(out, target.rotation);
-
-  if (bindingMode === 'lockToTarget') return out;
-
-  vec3.transformQuat(scratchForward, basis.forward, out);
-  if (bindingMode === 'lockToTargetWithWorldUp') {
-    vec3.scaleAndAdd(scratchForward, scratchForward, state.up, -vec3.dot(scratchForward, state.up));
-  }
-  if (vec3.squaredLength(scratchForward) < 1e-10) return out; // degenerate (straight up/down): keep the full rotation
-  vec3.normalize(scratchForward, scratchForward);
-  return quat.targetTo(out, origin, scratchForward, state.up);
+  inspectOrientation(out, state, bindingMode, target);
+  const assign = bindingMode === 'lockToTargetOnAssign';
+  if (assign && !state.assigned) quat.copy(state.assignedRotation, out);
+  state.assigned = assign;
+  return out;
 }
 
 const scratchGoal: Vec3 = [0, 0, 0];

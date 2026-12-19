@@ -24,14 +24,13 @@ const isRated = (camera: VirtualCameraBase): boolean => camera.active && camera[
  * rating of its last run.
  */
 export class ClearShot extends CameraManager implements ClearShotParams, KlippParams {
-  declare activateAfter: number;
-  declare minDuration: number;
   /** Blend between children that has no `customBlends` entry. */
   declare defaultBlend: BlendDefinition;
   /** Blends between particular children. */
   declare customBlends: CustomBlend[];
 
-  readonly choice = clearShot.createState();
+  /** The record `clearShot` works on: `activateAfter`, `minDuration` and the history of the choice. */
+  readonly store: clearShot.ShotChoice;
   private restarted = false;
 
   constructor(
@@ -39,12 +38,23 @@ export class ClearShot extends CameraManager implements ClearShotParams, KlippPa
     { activateAfter, minDuration, defaultBlend, customBlends, ...options }: ClearShotOptions = {},
   ) {
     super(name, options);
-    Object.assign(
-      this,
-      clearShot.createParams({ activateAfter, minDuration }),
-      klippState.createParams({ defaultBlend, customBlends }),
-    );
+    this.store = clearShot.create({ activateAfter, minDuration });
+    Object.assign(this, klippState.createParams({ defaultBlend, customBlends }));
     this.addEventListener('activated', () => (this.restarted = true));
+  }
+
+  get activateAfter(): number {
+    return this.store.activateAfter;
+  }
+  set activateAfter(value: number) {
+    this.store.activateAfter = value;
+  }
+
+  get minDuration(): number {
+    return this.store.minDuration;
+  }
+  set minDuration(value: number) {
+    this.store.minDuration = value;
   }
 
   // A child without a rating runs at once, whatever its `standbyUpdate`.
@@ -52,8 +62,8 @@ export class ClearShot extends CameraManager implements ClearShotParams, KlippPa
     return super.contributes(camera) || !camera[started];
   }
 
-  protected override runChildren(dt: number, justActivated: boolean): boolean {
-    if (!justActivated) return super.runChildren(dt, justActivated) || this.waitsOnScreen();
+  protected override runChildren(dt: number): boolean {
+    if (this[started]) return super.runChildren(dt) || this.waitsOnScreen();
     // Every child rates its shot first, so the first one on screen is already the best.
     this.restarted = true;
     const stillInFlight = this.children[runCameras](dt);
@@ -63,7 +73,7 @@ export class ClearShot extends CameraManager implements ClearShotParams, KlippPa
 
   // A switch waiting for `activateAfter` or `minDuration` needs frames, but only on screen: activation starts over.
   private waitsOnScreen(): boolean {
-    return this.choice.pending !== null && this.isActiveOnScreen();
+    return this.store.pending !== null && this.isActiveOnScreen();
   }
 
   protected chooseCamera(dt: number): string | null {
@@ -71,9 +81,9 @@ export class ClearShot extends CameraManager implements ClearShotParams, KlippPa
     this.restarted = false;
     this.children.defaultBlend = restarted ? cutIn : this.defaultBlend;
     this.children.customBlends = restarted ? noCustomBlends : this.customBlends;
-    if (restarted) clearShot.reset(this.choice);
+    if (restarted) clearShot.reset(this.store);
     const current = this.children.activeCameraName;
     const best = clearShot.best(this.children[members], current, isRated);
-    return clearShot.choose(this.choice, this, restarted ? null : current, best, dt);
+    return clearShot.choose(this.store, restarted ? null : current, best, dt);
   }
 }

@@ -67,7 +67,7 @@ group('ImpulseListenerNoise.update @impulse', () => {
     const out = cameraState.create();
     yield () => {
       clock[0] += 0.016;
-      listener.update(out, 0.016, false);
+      listener.update(out, 0.016);
       return out.position[0];
     };
   });
@@ -85,7 +85,7 @@ group('ImpulseListenerNoise.update @impulse', () => {
     const out = cameraState.create();
     yield () => {
       clock[0] += 0.016;
-      listener.update(out, 0.016, false);
+      listener.update(out, 0.016);
       return out.position[0];
     };
   });
@@ -99,7 +99,7 @@ group('ImpulseListenerNoise.update @impulse', () => {
     const out = cameraState.create();
     yield () => {
       clock[0] += 0.016;
-      listener.update(out, 0.016, false);
+      listener.update(out, 0.016);
       return out.position[0];
     };
   });

@@ -1,18 +1,24 @@
 import { clamp, quat, vec3, vec4, type Quat, type Vec3 } from 'math';
 import { spring, type Spring } from 'math/time';
 
+import { dampingProperty, dataSchema, standardSchema } from '../dataSchema';
+
 /** Damping time, optionally asymmetric for widening and narrowing gaps. */
 export type DampingConstant = number | { into: number; from: number };
+
+export const constantSchema = /* @__PURE__ */ standardSchema<DampingConstant>(dampingProperty);
 
 /** Damper memory: a math `Spring<number>` plus asymmetric damping and snap state. */
 export type DamperState = Spring<number> & { previousDistance: number; hasUpdated: boolean };
 
-export const createState = (value = 0): DamperState => ({
+export const create = (value = 0): DamperState => ({
   value,
   velocity: 0,
   previousDistance: 0,
   hasUpdated: false,
 });
+
+export const schema = /* @__PURE__ */ dataSchema(create);
 
 /** Whether `time` moves at once, with no damping. */
 export const isInstant = (time: DampingConstant): boolean => typeof time === 'number' && time <= 0;
@@ -39,7 +45,7 @@ export function damp(
   target: number,
   damping: DampingConstant,
   dt: number,
-  maxSpeed = Infinity,
+  maxSpeed: number | null = null,
   epsilon = EPSILON,
 ): DamperState {
   if (!state.hasUpdated) {
@@ -65,6 +71,7 @@ export function damp(
     typeof damping === 'number' ? damping : distance > state.previousDistance ? damping.into : damping.from;
   state.previousDistance = distance;
 
+  maxSpeed ??= Infinity;
   if (smoothTime <= 0 && dt > 0 && maxSpeed === Infinity) {
     state.value = target;
     state.velocity = 0;
@@ -90,10 +97,12 @@ export function damp(
 export type Vector3DamperState = { x: DamperState; y: DamperState; z: DamperState };
 
 export const createVector3State = (): Vector3DamperState => ({
-  x: createState(),
-  y: createState(),
-  z: createState(),
+  x: create(),
+  y: create(),
+  z: create(),
 });
+
+export const vector3StateSchema = /* @__PURE__ */ dataSchema(createVector3State);
 
 /** Reset all three component dampers. */
 export function resetVector3(state: Vector3DamperState): void {
@@ -118,11 +127,12 @@ export function dampVector3(
   target: Vec3,
   damping: DampingConstant,
   dt: number,
-  maxSpeed = Infinity,
+  maxSpeed: number | null = null,
 ): Vec3 {
   if (isInstant(damping)) return vec3.copy(out, target);
 
   let goal = target;
+  maxSpeed ??= Infinity;
   if (maxSpeed !== Infinity && state.x.hasUpdated) {
     const time = Math.max(0.0001, typeof damping === 'number' ? damping : Math.min(damping.into, damping.from));
     const maxChange = maxSpeed * Math.max(time, dt);
@@ -153,7 +163,7 @@ export function dampQuaternion(
   target: Quat,
   damping: DampingConstant,
   dt: number,
-  maxSpeed = Infinity,
+  maxSpeed: number | null = null,
 ): Quat {
   if (isInstant(damping)) return vec4.copy(out, target);
 

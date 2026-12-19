@@ -11,13 +11,34 @@ export type CameraOffsetOptions = Partial<CameraOffsetParams>;
 export class CameraOffsetExtension implements CameraOffsetParams {
   /** `false` skips it, keeping its place in the camera. Enabled again, it starts over. */
   enabled = true;
-  declare offset: Vec3;
-  declare preserveComposition: boolean;
-  declare orthographic: boolean;
+
+  /** The record `cameraOffset` works on. */
+  readonly store: cameraOffset.CameraOffsetParams;
 
   constructor(options?: CameraOffsetOptions) {
-    Object.assign(this, cameraOffset.createParams(options));
+    this.store = cameraOffset.create(options);
   }
 
-  update = (out: CameraState): void => cameraOffset.update(out, this);
+  get offset(): Vec3 {
+    return this.store.offset;
+  }
+  set offset(value: Vec3) {
+    this.store.offset = value;
+  }
+
+  get preserveComposition(): boolean {
+    return this.store.preserveComposition;
+  }
+  set preserveComposition(value: boolean) {
+    this.store.preserveComposition = value;
+  }
+
+  get orthographic(): boolean {
+    return this.store.orthographic;
+  }
+  set orthographic(value: boolean) {
+    this.store.orthographic = value;
+  }
+
+  update = (out: CameraState): void => cameraOffset.update(out, this.store);
 }

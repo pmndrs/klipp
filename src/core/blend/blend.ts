@@ -2,13 +2,21 @@ import { clamp, vec4, type Vec3 } from 'math';
 
 import * as cameraState from '../cameraState';
 import type { CameraState } from '../cameraState';
+import { dataSchema, list, nullable } from '../dataSchema';
 
 import * as damping from '../damping/damping';
 import type { DamperState } from '../damping/damping';
 
-import type { BlendDefinition, CustomBlend } from './BlendDefinition';
+import { BlendCurves } from './BlendCurves';
+import { definitionSchema, type BlendDefinition, type CustomBlend } from './BlendDefinition';
 import { BlendHints } from './BlendHints';
-import { createAngleContinuity, resetAngleContinuity, type AngleContinuity } from './lerpCameraState';
+import {
+  angleContinuitySchema,
+  createAngleContinuity,
+  lerpCameraState,
+  resetAngleContinuity,
+  type AngleContinuity,
+} from './lerpCameraState';
 
 /** A camera a transition blends from, with its share of what it blends from. */
 export type BlendSource<Name> = {
@@ -71,11 +79,29 @@ export const create = <Name>(): BlendState<Name> => ({
     progress: 0,
     weight: 0,
     speed: 0,
-    damper: damping.createState(),
+    damper: damping.create(),
     hints: BlendHints.none,
     angle: createAngleContinuity(),
   },
   output: cameraState.create(),
+});
+
+export { definitionSchema };
+
+const nullableName = () => ({ type: ['string', 'null'] });
+export const sourceSchema = /* @__PURE__ */ dataSchema(() => createSource<string>(), {
+  name: nullableName,
+  angle: angleContinuitySchema,
+});
+export const transitionSchema = /* @__PURE__ */ dataSchema(() => create<string>().transition, {
+  angle: angleContinuitySchema,
+  sources: list(sourceSchema),
+  toName: nullableName,
+  definition: nullable(definitionSchema),
+});
+export const schema = /* @__PURE__ */ dataSchema(() => create<string>(), {
+  liveName: nullableName,
+  transition: transitionSchema,
 });
 
 /** Destination of the active transition, or `liveName` when settled. */
@@ -273,12 +299,13 @@ export function tick<Name>(
       transition.elapsed += dt;
       const rawT = definition.time <= 0 ? 1 : clamp(transition.elapsed / definition.time, 0, 1);
       done = rawT >= 1;
-      t = done ? 1 : definition.curve(rawT);
+      const curve = typeof definition.curve === 'string' ? BlendCurves[definition.curve] : definition.curve;
+      t = done ? 1 : curve(rawT);
     }
 
     if (dt > 0) transition.speed = (t - transition.weight) / dt;
     transition.weight = t;
-    cameraState.lerp(state.output, from, targetState, t, transition.hints, transition.angle, up);
+    lerpCameraState(state.output, from, targetState, t, transition.hints, transition.angle, up);
 
     if (done) {
       state.liveName = transition.toName;
@@ -316,7 +343,7 @@ function mixedSources<Name>(
       continue;
     }
     const share = total > 0 ? source.weight / total : 0;
-    mixed = cameraState.lerp(source.mixed, mixed, sourceState, share, source.hints, source.angle, up);
+    mixed = lerpCameraState(source.mixed, mixed, sourceState, share, source.hints, source.angle, up);
   }
   return mixed ?? transition.from;
 }
@@ -380,7 +407,7 @@ function freezeOldest<Name>(
     }
     const total = first.weight + second.weight;
     const weight = total > 0 ? second.weight / total : 1;
-    cameraState.lerp(second.mixed, firstState, secondState, weight, second.hints, second.angle, up);
+    lerpCameraState(second.mixed, firstState, secondState, weight, second.hints, second.angle, up);
     cameraState.copy(second.lastState, second.mixed);
     second.name = null;
     second.weight += first.weight;

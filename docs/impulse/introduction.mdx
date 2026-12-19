@@ -7,13 +7,13 @@ nav: 55
 Fire an impulse from anywhere in your game, and every camera with an `ImpulseListener`, a [Noise](/noise/introduction), reacts to it. Impulses live in an `ImpulseField`, and the shared `impulseField` is enough unless you want separate streams:
 
 ```ts
-import { impulseField, ImpulseShapes } from '@pmndrs/klipp';
+import { impulseField } from '@pmndrs/klipp';
 
 function onExplosion(position: [number, number, number]) {
   impulseField.generate({
     position,
     direction: [0, 0.5, 0],
-    shape: ImpulseShapes.explosion,
+    shape: 'explosion',
     radius: 5,
     dissipationDistance: 15,
   });
@@ -26,7 +26,7 @@ function onExplosion(position: [number, number, number]) {
 | ------ | ----------- | ------- |
 | `position` | Where the impulse happens, in world space. | |
 | `direction` | Which way and how far the camera gets pushed at the peak. | `[0, 0, 0]` |
-| `shape` | How the strength changes over time: `ImpulseShapes.recoil`, `bump`, `explosion`, `rumble`, or your own `(t) => number`. | `ImpulseShapes.bump` |
+| `shape` | How the strength changes over time: `'recoil'`, `'bump'`, `'explosion'`, `'rumble'`, or your own `(t) => number`. | `'bump'` |
 | `duration` | Length in seconds. | `0.4` |
 | `radius` | Distance from `position` where it's felt at full strength. | `0` |
 | `dissipationDistance` | Distance past `radius` over which it fades out. `0` means it's felt everywhere. | `0` |
@@ -75,7 +75,7 @@ camera.addNoise(new ImpulseListenerNoise({ shake }));
 **Camera-relative**
 
 ```ts
-impulseField.generate({ position: [0, 0, 0], direction: [0, 0.3, 0.1], shape: ImpulseShapes.recoil });
+impulseField.generate({ position: [0, 0, 0], direction: [0, 0.3, 0.1], shape: 'recoil' });
 
 camera.addNoise(new ImpulseListenerNoise({ cameraSpace: true }));
 ```
@@ -102,7 +102,7 @@ camera.addNoise(new ImpulseListenerNoise({ shake }));
 **Camera-relative**
 
 ```ts
-impulseField.generate({ position: [0, 0, 0], direction: [0, 0.3, 0.1], shape: ImpulseShapes.recoil });
+impulseField.generate({ position: [0, 0, 0], direction: [0, 0.3, 0.1], shape: 'recoil' });
 
 camera.addNoise(new ImpulseListenerNoise({ cameraSpace: true }));
 ```

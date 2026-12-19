@@ -53,7 +53,7 @@ export function ShowcaseBar({
   useFrame(() => {
     const camera = sequence.current;
     if (!camera) return;
-    const { index, held } = camera.sequence;
+    const { index, held } = camera.store;
     const blending = camera.children.isBlending;
     camera.instructions.forEach(({ hold }, i) => {
       const holding = blending ? 0 : hold > 0 ? Math.min(1, held / hold) : 1;

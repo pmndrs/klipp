@@ -2,6 +2,7 @@ import { clamp } from 'math';
 
 import * as cameraSpace from '../cameraSpace';
 import type { CameraState } from '../cameraState';
+import { objectSchema, standardSchema, vector } from '../dataSchema';
 
 import * as groupFraming from '../extension/groupFraming';
 import type { GroupFramingParams } from '../extension/groupFraming';
@@ -14,6 +15,14 @@ export type DebugZone = {
   /** Which setting the zone shows, which also picks its style. */
   kind: 'deadZone' | 'hardLimit' | 'groupFraming';
 };
+
+export const schema = /* @__PURE__ */ standardSchema<DebugZone>((options) =>
+  objectSchema({
+    screenPosition: vector(options, 2),
+    size: vector(options, 2),
+    kind: { enum: ['deadZone', 'hardLimit', 'groupFraming'] },
+  }),
+);
 
 /** A composer's hard limit and dead zone as boxes. Both are half-extents around `screenPosition`. */
 export function composer(

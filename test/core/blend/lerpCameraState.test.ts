@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import * as cameraState from '../../../src/core/cameraState';
 import { lookRotation } from '../../../src/core/aim/lookRotation';
 import { BlendHints } from '../../../src/core/blend/BlendHints';
-import { createAngleContinuity } from '../../../src/core/blend/lerpCameraState';
+import { createAngleContinuity, lerpCameraState } from '../../../src/core/blend/lerpCameraState';
 import type { CameraState } from '../../../src/core/cameraState';
 
 import { angleBetween, forwardDot, lookAtQuaternion, yaw } from '../mathHelpers';
@@ -29,7 +29,7 @@ function makeState(overrides: Partial<CameraState> = {}): CameraState {
   };
 }
 
-describe('cameraState.lerp', () => {
+describe('lerpCameraState', () => {
   const a = makeState({ position: [0, 0, 0], fov: 40, orthographicSize: 2, near: 0.1, far: 100, viewOffset: [0, 0] });
   const b = makeState({
     position: [10, 0, 0],
@@ -49,7 +49,7 @@ describe('cameraState.lerp', () => {
       [5, b],
     ] as const) {
       const out = cameraState.create();
-      cameraState.lerp(out, a, b, t);
+      lerpCameraState(out, a, b, t);
       expect(out.position).toEqual(end.position);
       expect(out.quaternion).toEqual(end.quaternion);
       expect([out.fov, out.orthographicSize, out.near, out.far]).toEqual([
@@ -63,7 +63,7 @@ describe('cameraState.lerp', () => {
 
   it('interpolates position, lens and viewOffset', () => {
     const out = cameraState.create();
-    cameraState.lerp(out, a, b, 0.5);
+    lerpCameraState(out, a, b, 0.5);
     expect(out.position[0]).toBeCloseTo(5, 10);
     expect(out.fov).toBeCloseTo(50, 10);
     expect(out.orthographicSize).toBeCloseTo(4, 10);
@@ -75,7 +75,7 @@ describe('cameraState.lerp', () => {
 
   it('interpolates the shot quality in a straight line', () => {
     const out = cameraState.create();
-    cameraState.lerp(out, makeState({ shotQuality: 0.2 }), makeState({ shotQuality: 1.2 }), 0.25);
+    lerpCameraState(out, makeState({ shotQuality: 0.2 }), makeState({ shotQuality: 1.2 }), 0.25);
     expect(out.shotQuality).toBeCloseTo(0.45, 12);
   });
 
@@ -84,7 +84,7 @@ describe('cameraState.lerp', () => {
     const tiltedB = makeState({ referenceUp: [1, 0, 0] });
     const out = cameraState.create();
 
-    cameraState.lerp(out, tiltedA, tiltedB, 0.5);
+    lerpCameraState(out, tiltedA, tiltedB, 0.5);
 
     expect(vec3.length(out.referenceUp)).toBeCloseTo(1, 10);
     expect(out.referenceUp[0]).toBeGreaterThan(0);
@@ -101,7 +101,7 @@ describe('cameraState.lerp', () => {
 
     const steps: number[] = [];
     for (let i = 0; i <= 20; i++) {
-      cameraState.lerp(out, a, b, i / 20);
+      lerpCameraState(out, a, b, i / 20);
       expect(vec3.length(out.referenceUp)).toBeCloseTo(1, 10);
       if (i > 0) steps.push(angleBetween(previous, out.quaternion));
       quat.copy(previous, out.quaternion);
@@ -113,7 +113,7 @@ describe('cameraState.lerp', () => {
     const aBefore = { position: vec3.clone(a.position), quaternion: quat.clone(a.quaternion) };
     const bBefore = { position: vec3.clone(b.position), quaternion: quat.clone(b.quaternion) };
 
-    cameraState.lerp(cameraState.create(), a, b, 0.3);
+    lerpCameraState(cameraState.create(), a, b, 0.3);
 
     expect(vec3.exactEquals(a.position, aBefore.position)).toBe(true);
     expect(vec4.exactEquals(a.quaternion, aBefore.quaternion)).toBe(true);
@@ -123,7 +123,7 @@ describe('cameraState.lerp', () => {
 
   it('is safe when "out" aliases "a" or "b"', () => {
     const outIsA = makeState({ position: vec3.clone(a.position), fov: a.fov, near: a.near, far: a.far });
-    cameraState.lerp(outIsA, outIsA, b, 0.5);
+    lerpCameraState(outIsA, outIsA, b, 0.5);
     expect(outIsA.position[0]).toBeCloseTo(5, 10);
 
     const outIsB = makeState({
@@ -133,7 +133,7 @@ describe('cameraState.lerp', () => {
       near: b.near,
       far: b.far,
     });
-    cameraState.lerp(outIsB, a, outIsB, 0.5);
+    lerpCameraState(outIsB, a, outIsB, 0.5);
     expect(outIsB.position[0]).toBeCloseTo(5, 10);
   });
 
@@ -147,11 +147,11 @@ describe('cameraState.lerp', () => {
 
       const outWithFlippedB = cameraState.create();
       vec4.copy(outWithFlippedB.quaternion, previousOutput);
-      cameraState.lerp(outWithFlippedB, a, makeState({ quaternion: flipped }), 0.5);
+      lerpCameraState(outWithFlippedB, a, makeState({ quaternion: flipped }), 0.5);
 
       const outWithNormalB = cameraState.create();
       vec4.copy(outWithNormalB.quaternion, previousOutput);
-      cameraState.lerp(outWithNormalB, a, makeState({ quaternion: quat.clone(previousOutput) }), 0.5);
+      lerpCameraState(outWithNormalB, a, makeState({ quaternion: quat.clone(previousOutput) }), 0.5);
 
       // without the fix, a plain slerp's dot(a, b) check would re-derive its OWN sign for
       // whichever "b" it was handed, based on the frozen `a` - not on continuity with `out` - so the two
@@ -174,7 +174,7 @@ describe('cameraState.lerp', () => {
         quat.setAxisAngle(live.quaternion, axis, angle);
         const before = quat.clone(out.quaternion);
 
-        cameraState.lerp(out, from, live, 0.5, BlendHints.none, continuity); // fixed t: isolates "b moves"
+        lerpCameraState(out, from, live, 0.5, BlendHints.none, continuity); // fixed t: isolates "b moves"
 
         expect(angleBetween(before, out.quaternion)).toBeLessThan(0.2);
       }
@@ -187,7 +187,7 @@ describe('cameraState.lerp', () => {
       quat.setAxisAngle(to.quaternion, [0, 1, 0], Math.PI / 3);
       vec4.negate(out.quaternion, to.quaternion);
 
-      cameraState.lerp(out, from, to, 0.5);
+      lerpCameraState(out, from, to, 0.5);
 
       expect(angleBetween(from.quaternion, out.quaternion)).toBeCloseTo(Math.PI / 6, 9);
     });
@@ -217,11 +217,11 @@ describe('cameraState.lerp', () => {
       const radiusB = vec3.distance(orbitingB.position, target);
 
       const spherical = cameraState.create();
-      cameraState.lerp(spherical, orbitingA, orbitingB, 0.5, BlendHints.sphericalPosition);
+      lerpCameraState(spherical, orbitingA, orbitingB, 0.5, BlendHints.sphericalPosition);
       expect(vec3.distance(spherical.position, target)).toBeCloseTo((radiusA + radiusB) / 2, 10);
 
       const linear = cameraState.create();
-      cameraState.lerp(linear, orbitingA, orbitingB, 0.5);
+      lerpCameraState(linear, orbitingA, orbitingB, 0.5);
       // real bug this fixes: without the hint, a linear lerp between two points on a sphere cuts inside
       // it, landing at a distance from the target that doesn't match either endpoint's radius
       expect(vec3.distance(linear.position, target)).not.toBeCloseTo((radiusA + radiusB) / 2, 1);
@@ -242,15 +242,15 @@ describe('cameraState.lerp', () => {
         [back, front],
       ]) {
         const out = cameraState.create();
-        cameraState.lerp(out, from, to, 0.5, BlendHints.sphericalPosition);
+        lerpCameraState(out, from, to, 0.5, BlendHints.sphericalPosition);
         expect(forwardDot(out.quaternion, out.position, target)).toBeCloseTo(1, 9);
-        cameraState.lerp(out, from, to, 1, BlendHints.sphericalPosition);
+        lerpCameraState(out, from, to, 1, BlendHints.sphericalPosition);
         expect(angleBetween(out.quaternion, to.quaternion)).toBeCloseTo(0, 6);
       }
 
       const turned = makeState({ ...orbitingA, quaternion: yaw(90), hasLookAtTarget: false });
       const out = cameraState.create();
-      cameraState.lerp(out, turned, front, 0, BlendHints.sphericalPosition);
+      lerpCameraState(out, turned, front, 0, BlendHints.sphericalPosition);
       expect(angleBetween(out.quaternion, turned.quaternion)).toBeCloseTo(0, 6);
     });
 
@@ -258,29 +258,29 @@ describe('cameraState.lerp', () => {
       const free = makeState({ position: [0, 0, 5] });
       const radiusA = vec3.distance(orbitingA.position, target);
       const out = cameraState.create();
-      cameraState.lerp(out, orbitingA, free, 0.5, BlendHints.sphericalPosition);
+      lerpCameraState(out, orbitingA, free, 0.5, BlendHints.sphericalPosition);
       expect(vec3.distance(out.position, target)).toBeCloseTo((radiusA + 5) / 2, 9);
-      cameraState.lerp(out, orbitingA, free, 1, BlendHints.sphericalPosition);
+      lerpCameraState(out, orbitingA, free, 1, BlendHints.sphericalPosition);
       for (let i = 0; i < 3; i++) expect(out.position[i]).toBeCloseTo(free.position[i], 9);
     });
 
     it('keeps turning with the arc the same way while the side without a target turns past half a turn', () => {
       const free = makeState({ position: [0, 0, 5] });
       const out = cameraState.create();
-      const continuity = { delta: NaN, turn: quat.create() };
+      const continuity = { delta: null, turn: quat.create() };
       for (let angle = 0; angle <= Math.PI * 2; angle += 0.05) {
         quat.setAxisAngle(free.quaternion, [0, 1, 0], angle);
         const before = quat.clone(out.quaternion);
-        cameraState.lerp(out, orbitingA, free, 0.5, BlendHints.sphericalPosition, continuity);
+        lerpCameraState(out, orbitingA, free, 0.5, BlendHints.sphericalPosition, continuity);
         if (angle > 0) expect(angleBetween(before, out.quaternion)).toBeLessThan(0.1);
       }
     });
 
     it('moves in a straight line when neither side has a target', () => {
       const hinted = cameraState.create();
-      cameraState.lerp(hinted, a, b, 0.5, 0b111111);
+      lerpCameraState(hinted, a, b, 0.5, 0b111111);
       const linear = cameraState.create();
-      cameraState.lerp(linear, a, b, 0.5);
+      lerpCameraState(linear, a, b, 0.5);
       expect(hinted.position).toEqual(linear.position);
     });
 
@@ -288,15 +288,15 @@ describe('cameraState.lerp', () => {
       const higher = makeState({ position: [5, 10, 0], target: vec3.clone(target), hasTarget: true });
       const lower = makeState({ position: [0, 0, 5], target: vec3.clone(target), hasTarget: true });
       const out = cameraState.create();
-      cameraState.lerp(out, higher, lower, 0.5, BlendHints.cylindricalPosition);
+      lerpCameraState(out, higher, lower, 0.5, BlendHints.cylindricalPosition);
       expect(out.position[1]).toBeCloseTo(5, 10);
     });
 
     it('sphericalPosition wins when both flags are set', () => {
       const both = cameraState.create();
-      cameraState.lerp(both, orbitingA, orbitingB, 0.5, BlendHints.sphericalPosition | BlendHints.cylindricalPosition);
+      lerpCameraState(both, orbitingA, orbitingB, 0.5, BlendHints.sphericalPosition | BlendHints.cylindricalPosition);
       const sphericalOnly = cameraState.create();
-      cameraState.lerp(sphericalOnly, orbitingA, orbitingB, 0.5, BlendHints.sphericalPosition);
+      lerpCameraState(sphericalOnly, orbitingA, orbitingB, 0.5, BlendHints.sphericalPosition);
       expect(vec3.exactEquals(both.position, sphericalOnly.position)).toBe(true);
     });
 
@@ -318,14 +318,14 @@ describe('cameraState.lerp', () => {
         const radiusB = vec3.distance(mountB.position, target);
         for (const t of steps) {
           const forward = cameraState.create();
-          cameraState.lerp(forward, farAngleA, mountB, t, BlendHints.sphericalPosition);
+          lerpCameraState(forward, farAngleA, mountB, t, BlendHints.sphericalPosition);
           expect(vec3.distance(forward.position, target)).toBeCloseTo(radiusA + (radiusB - radiusA) * t, 9);
           const back = cameraState.create();
-          cameraState.lerp(back, mountB, farAngleA, t, BlendHints.sphericalPosition);
+          lerpCameraState(back, mountB, farAngleA, t, BlendHints.sphericalPosition);
           expect(vec3.distance(back.position, target)).toBeCloseTo(radiusB + (radiusA - radiusB) * t, 9);
         }
         const end = cameraState.create();
-        cameraState.lerp(end, farAngleA, mountB, 1, BlendHints.sphericalPosition);
+        lerpCameraState(end, farAngleA, mountB, 1, BlendHints.sphericalPosition);
         for (let i = 0; i < 3; i++) expect(end.position[i]).toBeCloseTo(mountB.position[i], 9);
       });
 
@@ -335,7 +335,7 @@ describe('cameraState.lerp', () => {
         const radiusB = flat(mountB.position);
         for (const t of steps) {
           const out = cameraState.create();
-          cameraState.lerp(out, farAngleA, mountB, t, BlendHints.cylindricalPosition);
+          lerpCameraState(out, farAngleA, mountB, t, BlendHints.cylindricalPosition);
           expect(flat(out.position)).toBeCloseTo(radiusA + (radiusB - radiusA) * t, 9);
           expect(out.position[1]).toBeCloseTo(3 + (2 - 3) * t, 9);
         }
@@ -350,7 +350,7 @@ describe('cameraState.lerp', () => {
             [above, farAngleA, 1 - t],
           ] as const) {
             const out = cameraState.create();
-            cameraState.lerp(out, from, to, progress, BlendHints.sphericalPosition);
+            lerpCameraState(out, from, to, progress, BlendHints.sphericalPosition);
             expect(Math.atan2(out.position[0], out.position[2])).toBeCloseTo(bearingA, 9);
           }
         }
@@ -378,7 +378,7 @@ describe('cameraState.lerp', () => {
             [behind, front],
           ]) {
             const out = cameraState.create();
-            cameraState.lerp(out, from, to, 0.5, BlendHints.sphericalPosition);
+            lerpCameraState(out, from, to, 0.5, BlendHints.sphericalPosition);
             expect(forwardDot(out.quaternion, out.position, target)).toBeGreaterThan(0.9);
           }
         });
@@ -389,20 +389,20 @@ describe('cameraState.lerp', () => {
           const previous = quat.create();
           for (let i = 0; i <= 100; i++) {
             quat.copy(previous, out.quaternion);
-            cameraState.lerp(out, front, above, i / 100, BlendHints.sphericalPosition);
+            lerpCameraState(out, front, above, i / 100, BlendHints.sphericalPosition);
             if (i > 0) expect(angleBetween(out.quaternion, previous)).toBeLessThan(0.1);
           }
           expect(angleBetween(out.quaternion, above.quaternion)).toBeCloseTo(0, 6);
-          cameraState.lerp(out, front, above, 0, BlendHints.sphericalPosition);
+          lerpCameraState(out, front, above, 0, BlendHints.sphericalPosition);
           expect(angleBetween(out.quaternion, front.quaternion)).toBeCloseTo(0, 6);
         });
 
         it('rotates directly between the two with ignoreTarget', () => {
           const behind = mountAt([0, 0.5, -1.2]);
           const ignoring = cameraState.create();
-          cameraState.lerp(ignoring, front, behind, 0.5, BlendHints.sphericalPosition | BlendHints.ignoreTarget);
+          lerpCameraState(ignoring, front, behind, 0.5, BlendHints.sphericalPosition | BlendHints.ignoreTarget);
           const direct = cameraState.create();
-          cameraState.lerp(direct, front, behind, 0.5);
+          lerpCameraState(direct, front, behind, 0.5);
           expect(angleBetween(ignoring.quaternion, direct.quaternion)).toBeCloseTo(0, 6);
         });
       });
@@ -411,9 +411,9 @@ describe('cameraState.lerp', () => {
         const mountA = makeState({ position: [-5, 3, -5], target: [-5, 3, -5], hasTarget: true });
         for (const t of steps) {
           const hinted = cameraState.create();
-          cameraState.lerp(hinted, mountA, mountB, t, BlendHints.sphericalPosition);
+          lerpCameraState(hinted, mountA, mountB, t, BlendHints.sphericalPosition);
           const linear = cameraState.create();
-          cameraState.lerp(linear, mountA, mountB, t);
+          lerpCameraState(linear, mountA, mountB, t);
           for (let i = 0; i < 3; i++) expect(hinted.position[i]).toBeCloseTo(linear.position[i], 12);
         }
       });
@@ -421,29 +421,29 @@ describe('cameraState.lerp', () => {
 
     it('interpolates the target between two sides that have one, and takes it from the only side that has one', () => {
       const out = cameraState.create();
-      cameraState.lerp(out, orbitingA, makeState({ position: [0, 0, 5], target: [10, 0, 0], hasTarget: true }), 0.5);
+      lerpCameraState(out, orbitingA, makeState({ position: [0, 0, 5], target: [10, 0, 0], hasTarget: true }), 0.5);
       expect(out.hasTarget).toBe(true);
       expect(out.target).toEqual([5, 0, 0]);
 
       const elsewhere = makeState({ position: [0, 0, 5], target: [10, 0, 0], hasTarget: true });
-      cameraState.lerp(out, elsewhere, makeState(), 0.5);
+      lerpCameraState(out, elsewhere, makeState(), 0.5);
       expect(out.hasTarget).toBe(true);
       expect(out.target).toEqual([10, 0, 0]);
-      cameraState.lerp(out, makeState(), elsewhere, 0.5);
+      lerpCameraState(out, makeState(), elsewhere, 0.5);
       expect(out.target).toEqual([10, 0, 0]);
 
-      cameraState.lerp(out, makeState(), makeState(), 0.5);
+      lerpCameraState(out, makeState(), makeState(), 0.5);
       expect(out.hasTarget).toBe(false);
     });
 
     it('has a look-at target only when both sides have one', () => {
       const out = cameraState.create();
       const looking = makeState({ lookAtTarget: [0, 3, 0], hasLookAtTarget: true });
-      cameraState.lerp(out, looking, makeState({ lookAtTarget: [0, 1, 0], hasLookAtTarget: true }), 0.5);
+      lerpCameraState(out, looking, makeState({ lookAtTarget: [0, 1, 0], hasLookAtTarget: true }), 0.5);
       expect(out.hasLookAtTarget).toBe(true);
       expect(out.lookAtTarget).toEqual([0, 2, 0]);
 
-      cameraState.lerp(out, makeState(), looking, 0.5);
+      lerpCameraState(out, makeState(), looking, 0.5);
       expect(out.hasLookAtTarget).toBe(false);
     });
 
@@ -464,11 +464,11 @@ describe('cameraState.lerp', () => {
       ] as const) {
         it(`${name} keeps going the same way round instead of jumping to the other side`, () => {
           const from = around(0);
-          const continuity = { delta: NaN, turn: quat.create() };
+          const continuity = { delta: null, turn: quat.create() };
           const out = cameraState.create();
           let previous = 0;
           for (let degrees = 10; degrees <= 270; degrees += 10) {
-            cameraState.lerp(out, from, around(degrees), 0.5, hints, continuity);
+            lerpCameraState(out, from, around(degrees), 0.5, hints, continuity);
             const step = Math.abs(Math.atan2(Math.sin(bearing(out) - previous), Math.cos(bearing(out) - previous)));
             // `b` moves 10° a step, so halfway between it and `a` moves 5°.
             expect(step).toBeCloseTo(Math.PI / 36, 6);
@@ -479,7 +479,7 @@ describe('cameraState.lerp', () => {
 
       it('starts the way round over when a radius is too small to give an angle', () => {
         const continuity = { delta: 3, turn: quat.create() };
-        cameraState.lerp(
+        lerpCameraState(
           cameraState.create(),
           around(0),
           makeState({ hasTarget: true }),
@@ -487,7 +487,7 @@ describe('cameraState.lerp', () => {
           BlendHints.sphericalPosition,
           continuity,
         );
-        expect(continuity.delta).toBeNaN();
+        expect(continuity.delta).toBeNull();
       });
     });
   });
@@ -527,8 +527,8 @@ describe('cameraState.lerp', () => {
           [free, orbit],
         ]) {
           for (const t of [0.25, 0.5, 0.75]) {
-            const yUp = cameraState.lerp(cameraState.create(), a, b, t, hints);
-            const zUp = cameraState.lerp(cameraState.create(), turn(a), turn(b), t, hints, undefined, [0, 0, 1]);
+            const yUp = lerpCameraState(cameraState.create(), a, b, t, hints);
+            const zUp = lerpCameraState(cameraState.create(), turn(a), turn(b), t, hints, undefined, [0, 0, 1]);
             const expected = turn(yUp);
             for (let i = 0; i < 3; i++) expect(zUp.position[i]).toBeCloseTo(expected.position[i], 9);
             expect(angleBetween(zUp.quaternion, expected.quaternion)).toBeLessThan(1e-6);
@@ -555,7 +555,7 @@ describe('cameraState.lerp', () => {
       const b = stateWithLookAt([0, 0, 5], [0, 0, 0]);
       const out = cameraState.create();
 
-      cameraState.lerp(out, a, b, 0.5); // no hints argument at all
+      lerpCameraState(out, a, b, 0.5); // no hints argument at all
 
       expect(forwardDot(out.quaternion, out.position, out.lookAtTarget)).toBeCloseTo(1, 10);
     });
@@ -566,7 +566,7 @@ describe('cameraState.lerp', () => {
 
       for (let t = 0; t <= 1; t += 0.1) {
         const out = cameraState.create();
-        cameraState.lerp(out, a, b, t); // no position hint - plain cartesian position lerp
+        lerpCameraState(out, a, b, t); // no position hint - plain cartesian position lerp
 
         const expectedTarget = vec3.lerp(vec3.create(), a.lookAtTarget, b.lookAtTarget, t);
         expect(vec3.distance(out.lookAtTarget, expectedTarget)).toBeLessThan(1e-9);
@@ -582,11 +582,11 @@ describe('cameraState.lerp', () => {
       quat.multiply(b.quaternion, b.quaternion, yaw(20));
 
       const outAt0 = cameraState.create();
-      cameraState.lerp(outAt0, a, b, 0);
+      lerpCameraState(outAt0, a, b, 0);
       expect(angleBetween(outAt0.quaternion, a.quaternion)).toBeLessThan(1e-9);
 
       const outAt1 = cameraState.create();
-      cameraState.lerp(outAt1, a, b, 1);
+      lerpCameraState(outAt1, a, b, 1);
       expect(angleBetween(outAt1.quaternion, b.quaternion)).toBeLessThan(1e-9);
     });
 
@@ -599,7 +599,7 @@ describe('cameraState.lerp', () => {
         hasLookAtTarget: true,
       });
       for (const t of [0.5, 0.9, 1]) {
-        const out = cameraState.lerp(cameraState.create(), orbiting, topDown, t);
+        const out = lerpCameraState(cameraState.create(), orbiting, topDown, t);
         expect(quat.length(out.quaternion)).toBeCloseTo(1, 9);
         expect(forwardDot(out.quaternion, out.position, out.lookAtTarget)).toBeCloseTo(1, 9);
       }
@@ -610,7 +610,7 @@ describe('cameraState.lerp', () => {
         lookAtTarget: [1, 0, 0],
         hasLookAtTarget: true,
       });
-      const out = cameraState.lerp(cameraState.create(), orbiting, onTarget, 1);
+      const out = lerpCameraState(cameraState.create(), orbiting, onTarget, 1);
       expect(quat.length(out.quaternion)).toBeCloseTo(1, 9);
       expect(angleBetween(out.quaternion, onTarget.quaternion)).toBeLessThan(1e-9);
     });
@@ -631,7 +631,7 @@ describe('cameraState.lerp', () => {
       for (const [a, b] of pairs) {
         const previous = quat.clone(a.quaternion);
         for (let i = 1; i <= 100; i++) {
-          const out = cameraState.lerp(cameraState.create(), a, b, i / 100);
+          const out = lerpCameraState(cameraState.create(), a, b, i / 100);
           expect(angleBetween(previous, out.quaternion)).toBeLessThan((10 * Math.PI) / 180);
           quat.copy(previous, out.quaternion);
         }
@@ -644,7 +644,7 @@ describe('cameraState.lerp', () => {
       const previous = quat.clone(a.quaternion);
       let largest = 0;
       for (let i = 1; i <= steps; i++) {
-        const out = cameraState.lerp(cameraState.create(), a, b, i / steps);
+        const out = lerpCameraState(cameraState.create(), a, b, i / steps);
         expect(forwardDot(out.quaternion, out.position, out.lookAtTarget)).toBeCloseTo(1, 6);
         largest = Math.max(largest, angleBetween(previous, out.quaternion));
         quat.copy(previous, out.quaternion);
@@ -681,7 +681,7 @@ describe('cameraState.lerp', () => {
         const a = stateWithLookAt(from, [0, 1.5, 0]);
         const b = stateWithLookAt(to, [0, 1.5, 0]);
         for (let i = 0; i <= 100; i++) {
-          const out = cameraState.lerp(cameraState.create(), a, b, i / 100);
+          const out = lerpCameraState(cameraState.create(), a, b, i / 100);
           expect(vec3.distance(out.lookAtTarget, [0, 1.5, 0])).toBeLessThan(1e-12);
           expect(forwardDot(out.quaternion, out.position, out.lookAtTarget)).toBeCloseTo(1, 6);
         }
@@ -697,9 +697,9 @@ describe('cameraState.lerp', () => {
       b.hasTarget = true;
 
       const linear = cameraState.create();
-      cameraState.lerp(linear, a, b, 0.5);
+      lerpCameraState(linear, a, b, 0.5);
       const spherical = cameraState.create();
-      cameraState.lerp(spherical, a, b, 0.5, BlendHints.sphericalPosition);
+      lerpCameraState(spherical, a, b, 0.5, BlendHints.sphericalPosition);
 
       expect(vec3.exactEquals(linear.position, spherical.position)).toBe(false); // position differs...
       // ...but rotation is identically correct in both, since it never depended on the position hint
@@ -713,14 +713,14 @@ describe('cameraState.lerp', () => {
         const b = stateWithLookAt([0, 0, 5], [0, 0, 0]);
 
         const tracked = cameraState.create();
-        cameraState.lerp(tracked, a, b, 0.5);
+        lerpCameraState(tracked, a, b, 0.5);
         const ignored = cameraState.create();
-        cameraState.lerp(ignored, a, b, 0.5, BlendHints.ignoreTarget);
+        lerpCameraState(ignored, a, b, 0.5, BlendHints.ignoreTarget);
 
         expect(angleBetween(ignored.quaternion, tracked.quaternion)).toBeGreaterThan(0.01);
         // matches the plain-slerp fallback exactly - the same path taken when there's no lookAtTarget at all
         const plainSlerpEquivalent = cameraState.create();
-        cameraState.lerp(
+        lerpCameraState(
           plainSlerpEquivalent,
           makeState({ quaternion: a.quaternion }),
           makeState({ quaternion: b.quaternion }),
@@ -734,7 +734,7 @@ describe('cameraState.lerp', () => {
         const b = stateWithLookAt([0, 0, 5], [2, 0, 0]);
         const out = cameraState.create();
 
-        cameraState.lerp(out, a, b, 0.5, BlendHints.ignoreTarget);
+        lerpCameraState(out, a, b, 0.5, BlendHints.ignoreTarget);
 
         expect(out.hasLookAtTarget).toBe(true);
         expect(vec3.distance(out.lookAtTarget, [1, 0, 0])).toBeLessThan(1e-9);
@@ -749,9 +749,9 @@ describe('cameraState.lerp', () => {
         b.hasTarget = true;
 
         const linearWithoutHints = cameraState.create();
-        cameraState.lerp(linearWithoutHints, a, b, 0.5);
+        lerpCameraState(linearWithoutHints, a, b, 0.5);
         const combined = cameraState.create();
-        cameraState.lerp(combined, a, b, 0.5, BlendHints.sphericalPosition | BlendHints.ignoreTarget);
+        lerpCameraState(combined, a, b, 0.5, BlendHints.sphericalPosition | BlendHints.ignoreTarget);
 
         // position still arcs (sphericalPosition applied)...
         expect(vec3.exactEquals(combined.position, linearWithoutHints.position)).toBe(false);

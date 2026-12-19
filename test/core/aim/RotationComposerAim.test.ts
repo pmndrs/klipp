@@ -29,7 +29,7 @@ describe('RotationComposerAim', () => {
     const out = cameraState.create();
     vec3.set(out.position, 0, 0, 10);
     out.hasTarget = true;
-    new RotationComposerAim(pose, { lookAt: 'body', targetOffset: [1, 0, 0] }).update(out, 1 / 60, true);
+    new RotationComposerAim(pose, { lookAt: 'body', targetOffset: [1, 0, 0] }).update(out, 1 / 60);
 
     const expected = cameraState.create();
     vec3.set(expected.position, 0, 0, 10);
@@ -42,7 +42,7 @@ describe('RotationComposerAim', () => {
     const out = cameraState.create();
     quat.setAxisAngle(out.quaternion, [0, 1, 0], 0.5);
     const before = quat.clone(out.quaternion);
-    new RotationComposerAim(targetPose.create(), { lookAt: 'body' }).update(out, 1 / 60, true);
+    new RotationComposerAim(targetPose.create(), { lookAt: 'body' }).update(out, 1 / 60);
     expect(out.quaternion).toEqual(before);
   });
 
@@ -55,7 +55,8 @@ describe('RotationComposerAim', () => {
     const out = cameraState.create();
     out.orthographicSize = 10;
 
-    aim.update(out, 1 / 60, true);
+    aim.stop();
+    aim.update(out, 1 / 60);
 
     expect(out.quaternion.every(Number.isFinite)).toBe(true);
   });
@@ -75,7 +76,7 @@ describe('RotationComposerAim', () => {
     let maxDrift = 0;
     for (let frame = 0; frame < 200; frame++) {
       if (frame >= 60) body.vertical.setValue(Math.floor(frame / 10) % 2 ? -1 : 1);
-      camera.update(out, 1 / 60, frame === 0);
+      camera.update(out, 1 / 60);
       if (frame < 60) continue;
       maxTilt = Math.max(
         maxTilt,
@@ -96,12 +97,13 @@ describe('RotationComposerAim', () => {
     vec3.set(pose.position, 0, 0, -5);
     const aim = new RotationComposerAim(pose, { damping: 1000 });
     const out = cameraState.create();
-    aim.update(out, 1 / 60, true);
+    aim.stop();
+    aim.update(out, 1 / 60);
     const before = quat.copy(quat.create(), out.quaternion);
 
     vec3.set(pose.position, 0, 0, 5);
     quat.setAxisAngle(out.rotationDampingBypass, [0, 1, 0], 0.2);
-    aim.update(out, 1 / 60, false);
+    aim.update(out, 1 / 60);
 
     const expected = quat.multiply(quat.create(), out.rotationDampingBypass, before);
     expect(quat.getAngle(out.quaternion, expected)).toBeLessThan(1e-3);
@@ -112,9 +114,8 @@ describe('RotationComposerAim', () => {
     expectSameAs(
       (pose) => new RotationComposerAim(pose, composed),
       (pose) => {
-        const state = rotationComposer.createState();
-        const params = rotationComposer.createParams(composed);
-        return (out, dt, justActivated) => rotationComposer.update(out, state, params, pose, dt, justActivated);
+        const store = rotationComposer.create(composed);
+        return (out, dt) => rotationComposer.update(out, store, pose, dt);
       },
     );
   });

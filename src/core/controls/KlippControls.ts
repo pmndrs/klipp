@@ -101,7 +101,7 @@ export class KlippControls<T = TargetPose | null, B = ConfinerBounds | null>
   panBounds: B;
   declare distance: number;
   declare minDistance: number;
-  declare maxDistance: number;
+  declare maxDistance: number | null;
   declare panSlowingDistance: number;
   declare infinityDolly: boolean;
   declare panLock: PanLock;
@@ -123,8 +123,7 @@ export class KlippControls<T = TargetPose | null, B = ConfinerBounds | null>
   private readonly pivot = targetPose.create();
   private readonly zoomLimits: [number, number] = [-Infinity, Infinity];
   private readonly zoomPastLimits: [number, number] = [-Infinity, Infinity];
-  private readonly primePosition: Vec3 = [0, 0, 0];
-  private primed = false;
+
   private orthographic = false;
   private viewportHeight = 0;
   private readonly panApplied: [number, number] = [0, 0];
@@ -153,11 +152,14 @@ export class KlippControls<T = TargetPose | null, B = ConfinerBounds | null>
   };
 
   private readonly orbitPiece: BodyPiece = {
-    update: (out, dt, justActivated) => this.updateOrbit(out, dt, justActivated),
-    primeFrom: (position) => {
-      this.orbit.primeFrom(position);
-      vec3.copy(this.primePosition, position);
-      this.primed = true;
+    update: (out, dt) => this.updateOrbit(out, dt),
+    start: (from) => {
+      this.orbit.start(from);
+      this.holdAxes();
+    },
+    stop: () => {
+      this.orbit.stop();
+      this.holdAxes();
     },
     inputAxes: {
       horizontal: this.horizontal,
@@ -190,7 +192,7 @@ export class KlippControls<T = TargetPose | null, B = ConfinerBounds | null>
     this.panBounds = (panBounds ?? null) as B;
     Object.assign(
       this,
-      controls.createParams({ distance, minDistance, maxDistance, panSlowingDistance, infinityDolly, panLock }),
+      controls.create({ distance, minDistance, maxDistance, panSlowingDistance, infinityDolly, panLock }),
     );
     Object.assign(this.orbit, orbitFollow.createParams(orbit));
     controls.applyAxisSettings(this, { horizontal, vertical, zoom, pan });
@@ -274,7 +276,7 @@ export class KlippControls<T = TargetPose | null, B = ConfinerBounds | null>
     this.panToward(scratchGoal, pose, look, frame);
     const direction = vec3.subtract(scratchDirection, position, look);
     const distance = vec3.length(direction);
-    const axes = orbitFollow.axesAlong(this.orbit.state, this.orbit, pose, direction);
+    const axes = orbitFollow.axesAlong(this.orbit.store, pose, direction);
     if (axes) {
       inputAxis.easeTo(this.horizontal, axes[0], damping);
       inputAxis.easeTo(this.vertical, axes[1], damping);
@@ -374,6 +376,7 @@ export class KlippControls<T = TargetPose | null, B = ConfinerBounds | null>
   }
 
   protected override stopped(): void {
+    super.stopped();
     this.dispatchPendingEvents();
     if (this.controlling) this.dispatchEvent({ type: 'controlEnd' });
     if (this.moving) this.dispatchEvent({ type: 'rest' });
@@ -399,7 +402,7 @@ export class KlippControls<T = TargetPose | null, B = ConfinerBounds | null>
   override [attachTo](mixer: CameraMixer | null): void {
     super[attachTo](mixer);
     // A method called before the first frame measures the orbit around the up the camera has now.
-    vec3.copy(this.orbit.state.tracker.up, this.state.referenceUp);
+    vec3.copy(this.orbit.store.tracker.up, this.state.referenceUp);
   }
 
   override [prepare](width: number, height: number, insets: Readonly<Insets>, orthographic: boolean, up: Vec3): void {
@@ -428,7 +431,7 @@ export class KlippControls<T = TargetPose | null, B = ConfinerBounds | null>
 
   /** The orbit's frame for `pose`, the one `pan` is in. */
   private frameOf(pose: TargetPose): Quat {
-    return tracker.referenceOrientation(scratchFrame, this.orbit.state.tracker, this.orbit.bindingMode, pose);
+    return tracker.referenceOrientation(scratchFrame, this.orbit.store.tracker, this.orbit.bindingMode, pose);
   }
 
   /** The pan that puts the center of the orbit at `center` for `pose`. */
@@ -497,7 +500,7 @@ export class KlippControls<T = TargetPose | null, B = ConfinerBounds | null>
     for (let i = 0; i < axes.length; i++) axes[i].holding = true;
   }
 
-  private updateOrbit(out: CameraState, dt: number, justActivated: boolean): boolean {
+  private updateOrbit(out: CameraState, dt: number): boolean {
     const source = this.readSource();
     if (source) {
       vec3.copy(this.pivot.position, source.position);
@@ -506,7 +509,8 @@ export class KlippControls<T = TargetPose | null, B = ConfinerBounds | null>
     }
     const pivot = source ? this.pivot : null;
     const limits = controls.zoomRange(this.zoomLimits, this);
-    const dollyPastLimits = this.infinityDolly && !this.orthographic && this.minDistance <= this.maxDistance;
+    const dollyPastLimits =
+      this.infinityDolly && !this.orthographic && this.minDistance <= (this.maxDistance ?? Infinity);
     this.zoom.range = dollyPastLimits ? this.zoomPastLimits : limits;
     // A range that shrank under a damped zoom would leave it chasing a goal it can't reach.
     const range = this.zoom.range;
@@ -519,22 +523,21 @@ export class KlippControls<T = TargetPose | null, B = ConfinerBounds | null>
       inputAxis.stopEasing(this.vertical);
       inputAxis.stopEasing(this.zoom);
     }
-    if (justActivated || touched || this.movingByMethod()) this.holdAxes();
+    if (touched || this.movingByMethod()) this.holdAxes();
     const panEasing = controls.stepPan(this.panTransition, this.pan, dt);
     const zooming = this.zoom.update(dt);
     const dollyForward = dollyPastLimits ? controls.takeDollyPastLimits(this.zoom, this) : 0;
     const panning = this.updatePan(pivot, dt, dollyForward);
-    if (this.primed && pivot) {
-      this.primed = false;
+    if (this.orbit.store.hasInitialPosition && pivot) {
       const distance = vec3.distance(
-        this.primePosition,
-        orbitFollow.center(scratchCenter, this.orbit.state, this.orbit, pivot),
+        this.orbit.store.initialPosition,
+        orbitFollow.center(scratchCenter, this.orbit.store, pivot),
       );
       if (distance > 0) inputAxis.setValue(this.zoom, this.zoomWithinLimits(controls.zoomAt(this, distance)));
     }
     this.orbit.radius = this.orthographic ? this.distance : controls.distanceAt(this, this.zoom.value);
     this.orbit.target = pivot;
-    const orbiting = this.orbit.update(out, dt, justActivated);
+    const orbiting = this.orbit.update(out, dt);
     return orbiting || zooming || panning || panEasing;
   }
 

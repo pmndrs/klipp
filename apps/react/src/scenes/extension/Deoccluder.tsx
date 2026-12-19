@@ -59,7 +59,7 @@ export function Deoccluder() {
 
   useFrame(() => {
     const hud = hudRef.current;
-    const state = deoccluderRef.current?.state;
+    const state = deoccluderRef.current?.store;
     const controls = controlsRef.current;
     if (!hud || !controls) return;
     const deoccluded = state

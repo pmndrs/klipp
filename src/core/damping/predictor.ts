@@ -1,5 +1,7 @@
 import { vec3, type Vec3 } from 'math';
 
+import { dataSchema } from '../dataSchema';
+
 import * as damping from './damping';
 import type { Vector3DamperState } from './damping';
 
@@ -17,6 +19,8 @@ export const create = (): PredictorState => ({
   velocityDamper: damping.createVector3State(),
   hasPosition: false,
 });
+
+export const schema = /* @__PURE__ */ dataSchema(create);
 
 /** Clear the tracked velocity and position history. */
 export function reset(state: PredictorState): void {

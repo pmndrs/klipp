@@ -9,7 +9,7 @@ const scratchTarget: Quat = [0, 0, 0, 1];
 
 /** Stateful wrapper over `dampQuaternion` for three.js quaternions. */
 export class QuaternionDamper {
-  readonly state = damping.createState();
+  readonly store = damping.create();
 
   update(
     out: Quaternion,
@@ -20,7 +20,7 @@ export class QuaternionDamper {
   ): Quaternion {
     damping.dampQuaternion(
       out.toArray(scratchOut),
-      this.state,
+      this.store,
       target.toArray(scratchTarget),
       dampingTime,
       dt,
@@ -31,6 +31,6 @@ export class QuaternionDamper {
 
   /** Reset the underlying angle spring. */
   reset(): void {
-    damping.reset(this.state);
+    damping.reset(this.store);
   }
 }

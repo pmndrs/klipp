@@ -23,11 +23,14 @@ export function useBasicMultiChannelPerlinNoise({
     positionFrequency: defaultPositionFrequency,
     rotationAmplitude: defaultRotationAmplitude,
     rotationFrequency: defaultRotationFrequency,
+    // Left out, so that a camera given no seed keeps the random one it was created with.
+    seed: _defaultSeed,
     ...params
   } = basicMultiChannelPerlin.createParams(settings);
   const [noise] = useState(() => new BasicMultiChannelPerlinNoiseThree({ ...params, seed }));
   assignChanged(noise, {
     ...params,
+    ...(seed === undefined ? null : { seed }),
     positionAmplitude: resolveVec3([0, 0, 0], positionAmplitude ?? defaultPositionAmplitude),
     positionFrequency: resolveVec3([0, 0, 0], positionFrequency ?? defaultPositionFrequency),
     rotationAmplitude: resolveVec3([0, 0, 0], rotationAmplitude ?? defaultRotationAmplitude),

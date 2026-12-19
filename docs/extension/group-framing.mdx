@@ -15,10 +15,10 @@ Keeps every member on screen by moving the camera closer or farther along its vi
 | `padding` | Extra space around the members, in world units. | `0` |
 | `fitMode` | `'ceiling'` never moves the camera closer than the Body put it, or below the lens's size. `'rigid'` always fits the group exactly. | `'ceiling'` |
 | `framingMode` | What to fit: `'horizontal'`, `'vertical'` or `'horizontalAndVertical'`. | `'horizontalAndVertical'` |
-| `minDistance`, `maxDistance` | How close to the group and how far from it the camera may get, for a perspective camera. | `0`, `Infinity` |
-| `minOrthographicSize`, `maxOrthographicSize` | The smallest and largest `orthographicSize`, for an orthographic camera. | `0`, `Infinity` |
+| `minDistance`, `maxDistance` | How close to the group and how far from it the camera may get, for a perspective camera. | `0`, `null` (no limit) |
+| `minOrthographicSize`, `maxOrthographicSize` | The smallest and largest `orthographicSize`, for an orthographic camera. | `0`, `null` (no limit) |
 | `damping` | Seconds to catch up with the right distance or size. See [Damping](/getting-started/core-concepts#damping). | `0` |
-| `maxSpeed` | Maximum catch-up speed, in units per second. | `Infinity` |
+| `maxSpeed` | Maximum catch-up speed, in units per second. | `null` (no limit) |
 | `screenPosition` | Shifts the view without moving the camera, like to leave room for UI. `[0, 0]` is centered. | `[0, 0]` |
 | `debug` | React only. Draws the padding on screen. See [Debugging](/debugging/introduction). | `false` |
 

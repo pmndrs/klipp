@@ -17,7 +17,7 @@ const factories = {
   'follow.createParams': follow.createParams,
   'groupFraming.createParams': groupFraming.createParams,
   'hardLockToTarget.createParams': hardLockToTarget.createParams,
-  'impulseListener.createParams': impulseListener.createParams,
+  'impulseListener.create': impulseListener.create,
   'inputAxis.createParams': inputAxis.createParams,
   'lens.createParams': lens.createParams,
   'basicMultiChannelPerlin.createParams': basicMultiChannelPerlin.createParams,
@@ -36,8 +36,7 @@ describe('params factories', () => {
 
       expect(make(undefinedSettings)).toEqual(defaults);
       for (const [key, value] of Object.entries(make())) {
-        // the shared impulseField is meant to be shared
-        if (typeof value === 'object' && value !== null && key !== 'field') expect(value).not.toBe(defaults[key]);
+        if (typeof value === 'object' && value !== null) expect(value).not.toBe(defaults[key]);
       }
     },
   );

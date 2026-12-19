@@ -24,7 +24,7 @@ function twoCamerasOnSharedTarget(depth: number, withRegistry: boolean) {
     step();
     if (withRegistry) registry.refresh();
     for (const { follow, look, out } of cameras) {
-      follow.update(out, 0.016, false);
+      follow.update(out, 0.016);
       look.update(out);
     }
     return cameras[0].out.position[0];
@@ -64,7 +64,7 @@ function oneReaderAmong(count: number) {
   return () => {
     step();
     registry.refresh();
-    follow.update(out, 0.016, false);
+    follow.update(out, 0.016);
     return out.position[0];
   };
 }
@@ -95,7 +95,7 @@ group('Target extent reads, PositionComposer on a rotating box @targets', () => 
     const out = cameraState.create();
     yield () => {
       step();
-      body.update(out, 0.016, false);
+      body.update(out, 0.016);
       return out.position[0];
     };
   });
@@ -106,7 +106,7 @@ group('Target extent reads, PositionComposer on a rotating box @targets', () => 
     const out = cameraState.create();
     yield () => {
       step();
-      body.update(out, 0.016, false);
+      body.update(out, 0.016);
       return out.position[0];
     };
   });

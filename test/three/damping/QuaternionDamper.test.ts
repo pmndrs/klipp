@@ -9,7 +9,7 @@ import { QuaternionDamper } from '../../../src/three/damping/QuaternionDamper';
 describe('QuaternionDamper', () => {
   it('matches dampQuaternion step for step, including reset', () => {
     const wrapper = new QuaternionDamper();
-    const state = damping.createState();
+    const state = damping.create();
     const rotation = new Quaternion();
     const tuple: Quat = [0, 0, 0, 1];
     const axis = new Vector3(0.3, 1, 0.2).normalize();

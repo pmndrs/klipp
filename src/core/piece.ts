@@ -1,0 +1,105 @@
+import { quat, vec3, type Quat, type Vec3 } from 'math';
+
+import type { CameraState } from './cameraState';
+import { withDefaults } from './params';
+
+type Shot = Readonly<Partial<CameraState>>;
+
+export type PositionStart = { initialPosition: Vec3; hasInitialPosition: boolean };
+
+export const positionStart = {
+  create: (): PositionStart => ({ initialPosition: [0, 0, 0], hasInitialPosition: false }),
+  keep: ['initialPosition', 'hasInitialPosition'] as const,
+  capture(state: PositionStart, from?: Shot) {
+    state.hasInitialPosition = !!from?.position;
+    if (from?.position) vec3.copy(state.initialPosition, from.position);
+    else vec3.set(state.initialPosition, 0, 0, 0);
+  },
+  take(state: PositionStart) {
+    if (!state.hasInitialPosition) return;
+    state.hasInitialPosition = false;
+    return state.initialPosition;
+  },
+};
+
+export type RotationStart = { initialRotation: Quat; hasInitialRotation: boolean };
+
+export const rotationStart = {
+  create: (): RotationStart => ({ initialRotation: [0, 0, 0, 1], hasInitialRotation: false }),
+  keep: ['initialRotation', 'hasInitialRotation'] as const,
+  capture(state: RotationStart, from?: Shot) {
+    state.hasInitialRotation = !!from?.quaternion;
+    if (from?.quaternion) quat.copy(state.initialRotation, from.quaternion);
+    else quat.identity(state.initialRotation);
+  },
+  take(state: RotationStart) {
+    if (!state.hasInitialRotation) return;
+    state.hasInitialRotation = false;
+    return state.initialRotation;
+  },
+};
+
+// Compile the fixed shape once. Only history fields are visited, even on a flat ECS row.
+function restorer<T extends object>(defaults: T, keep: readonly (keyof T)[] = []): (out: T) => void {
+  const writes: ((out: T) => void)[] = [];
+  for (const key in defaults) {
+    if (keep.includes(key)) continue;
+    const value = defaults[key];
+    if (value !== null && typeof value === 'object') {
+      const restore = restorer<object>(value);
+      writes.push((out) => restore(out[key] as object));
+    } else {
+      writes.push((out) => {
+        out[key] = value;
+      });
+    }
+  }
+  return (out) => {
+    for (let i = 0; i < writes.length; i++) writes[i](out);
+  };
+}
+
+export function defineSettings<P extends object>(defaults: () => P) {
+  function create(overrides?: Partial<P>): P {
+    return withDefaults(defaults(), overrides);
+  }
+  return { create };
+}
+
+export function definePiece<P extends object, S extends object>(
+  settings: () => P,
+  memory: () => S & Record<Extract<keyof S, keyof P>, never>,
+  options: {
+    capture?: (state: S, from?: Shot) => void;
+    keep?: readonly (keyof S)[];
+    onReset?: (state: S) => void;
+  } = {},
+) {
+  const createParams = defineSettings(settings).create;
+  const restore = restorer<S>(memory(), options.keep);
+
+  function create(overrides?: Partial<P>): P & S {
+    return Object.assign(createParams(overrides), memory());
+  }
+
+  /** Clear the history. A start that waits for its first frame is not history, so it stays. */
+  function reset(state: S): void {
+    restore(state);
+    options.onReset?.(state);
+  }
+
+  /** Begin from `from`: keep what the solver takes from it for the first usable frame, and clear the history. */
+  function start(state: S, from: Shot): void {
+    // The inherited shot may alias the history we're about to clear.
+    options.capture?.(state, from);
+    reset(state);
+  }
+
+  /** End the run: drop a start that still waits and clear the history, leaving a store like a new one. */
+  function stop(state: S): void {
+    options.capture?.(state);
+    reset(state);
+  }
+
+  return { createParams, create, reset, start, stop };
+}

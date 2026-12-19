@@ -1,7 +1,8 @@
 import { vec3, type Vec3 } from 'math';
 
 import type { CameraState } from '../cameraState';
-import { withDefaults } from '../params';
+import { dataSchema, selectSchema } from '../dataSchema';
+import { definePiece, positionStart, type PositionStart } from '../piece';
 
 import * as damping from '../damping/damping';
 import type { DampingConstant, Vector3DamperState } from '../damping/damping';
@@ -10,38 +11,30 @@ export type HardLockToTargetParams = {
   /** Response time for following the target position. */
   damping: DampingConstant;
   /** Maximum damping speed, in world units/sec. */
-  maxSpeed: number;
+  maxSpeed: number | null;
 };
 
-/** Every setting from `settings`, or its default. */
-export const createParams = (settings?: Partial<HardLockToTargetParams>): HardLockToTargetParams =>
-  withDefaults({ damping: 0, maxSpeed: Infinity }, settings);
+export type HardLockToTargetState = PositionStart & { damper: Vector3DamperState };
 
-export type HardLockToTargetState = { damper: Vector3DamperState; primed: boolean };
-
-export const createState = (): HardLockToTargetState => ({ damper: damping.createVector3State(), primed: false });
+export type HardLockToTarget = HardLockToTargetParams & HardLockToTargetState;
+const piece = /* @__PURE__ */ definePiece<HardLockToTargetParams, HardLockToTargetState>(
+  () => ({ damping: 0, maxSpeed: null }),
+  () => ({ ...positionStart.create(), damper: damping.createVector3State() }),
+  positionStart,
+);
+export const { create, createParams, reset, start, stop } = piece;
+export const schema = /* @__PURE__ */ dataSchema(create, { damping: 'damping', maxSpeed: 'nullableNumber' });
+export const paramsSchema = /* @__PURE__ */ selectSchema(schema, createParams);
 
 /** Moves `out` onto `targetPosition`, optionally damped. A `null` target leaves `out` as is. */
-export function update(
-  out: CameraState,
-  state: HardLockToTargetState,
-  params: HardLockToTargetParams,
-  targetPosition: Vec3 | null,
-  dt: number,
-  justActivated: boolean,
-): void {
-  if (justActivated) {
-    if (state.primed) state.primed = false;
-    else damping.resetVector3(state.damper);
-  }
+export function update(out: CameraState, store: HardLockToTarget, targetPosition: Vec3 | null, dt: number): void {
   if (!targetPosition) return;
-  damping.dampVector3(out.position, state.damper, targetPosition, params.damping, dt, params.maxSpeed);
+  const from = positionStart.take(store);
+  if (from) {
+    vec3.copy(out.position, from);
+    damping.startVector3(store.damper);
+  }
+  damping.dampVector3(out.position, store.damper, targetPosition, store.damping, dt, store.maxSpeed);
   vec3.copy(out.target, out.position);
   out.hasTarget = true;
-}
-
-/** Start the next activation from the camera's position instead of snapping to the target. */
-export function prime(state: HardLockToTargetState): void {
-  damping.startVector3(state.damper);
-  state.primed = true;
 }

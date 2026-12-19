@@ -16,29 +16,62 @@ export class FollowBody<T = TargetPose | null> implements FollowParams {
   /** `false` skips it, keeping its place in the camera. Enabled again, it starts over. */
   enabled = true;
   target: T;
-  declare offset: Vec3;
-  declare damping: DampingConstant;
-  declare rotationDamping: DampingConstant;
-  declare bindingMode: BindingMode;
-  declare maxSpeed: number;
 
-  readonly state = follow.createState();
+  /** The record `follow` works on: these settings and its history. */
+  readonly store: follow.Follow;
   private lastTarget: T | undefined = undefined;
 
   constructor(target: T, options?: FollowOptions) {
     this.target = target;
-    Object.assign(this, follow.createParams(options));
+    this.store = follow.create(options);
   }
 
-  update = (out: CameraState, dt: number, justActivated: boolean): void => {
-    if (justActivated || this.target !== this.lastTarget) {
-      this.lastTarget = this.target;
-      this.state.tracker.assigned = false;
-    }
-    follow.update(out, this.state, this, this.readTarget(), dt, justActivated, out.referenceUp);
-  };
+  get offset(): Vec3 {
+    return this.store.offset;
+  }
+  set offset(value: Vec3) {
+    this.store.offset = value;
+  }
 
-  primeFrom = (position: Vec3): void => follow.prime(this.state, position);
+  get damping(): DampingConstant {
+    return this.store.damping;
+  }
+  set damping(value: DampingConstant) {
+    this.store.damping = value;
+  }
+
+  get rotationDamping(): DampingConstant {
+    return this.store.rotationDamping;
+  }
+  set rotationDamping(value: DampingConstant) {
+    this.store.rotationDamping = value;
+  }
+
+  get bindingMode(): BindingMode {
+    return this.store.bindingMode;
+  }
+  set bindingMode(value: BindingMode) {
+    this.store.bindingMode = value;
+  }
+
+  get maxSpeed(): number | null {
+    return this.store.maxSpeed;
+  }
+  set maxSpeed(value: number | null) {
+    this.store.maxSpeed = value;
+  }
+
+  start = (from: Readonly<Partial<CameraState>>): void => follow.start(this.store, from);
+  reset = (): void => follow.reset(this.store);
+  stop = (): void => follow.stop(this.store);
+
+  update = (out: CameraState, dt: number): void => {
+    if (this.target !== this.lastTarget) {
+      this.lastTarget = this.target;
+      follow.retarget(this.store);
+    }
+    follow.update(out, this.store, this.readTarget(), dt, out.referenceUp);
+  };
 
   /** This frame's target pose, or `null` when there is none. */
   protected readTarget(): TargetPose | null {

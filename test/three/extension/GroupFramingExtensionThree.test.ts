@@ -32,7 +32,7 @@ describe('GroupFramingExtensionThree', () => {
         aspect: 1,
         damping: 0.5,
         screenPosition: [0.8, 0],
-      }).update(out, 0.1, false);
+      }).update(out, 0.1);
       expect(out.position).toEqual([1, 2, 3]);
       expect(out.viewOffset[0]).toBe(1);
       expect(moving).toBe(false);
@@ -44,7 +44,7 @@ describe('GroupFramingExtensionThree', () => {
     new GroupFramingExtensionThree(new TargetGroup([{ target: new Vector3() }]), {
       padding: 1,
       aspect: 1,
-    }).update(out, 0.1, false);
+    }).update(out, 0.1);
     expect(out.position[2]).toBeCloseTo(sphereFit(1), 10);
   });
 
@@ -55,7 +55,7 @@ describe('GroupFramingExtensionThree', () => {
     new GroupFramingExtensionThree(new TargetGroup(unit()), {
       padding: 0,
       aspect: 1,
-    }).update(out, 0.1, false);
+    }).update(out, 0.1);
 
     expect(out.position[0]).toBeCloseTo(sphereFit(1), 10);
     expect(out.position[1]).toBeCloseTo(0, 10);
@@ -67,14 +67,14 @@ describe('GroupFramingExtensionThree', () => {
     new GroupFramingExtensionThree(new TargetGroup(unit()), {
       padding: 20,
       aspect: 1,
-    }).update(sphere, 0.1, false);
+    }).update(sphere, 0.1);
     expect(sphere.position[2]).toBeGreaterThan(sphereFit(1));
 
     const box = camera();
     new GroupFramingExtensionThree(new TargetGroup([{ target: new Vector3(), size: [2, 2, 2] }]), {
       padding: 1,
       aspect: 1,
-    }).update(box, 0.1, false);
+    }).update(box, 0.1);
     expect(box.position[2]).toBeCloseTo(2 / Math.tan(Math.PI / 4) + 1, 10);
   });
 
@@ -83,7 +83,7 @@ describe('GroupFramingExtensionThree', () => {
     new GroupFramingExtensionThree(new TargetGroup(unit()), {
       padding: 0,
       aspect: 1000 / 100,
-    }).update(out, 0.1, false);
+    }).update(out, 0.1);
     expect(out.position[2]).toBeCloseTo(sphereFit(1), 5);
   });
 
@@ -94,7 +94,7 @@ describe('GroupFramingExtensionThree', () => {
     ]);
     const out = camera();
 
-    new GroupFramingExtensionThree(group, { padding: 0, aspect: 1000 / 100 }).update(out, 0.1, false);
+    new GroupFramingExtensionThree(group, { padding: 0, aspect: 1000 / 100 }).update(out, 0.1);
 
     // (radius + 5 cos(h)) / sin(h), with h = atan(tan(45°) * 10)
     expect(out.position[2]).toBeCloseTo(1.5049875621120896, 10);
@@ -104,11 +104,12 @@ describe('GroupFramingExtensionThree', () => {
     const extension = new GroupFramingExtensionThree(new TargetGroup(unit()), { padding: 0, aspect: 1, damping: 0.5 });
     const out = camera();
     out.fov = 0;
-    extension.update(out, 0.1, true);
+    extension.stop();
+    extension.update(out, 0.1);
     expect(out.position).toEqual([0, 0, 0]);
 
     out.fov = 90;
-    extension.update(out, 0.1, false);
+    extension.update(out, 0.1);
     expect(out.position[2]).toBeCloseTo(sphereFit(1), 10);
   });
 
@@ -116,10 +117,10 @@ describe('GroupFramingExtensionThree', () => {
     const group = new TargetGroup(unit());
     const extension = new GroupFramingExtensionThree(group, { padding: 0, aspect: 1 });
     const out = camera();
-    extension.update(out, 0.1, false);
+    extension.update(out, 0.1);
 
     group.members[0].radius = 5;
-    extension.update(out, 0.1, false);
+    extension.update(out, 0.1);
 
     expect(out.position[2]).toBeCloseTo(sphereFit(5), 10);
   });
@@ -152,7 +153,7 @@ describe('GroupFramingExtensionThree', () => {
         orthographic: true,
         fitMode: 'rigid',
         padding: 0.5,
-      }).update(out, 0.1, false);
+      }).update(out, 0.1);
 
       expect(out.orthographicSize).toBeCloseTo(2.25, 10);
       const bodyDistance = Math.hypot(2, 0.5, 10);
@@ -163,11 +164,7 @@ describe('GroupFramingExtensionThree', () => {
     it("'ceiling' (default) only widens past the lens's own size", () => {
       const fit = (size: number) => {
         const out = orthographicCamera(size);
-        new GroupFramingExtensionThree(new TargetGroup(unit()), { aspect: 1, orthographic: true }).update(
-          out,
-          0.1,
-          false,
-        );
+        new GroupFramingExtensionThree(new TargetGroup(unit()), { aspect: 1, orthographic: true }).update(out, 0.1);
         return out.orthographicSize;
       };
 
@@ -183,7 +180,7 @@ describe('GroupFramingExtensionThree', () => {
           { target: new Vector3(0, 0, 8), radius: 0.5 },
         ]),
         { aspect: 1, orthographic: true, fitMode: 'rigid' },
-      ).update(out, 0.1, false);
+      ).update(out, 0.1);
 
       expect(out.position[2] - 8.5).toBeCloseTo(out.near, 10);
     });
@@ -196,7 +193,7 @@ describe('GroupFramingExtensionThree', () => {
           orthographic: true,
           fitMode: 'rigid',
           ...options,
-        }).update(out, 0.1, false);
+        }).update(out, 0.1);
         return out.orthographicSize;
       };
 
@@ -211,11 +208,11 @@ describe('GroupFramingExtensionThree', () => {
         { aspect: 1, orthographic: true, fitMode: 'rigid', padding: 0.5, damping: 1 },
       );
       const out = orthographicCamera(1);
-      extension.update(out, 0.1, false);
+      extension.update(out, 0.1);
       expect(out.orthographicSize).toBeCloseTo(1.5, 10);
 
       right.x = 5;
-      expect(extension.update(out, 0.1, false)).toBe(true);
+      expect(extension.update(out, 0.1)).toBe(true);
       expect(out.orthographicSize).toBeGreaterThan(1.5);
       expect(out.orthographicSize).toBeLessThan(3.5);
     });
@@ -229,12 +226,12 @@ describe('GroupFramingExtensionThree', () => {
       });
 
       const close = camera([0, 0, 0.5]);
-      extension.update(close, 0.1, false);
+      extension.update(close, 0.1);
       expect(close.position[2]).toBeCloseTo(sphereFit(1), 10);
 
       for (const distance of [10, 25]) {
         const far = camera([0, 0, distance]);
-        extension.update(far, 0.1, false);
+        extension.update(far, 0.1);
         expect(far.position[2]).toBeCloseTo(distance, 10);
       }
     });
@@ -250,11 +247,11 @@ describe('GroupFramingExtensionThree', () => {
       });
       const out = camera([0, 0, 50]);
 
-      extension.update(out, 0.1, false);
+      extension.update(out, 0.1);
       expect(out.position[2]).toBeCloseTo(sphereFit(10), 10);
 
       group.members[0].radius = 1;
-      extension.update(out, 0.1, false);
+      extension.update(out, 0.1);
       expect(out.position[2]).toBeCloseTo(sphereFit(1), 10);
     });
   });
@@ -270,7 +267,7 @@ describe('GroupFramingExtensionThree', () => {
         fitMode,
         minDistance: min,
         maxDistance: max,
-      }).update(out, 0.1, false);
+      }).update(out, 0.1);
       return out.position[2];
     };
 
@@ -295,7 +292,7 @@ describe('GroupFramingExtensionThree', () => {
         minDistance: 0,
         maxDistance: Infinity,
         framingMode,
-      }).update(out, 0.1, false);
+      }).update(out, 0.1);
       return out.position[2];
     };
 
@@ -311,7 +308,7 @@ describe('GroupFramingExtensionThree', () => {
       new GroupFramingExtensionThree(new TargetGroup([{ target: new Vector3(), size: [2, 2, 2] }]), {
         padding: 0,
         aspect: 1,
-      }).update(out, 0.1, false);
+      }).update(out, 0.1);
       expect(out.position[2]).toBeCloseTo(boxFit(1), 10);
     });
 
@@ -323,7 +320,7 @@ describe('GroupFramingExtensionThree', () => {
       new GroupFramingExtensionThree(new TargetGroup([{ target: new Vector3(), size: [2, 2, 2] }]), {
         padding: 0,
         aspect: 1,
-      }).update(out, 0.1, false);
+      }).update(out, 0.1);
 
       expect(vec3.length(out.position)).toBeCloseTo(1 / Math.tan(Math.PI / 4) + Math.sin(pitch) + Math.cos(pitch), 10);
     });
@@ -335,14 +332,14 @@ describe('GroupFramingExtensionThree', () => {
       new GroupFramingExtensionThree(new TargetGroup([{ target: rotated, size: [2, 2, 2] }]), {
         padding: 0,
         aspect: 1,
-      }).update(out, 0.1, false);
+      }).update(out, 0.1);
       expect(out.position[2]).toBeGreaterThan(boxFit(1));
     });
 
     it('a mixed group takes whichever member needs more room', () => {
       const group = new TargetGroup([...unit(), { target: new Vector3(), size: [1, 1, 1] }]);
       const out = camera();
-      new GroupFramingExtensionThree(group, { padding: 0, aspect: 1 }).update(out, 0.1, false);
+      new GroupFramingExtensionThree(group, { padding: 0, aspect: 1 }).update(out, 0.1);
       expect(out.position[2]).toBeCloseTo(sphereFit(1), 10);
     });
 
@@ -361,19 +358,19 @@ describe('GroupFramingExtensionThree', () => {
         }
       };
 
-      extension.update(out, 0.1, false);
+      extension.update(out, 0.1);
       expect(out.position[2]).toBeCloseTo(boxFit(1), 10);
 
       grow();
-      extension.update(out, 0.1, false);
+      extension.update(out, 0.1);
       expect(out.position[2]).toBeCloseTo(boxFit(1), 10);
 
       extension.recalculateSize();
-      extension.update(out, 0.1, false);
+      extension.update(out, 0.1);
       expect(out.position[2]).toBeCloseTo(boxFit(3), 10);
 
       grow();
-      extension.update(out, 0.1, false);
+      extension.update(out, 0.1);
       expect(out.position[2]).toBeCloseTo(boxFit(3), 10);
     });
 
@@ -388,7 +385,7 @@ describe('GroupFramingExtensionThree', () => {
         padding: 0,
         aspect: 1,
         fitMode: 'rigid',
-      }).update(out, 0.1, false);
+      }).update(out, 0.1);
 
       const view = new PerspectiveCamera(out.fov, 1, 0.1, 1000);
       writeCameraState(view, out, 100, 100);
@@ -406,7 +403,7 @@ describe('GroupFramingExtensionThree', () => {
         aspect: 1,
         damping: 0,
         screenPosition: [0.8, -0.3],
-      }).update(out, 0.1, false);
+      }).update(out, 0.1);
       expect(out.viewOffset).toEqual([0.8, -0.3]);
     });
 
@@ -417,7 +414,7 @@ describe('GroupFramingExtensionThree', () => {
         aspect: 1,
         damping: 0,
         screenPosition: [0.5, 0],
-      }).update(out, 0.1, false);
+      }).update(out, 0.1);
 
       const view = new PerspectiveCamera(out.fov, 1, 0.1, 1000);
       writeCameraState(view, out, 100, 100);
@@ -433,7 +430,7 @@ describe('GroupFramingExtensionThree', () => {
         aspect: 1,
         damping: 0,
         screenPosition: [0.5, -0.3],
-      }).update(out, 0.1, false);
+      }).update(out, 0.1);
 
       const view = new PerspectiveCamera(out.fov, 1, 0.1, 1000);
       writeCameraState(view, out, 100, 100);
@@ -458,7 +455,7 @@ describe('GroupFramingExtensionThree', () => {
           aspect: 1,
           fitMode: 'rigid',
           screenPosition: [x, 0],
-        }).update(out, 0.1, false);
+        }).update(out, 0.1);
         return out.position[2];
       };
 
@@ -475,7 +472,7 @@ describe('GroupFramingExtensionThree', () => {
         orthographic: true,
         fitMode: 'rigid',
         screenPosition: [0.5, 0],
-      }).update(out, 0.1, false);
+      }).update(out, 0.1);
 
       expect(out.orthographicSize).toBeCloseTo(2, 10);
     });
@@ -489,9 +486,9 @@ describe('GroupFramingExtensionThree', () => {
         aspect: 1,
       });
       const instantOut = camera();
-      instant.update(instantOut, 0.1, false);
+      instant.update(instantOut, 0.1);
       instantGroup.members[0].radius = 5;
-      instant.update(instantOut, 0.1, false);
+      instant.update(instantOut, 0.1);
       expect(instantOut.position[2]).toBeCloseTo(sphereFit(5), 10);
 
       const group = new TargetGroup(unit());
@@ -502,14 +499,14 @@ describe('GroupFramingExtensionThree', () => {
         screenPosition: [0.5, 0],
       });
       const out = camera();
-      damped.update(out, 0.1, false);
+      damped.update(out, 0.1);
       const halfViewFit = 1 / Math.sin(Math.atan(0.5));
       expect(out.position[2]).toBeCloseTo(halfViewFit, 10);
       expect(out.viewOffset[0]).toBe(0.5);
 
       group.members[0].radius = 5;
       damped.screenPosition = [0, 0];
-      damped.update(out, 0.1, false);
+      damped.update(out, 0.1);
       expect(out.position[2]).toBeGreaterThan(halfViewFit);
       expect(out.position[2]).toBeLessThan(sphereFit(5));
       expect(out.viewOffset[0]).toBeGreaterThan(0);
@@ -524,13 +521,13 @@ describe('GroupFramingExtensionThree', () => {
         damping: 1,
       });
       const out = camera([0, 2, 5]);
-      extension.update(out, 0.1, false);
+      extension.update(out, 0.1);
       const first = out.position[2];
 
       group.members[0].radius = 5;
       for (let i = 0; i < 5; i++) {
         vec3.set(out.position, 0, 2, 5);
-        extension.update(out, 0.1, false);
+        extension.update(out, 0.1);
       }
 
       expect(out.position[2]).toBeGreaterThan(first);
@@ -544,13 +541,13 @@ describe('GroupFramingExtensionThree', () => {
         damping: 1,
       });
       const out = camera();
-      extension.update(out, 0.1, false);
+      extension.update(out, 0.1);
 
       group.members[0].radius = 5;
       for (let i = 1; i <= 5; i++) {
         const rotation = new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), i * 0.1);
         rotation.toArray(out.quaternion);
-        extension.update(out, 0.1, false);
+        extension.update(out, 0.1);
 
         const forward = new Vector3(0, 0, -1).applyQuaternion(rotation);
         const toGroup = new Vector3(...out.position).negate().normalize();
@@ -573,9 +570,9 @@ describe('GroupFramingExtensionThree', () => {
           maxSpeed,
         });
         const out = camera();
-        extension.update(out, 0.1, false);
+        extension.update(out, 0.1);
         group.members[0].radius = 5;
-        extension.update(out, 0.1, false);
+        extension.update(out, 0.1);
         return out.position[2];
       };
 
@@ -591,26 +588,26 @@ describe('GroupFramingExtensionThree', () => {
         screenPosition: [1, 0],
       });
       const out = camera();
-      extension.update(out, 0.1, false);
-      expect(extension.update(out, 0.1, false)).toBe(false);
+      extension.update(out, 0.1);
+      expect(extension.update(out, 0.1)).toBe(false);
 
       group.members[0].radius = 5;
-      expect(extension.update(out, 0.1, false)).toBe(true);
-      for (let i = 0; i < 300; i++) extension.update(out, 0.1, false);
-      expect(extension.update(out, 0.1, false)).toBe(false);
+      expect(extension.update(out, 0.1)).toBe(true);
+      for (let i = 0; i < 300; i++) extension.update(out, 0.1);
+      expect(extension.update(out, 0.1)).toBe(false);
 
       extension.screenPosition = [0, 0];
-      expect(extension.update(out, 0.1, false)).toBe(true);
+      expect(extension.update(out, 0.1)).toBe(true);
 
       const instant = new GroupFramingExtensionThree(new TargetGroup(unit()), {
         padding: 0,
         aspect: 1,
       });
-      expect(instant.update(camera(), 0.1, false)).toBe(false);
+      expect(instant.update(camera(), 0.1)).toBe(false);
     });
 
-    it('justActivated snaps to a changed group, where a plain update would ease', () => {
-      const run = (justActivated: boolean) => {
+    it('activation snaps to a changed group, where a plain update would ease', () => {
+      const run = (restart: boolean) => {
         const group = new TargetGroup(unit());
         const extension = new GroupFramingExtensionThree(group, {
           padding: 0,
@@ -618,10 +615,12 @@ describe('GroupFramingExtensionThree', () => {
           damping: 0.5,
         });
         const out = camera();
-        extension.update(out, 0.1, true);
-        extension.update(out, 0.1, false);
+        extension.stop();
+        extension.update(out, 0.1);
+        extension.update(out, 0.1);
         group.members[0].radius = 10;
-        extension.update(out, 0.1, justActivated);
+        if (restart) extension.stop();
+        extension.update(out, 0.1);
         return out.position[2];
       };
 
@@ -637,14 +636,16 @@ describe('GroupFramingExtensionThree', () => {
         damping: 0.5,
       });
       const out = camera();
-      extension.update(out, 0.1, true);
-      extension.update(out, 0.1, false);
+      extension.stop();
+      extension.update(out, 0.1);
+      extension.update(out, 0.1);
 
       const members = group.members;
       group.members = [];
-      extension.update(out, 0.1, true);
+      extension.stop();
+      extension.update(out, 0.1);
       group.members = [{ ...members[0], radius: 10 }];
-      extension.update(out, 0.1, false);
+      extension.update(out, 0.1);
 
       expect(out.position[2]).toBeCloseTo(sphereFit(10), 8);
     });

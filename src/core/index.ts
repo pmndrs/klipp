@@ -5,7 +5,7 @@ export type { CameraState } from './cameraState';
 
 export { EventDispatcher, type DispatchedEvent, type EventListener } from './EventDispatcher';
 
-export { Klipp, type FrameUpdate, type Insets, type KlippMode, type KlippOptions } from './Klipp';
+export { insetsSchema, Klipp, type FrameUpdate, type Insets, type KlippMode, type KlippOptions } from './Klipp';
 
 export * as klippState from './klippState';
 export type {

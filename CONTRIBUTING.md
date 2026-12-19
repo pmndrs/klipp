@@ -67,16 +67,44 @@ already published. Publishing runs queue so a newer push does not cancel a pendi
   `src/input-sources/`, which only `dom` uses.
 - `src/react/` - React Three Fiber components.
 
-Core modules follow one pattern: a namespace `x` with an `XParams` type and `x.createParams(settings)`
-for defaults, an `XState` type with `x.createState()` for memory, and `x.update(out, state, params, ...)`.
-Core classes are thin wrappers that take `(target, options)`, fill their fields from `x.createParams` and
-pass themselves as params. A layer extends them under the same name with its own suffix (`KlippThree`,
-`FollowBodyThree`), overriding only what it adapts, like `readTarget`, and taking three.js vectors in its
-options. Classes a layer doesn't change are used from core as they are (`LensExtension`). React components
-read their defaults from the same factory. Hot paths don't allocate: reuse module-level scratch values
-instead.
+A core piece defines its settings and memory once in a namespace. For example, `follow.create(settings?)` combines
+`FollowParams` and `FollowState` into one flat record. Plain JavaScript and ECS hosts both call
+`follow.update(out, body, target, dt)` once per frame. The host decides when the piece runs.
+
+Core classes take `(target, options)` and keep the record from `x.create(options)` as `store`. Each setting is a
+hand-written accessor onto it, and the class calls `x.update(out, this.store, ...)`, so a namespace only ever sees the
+record. A layer extends them under the same name with its own suffix (`KlippThree`, `FollowBodyThree`), overriding
+only what it adapts, like `readTarget`. React components read defaults from `x.createParams`. Reuse scratch values on
+hot paths.
+
+Register each piece in `test/core/pieces.ts`. The [piece contract](design/piece-lifecycle.md) is covered by
+`test/core/pieceContract.test.ts`.
+
+- Use `definePiece` for pieces with memory and `defineSettings` for settings alone. Use zero-argument factories
+  for settings and memory. Each call returns fresh data. The default row from `create()` must support `structuredClone`.
+- Expose Standard JSON Schema for every plain core data record. Name a schema after its factory:
+  `schema` for `create()` and `xSchema` for `createX()`. Export one factory per record, with no aliases. A schema
+  without a factory describes an argument and takes that type's name. Use `selectSchema` for a store’s settings alone.
+  `dataSchema(create)` derives nested records and tuples. Declare nullable fields, lists, damping and string
+  choices explicitly. Use JSON-safe defaults, including `null` for unbounded limits and unset history. Keep schema conversion out of frame updates.
+- Settings and memory have distinct keys. All memory resets in place except fields explicitly kept, such as axes.
+- `start(store, from)` captures the latest start and clears the history. Only consume it once the required inputs
+  resolve. `reset(store)` clears the same history and keeps a start that is still waiting. `stop(store)` drops that
+  start too, leaving the store like a new one with its settings.
+- Fresh and restored stores are ready for `update`. Infer first use from the solver's own history. Store only the fields the
+  solver needs from an inherited shot.
+- The host owns scheduling. A piece occupies one slot on one camera. `VirtualCamera` calls `start(from)` only with a
+  shot to begin from and ends each run with one `stop()`. A new or stopped piece runs without a call. Disabling a
+  piece pauses its run: the camera calls `reset()` once and keeps the run.
+  `onCameraActivated()` signals selection, which can happen many times during a run.
+- Use dependencies published this frame. Resolve inherited directions in the receiving frame before applying newer input.
+- Keep clocks, shared services and random values out of namespace logic. Pass them as inputs or settings.
+- A namespace loads no class (`test/core/layering.test.ts`). Its class can supply a random default seed or
+  the shared `impulseField`.
 
 ## Tests
+
+Run the [Koota example](examples/koota/README.md) separately after building the library.
 
 - `test/` mirrors `src/`. `test/core/` imports only `math`, like `src/core/`.
 - One test per behavior. Keep tests that guard a real bug and say so in the name.
@@ -84,6 +112,8 @@ instead.
 - `test/golden/` compares every piece frame by frame to recorded fixtures. If a change there is intended,
   re-record on Node 24 with `pnpm vitest run test/golden --mode golden-record` and commit the fixtures
   separately.
+- `test/core/composition.test.ts` composes a camera from the namespaces alone and compares it to a `VirtualCamera`
+  with the same pieces. A change to the order `VirtualCamera` runs its pieces in goes there too.
 
 ## Project layout
 

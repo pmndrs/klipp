@@ -14,28 +14,87 @@ export type ShotQualityEvaluatorOptions = Partial<ShotQualityEvaluatorParams> & 
 export class ShotQualityEvaluatorExtension implements ShotQualityEvaluatorParams {
   /** `false` skips it, keeping its place in the camera. Enabled again, it starts over. */
   enabled = true;
-  declare minimumDistanceFromTarget: number;
-  declare cameraRadius: number;
-  declare optimalDistance: number;
-  declare nearLimit: number;
-  declare farLimit: number;
-  declare maxQualityBoost: number;
-  declare aspect: number;
-  declare freeHeight: number;
-  declare orthographic: boolean;
 
   /** Obstacles of its own, in place of the camera's `klipp.obstacles`. */
   obstacles: Obstacles | null;
-  readonly state = shotQualityEvaluator.createState();
+  /** The record `shotQualityEvaluator` works on: these settings and its history. */
+  readonly store: shotQualityEvaluator.ShotQualityEvaluator;
   readonly applyAfter = 'finalize';
   /** The camera the extension is on, set by the camera. */
   camera: VirtualCamera | null = null;
 
   constructor({ obstacles = null, ...options }: ShotQualityEvaluatorOptions = {}) {
     this.obstacles = obstacles;
-    Object.assign(this, shotQualityEvaluator.createParams(options));
+    this.store = shotQualityEvaluator.create(options);
   }
 
+  get minimumDistanceFromTarget(): number {
+    return this.store.minimumDistanceFromTarget;
+  }
+  set minimumDistanceFromTarget(value: number) {
+    this.store.minimumDistanceFromTarget = value;
+  }
+
+  get cameraRadius(): number {
+    return this.store.cameraRadius;
+  }
+  set cameraRadius(value: number) {
+    this.store.cameraRadius = value;
+  }
+
+  get optimalDistance(): number {
+    return this.store.optimalDistance;
+  }
+  set optimalDistance(value: number) {
+    this.store.optimalDistance = value;
+  }
+
+  get nearLimit(): number {
+    return this.store.nearLimit;
+  }
+  set nearLimit(value: number) {
+    this.store.nearLimit = value;
+  }
+
+  get farLimit(): number {
+    return this.store.farLimit;
+  }
+  set farLimit(value: number) {
+    this.store.farLimit = value;
+  }
+
+  get maxQualityBoost(): number {
+    return this.store.maxQualityBoost;
+  }
+  set maxQualityBoost(value: number) {
+    this.store.maxQualityBoost = value;
+  }
+
+  get aspect(): number {
+    return this.store.aspect;
+  }
+  set aspect(value: number) {
+    this.store.aspect = value;
+  }
+
+  get freeHeight(): number {
+    return this.store.freeHeight;
+  }
+  set freeHeight(value: number) {
+    this.store.freeHeight = value;
+  }
+
+  get orthographic(): boolean {
+    return this.store.orthographic;
+  }
+  set orthographic(value: boolean) {
+    this.store.orthographic = value;
+  }
+
+  start = (from: Readonly<Partial<CameraState>>): void => shotQualityEvaluator.start(this.store, from);
+  reset = (): void => shotQualityEvaluator.reset(this.store);
+  stop = (): void => shotQualityEvaluator.stop(this.store);
+
   update = (out: CameraState): void =>
-    shotQualityEvaluator.update(out, this.state, this, this.obstacles ?? this.camera?.klipp?.obstacles ?? null);
+    shotQualityEvaluator.update(out, this.store, this.obstacles ?? this.camera?.klipp?.obstacles ?? null);
 }

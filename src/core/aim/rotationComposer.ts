@@ -16,7 +16,8 @@ import * as basis from '../basis';
 import * as cameraSpace from '../cameraSpace';
 import * as targetExtent from '../targetExtent';
 import type { CameraState } from '../cameraState';
-import { withDefaults } from '../params';
+import { dataSchema, selectSchema } from '../dataSchema';
+import { definePiece, rotationStart, type RotationStart } from '../piece';
 import type { TargetPose } from '../targetPose';
 
 import * as damping from '../damping/damping';
@@ -42,7 +43,7 @@ export type RotationComposerParams = {
   /** Response time when the target leaves the `deadZone`. */
   damping: DampingConstant;
   /** Maximum turn speed, in degrees/sec. */
-  maxSpeed: number;
+  maxSpeed: number | null;
   /** Maximum allowed target drift, enforced immediately. */
   hardLimit: [number, number];
   /** Offset from the target, in the target's local space. */
@@ -55,28 +56,7 @@ export type RotationComposerParams = {
   lookaheadIgnoreY: boolean;
 };
 
-/** Every setting from `settings`, or its default. */
-export const createParams = (settings?: Partial<RotationComposerParams>): RotationComposerParams =>
-  withDefaults(
-    {
-      lookAt: 'target',
-      screenPosition: [0, 0],
-      aspect: 1,
-      freeHeight: 1,
-      orthographic: false,
-      deadZone: [0, 0],
-      damping: 0,
-      maxSpeed: Infinity,
-      hardLimit: [0, 0],
-      targetOffset: [0, 0, 0],
-      lookaheadTime: 0,
-      lookaheadSmoothing: 1,
-      lookaheadIgnoreY: false,
-    },
-    settings,
-  );
-
-export type RotationComposerState = {
+export type RotationComposerState = RotationStart & {
   /** Damps the camera's pitch, yaw and roll around `referenceUp`. */
   damper: Vector3DamperState;
   /** Damps the published look-at direction as a rotation to avoid degenerate intermediate points. */
@@ -88,26 +68,45 @@ export type RotationComposerState = {
   lastActiveDesiredRotation: Quat;
   hasActiveDesiredRotation: boolean;
   predictor: PredictorState;
-  primed: boolean;
-  /** Activation seen while the target was unresolved, applied on the first frame that has one. */
-  activationPending: boolean;
-  /** Whether that pending activation was primed. */
-  activationPrimed: boolean;
 };
 
-export const createState = (): RotationComposerState => ({
-  damper: damping.createVector3State(),
-  lookAtDirectionDamper: damping.createState(),
-  lookAtDistanceDamper: damping.createState(),
-  publishedLookRotation: [0, 0, 0, 1],
-  publishedDistance: 0,
-  lastActiveDesiredRotation: [0, 0, 0, 1],
-  hasActiveDesiredRotation: false,
-  predictor: predictor.create(),
-  primed: false,
-  activationPending: false,
-  activationPrimed: false,
-});
+export type RotationComposer = RotationComposerParams & RotationComposerState;
+const piece = /* @__PURE__ */ definePiece<RotationComposerParams, RotationComposerState>(
+  () => ({
+    lookAt: 'target',
+    screenPosition: [0, 0],
+    aspect: 1,
+    freeHeight: 1,
+    orthographic: false,
+    deadZone: [0, 0],
+    damping: 0,
+    maxSpeed: null,
+    hardLimit: [0, 0],
+    targetOffset: [0, 0, 0],
+    lookaheadTime: 0,
+    lookaheadSmoothing: 1,
+    lookaheadIgnoreY: false,
+  }),
+  () => ({
+    ...rotationStart.create(),
+    damper: damping.createVector3State(),
+    lookAtDirectionDamper: damping.create(),
+    lookAtDistanceDamper: damping.create(),
+    publishedLookRotation: [0, 0, 0, 1],
+    publishedDistance: 0,
+    lastActiveDesiredRotation: [0, 0, 0, 1],
+    hasActiveDesiredRotation: false,
+    predictor: predictor.create(),
+  }),
+  rotationStart,
+);
+export const { create, createParams, reset, start, stop } = piece;
+export const schema = /* @__PURE__ */ dataSchema(
+  create,
+  { damping: 'damping', maxSpeed: 'nullableNumber' },
+  { lookAt: ['target', 'body'] },
+);
+export const paramsSchema = /* @__PURE__ */ selectSchema(schema, createParams);
 
 /** Only extents with a dead zone or hard limit are read, so callers can skip resolving them otherwise. */
 export const needsExtent = (params: RotationComposerParams): boolean =>
@@ -240,7 +239,7 @@ function turnToward(
   const goal = anglesOf(scratchGoalAngles, desired, scratchFrameInverse);
   goal[1] = angles[1] + deltaAngle(angles[1], goal[1]);
   goal[2] = 0;
-  damping.dampVector3(angles, damper, goal, params.damping, dt, degreesToRadians(params.maxSpeed));
+  damping.dampVector3(angles, damper, goal, params.damping, dt, degreesToRadians(params.maxSpeed ?? Infinity));
   scratchEuler[0] = angles[0];
   scratchEuler[1] = angles[1];
   scratchEuler[2] = angles[2];
@@ -251,91 +250,76 @@ function turnToward(
  * Rotates `out` to place the target at `screenPosition`. A `null` target or a lens with no view leaves `out` as is; a
  * target without rotation counts as identity for `targetOffset`.
  */
-export function update(
-  out: CameraState,
-  state: RotationComposerState,
-  params: RotationComposerParams,
-  targetPose: TargetPose | null,
-  dt: number,
-  justActivated: boolean,
-): void {
-  // An activation without a target waits for the first frame that has one.
-  if (justActivated) {
-    state.activationPending = true;
-    state.activationPrimed = state.primed;
-    state.primed = false;
+export function update(out: CameraState, store: RotationComposer, targetPose: TargetPose | null, dt: number): void {
+  if (!targetPose || !cameraSpace.hasView(out, store.orthographic)) return;
+  const from = rotationStart.take(store);
+  const firstSample = !store.hasActiveDesiredRotation;
+  if (from) {
+    quat.copy(out.quaternion, from);
+    damping.startVector3(store.damper);
   }
-  if (!targetPose || !cameraSpace.hasView(out, params.orthographic)) return;
-  const activating = state.activationPending;
-  const skipReset = activating && state.activationPrimed;
-  state.activationPending = false;
-
   const { extent } = targetPose;
   const target = vec3.copy(scratchTarget, targetPose.position);
-  if (activating || params.lookaheadTime <= 0) predictor.reset(state.predictor);
-  if (params.lookaheadTime > 0) {
-    predictor.addPosition(state.predictor, target, dt, params.lookaheadSmoothing);
-    predictor.predictDelta(scratchLookaheadDelta, state.predictor, params.lookaheadTime);
-    if (params.lookaheadIgnoreY) scratchLookaheadDelta[1] = 0;
+  if (store.lookaheadTime <= 0 && store.predictor.hasPosition) predictor.reset(store.predictor);
+  if (store.lookaheadTime > 0) {
+    predictor.addPosition(store.predictor, target, dt, store.lookaheadSmoothing);
+    predictor.predictDelta(scratchLookaheadDelta, store.predictor, store.lookaheadTime);
+    if (store.lookaheadIgnoreY) scratchLookaheadDelta[1] = 0;
     vec3.add(target, target, scratchLookaheadDelta);
   }
 
   if (targetPose.hasRotation) quat.copy(scratchTargetRotation, targetPose.rotation);
   else quat.identity(scratchTargetRotation);
-  vec3.add(target, target, vec3.transformQuat(scratchOffset, params.targetOffset, scratchTargetRotation));
+  vec3.add(target, target, vec3.transformQuat(scratchOffset, store.targetOffset, scratchTargetRotation));
 
   const { position, referenceUp, quaternion: rotation, rotationDampingBypass: bypass } = out;
-  if (!activating && bypass[3] !== 1) {
+  if (!firstSample && bypass[3] !== 1) {
     turnWithOrbit(rotation, bypass, position, target, referenceUp);
     quat.normalize(
-      state.publishedLookRotation,
-      quat.multiply(state.publishedLookRotation, bypass, state.publishedLookRotation),
+      store.publishedLookRotation,
+      quat.multiply(store.publishedLookRotation, bypass, store.publishedLookRotation),
     );
     quat.normalize(
-      state.lastActiveDesiredRotation,
-      quat.multiply(state.lastActiveDesiredRotation, bypass, state.lastActiveDesiredRotation),
+      store.lastActiveDesiredRotation,
+      quat.multiply(store.lastActiveDesiredRotation, bypass, store.lastActiveDesiredRotation),
     );
   }
 
   // Publish the damped look-at point so blends do not jump to the raw target position.
-  if (activating) {
-    damping.reset(state.lookAtDirectionDamper);
-    damping.reset(state.lookAtDistanceDamper);
-  }
   lookRotation(scratchLookRotation, position, target, referenceUp, rotation);
   damping.dampQuaternion(
-    state.publishedLookRotation,
-    state.lookAtDirectionDamper,
+    store.publishedLookRotation,
+    store.lookAtDirectionDamper,
     scratchLookRotation,
-    params.damping,
+    store.damping,
     dt,
-    degreesToRadians(params.maxSpeed),
+    degreesToRadians(store.maxSpeed ?? Infinity),
   );
   const targetDistance = vec3.distance(position, target);
-  state.lookAtDistanceDamper.value = state.publishedDistance;
-  state.publishedDistance = damping.damp(state.lookAtDistanceDamper, targetDistance, params.damping, dt).value;
+  store.lookAtDistanceDamper.value = store.publishedDistance;
+  store.publishedDistance = damping.damp(store.lookAtDistanceDamper, targetDistance, store.damping, dt).value;
   // Publish the exact target only after both direction and distance have settled.
   if (
-    vec4.exactEquals(state.publishedLookRotation, scratchLookRotation) &&
-    Math.abs(state.publishedDistance - targetDistance) < damping.EPSILON
+    vec4.exactEquals(store.publishedLookRotation, scratchLookRotation) &&
+    Math.abs(store.publishedDistance - targetDistance) < damping.EPSILON
   ) {
     vec3.copy(out.lookAtTarget, target);
   } else {
-    vec3.transformQuat(out.lookAtTarget, basis.forward, state.publishedLookRotation);
-    vec3.scaleAndAdd(out.lookAtTarget, position, out.lookAtTarget, state.publishedDistance);
+    vec3.transformQuat(out.lookAtTarget, basis.forward, store.publishedLookRotation);
+    vec3.scaleAndAdd(out.lookAtTarget, position, out.lookAtTarget, store.publishedDistance);
   }
   out.hasLookAtTarget = true;
 
-  const { screenPosition, deadZone, hardLimit, aspect } = params;
+  const { screenPosition, deadZone, hardLimit, aspect } = store;
 
   let desiredX = screenPosition[0];
   let desiredY = screenPosition[1];
   let insideDeadZone = false;
 
-  // A fresh activation has no meaningful previous orientation for a dead-zone check.
-  if (!activating && (deadZone[0] > 0 || deadZone[1] > 0)) {
+  // The first sample has no previous orientation for a dead-zone check.
+  if (!firstSample && (deadZone[0] > 0 || deadZone[1] > 0)) {
     // Measure the target using the orientation from before this update.
-    const screenPoint = computeScreenPoint(out, target, params);
+    const screenPoint = computeScreenPoint(out, target, store);
     const depth = screenPoint[2];
 
     if (depth > 1e-6) {
@@ -372,24 +356,21 @@ export function update(
       desiredX,
       desiredY,
       out,
-      params,
+      store,
       targetDistance,
     );
-    quat.copy(state.lastActiveDesiredRotation, scratchDesiredRotation);
-    state.hasActiveDesiredRotation = true;
-  } else if (state.hasActiveDesiredRotation) {
-    // Keep damping toward the last active target instead of the current camera rotation.
-    quat.copy(scratchDesiredRotation, state.lastActiveDesiredRotation);
+    quat.copy(store.lastActiveDesiredRotation, scratchDesiredRotation);
+    store.hasActiveDesiredRotation = true;
   } else {
-    quat.copy(scratchDesiredRotation, rotation); // No previous target means no correction.
+    // Keep damping toward the last active target instead of the current camera rotation.
+    quat.copy(scratchDesiredRotation, store.lastActiveDesiredRotation);
   }
 
-  if (activating && !skipReset) damping.resetVector3(state.damper);
-  turnToward(rotation, state.damper, scratchDesiredRotation, referenceUp, params, dt);
+  turnToward(rotation, store.damper, scratchDesiredRotation, referenceUp, store, dt);
 
   if (hardLimit[0] <= 0 && hardLimit[1] <= 0) return;
 
-  const screenPoint = computeScreenPoint(out, target, params);
+  const screenPoint = computeScreenPoint(out, target, store);
   const depth = screenPoint[2];
   if (depth <= 1e-6) return;
 
@@ -419,7 +400,7 @@ export function update(
     clampedX,
     clampedY,
     out,
-    params,
+    store,
     targetDistance,
   );
   quat.copy(rotation, scratchHardLimitRotation);
@@ -428,10 +409,4 @@ export function update(
 /** Restart the lookahead history, for when the target switches to a different object. */
 export function retarget(state: RotationComposerState): void {
   predictor.reset(state.predictor);
-}
-
-/** Start the next activation from the camera's rotation instead of snapping to the target. */
-export function prime(state: RotationComposerState): void {
-  damping.startVector3(state.damper);
-  state.primed = true;
 }

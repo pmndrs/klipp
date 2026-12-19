@@ -11,11 +11,20 @@ export class HardLookAtAim<T = TargetPose | null> implements HardLookAtParams {
   /** `false` skips it, keeping its place in the camera. Enabled again, it starts over. */
   enabled = true;
   target: T;
-  declare lookAt: 'target' | 'body';
+
+  /** The record `hardLookAt` works on. */
+  readonly store: hardLookAt.HardLookAtParams;
 
   constructor(target: T, options?: HardLookAtOptions) {
     this.target = target;
-    Object.assign(this, hardLookAt.createParams(options));
+    this.store = hardLookAt.create(options);
+  }
+
+  get lookAt(): 'target' | 'body' {
+    return this.store.lookAt;
+  }
+  set lookAt(value: 'target' | 'body') {
+    this.store.lookAt = value;
   }
 
   update = (out: CameraState): void => {

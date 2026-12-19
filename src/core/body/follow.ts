@@ -2,13 +2,14 @@ import { vec3, type Quat, type Vec3 } from 'math';
 
 import * as basis from '../basis';
 import type { CameraState } from '../cameraState';
-import { withDefaults } from '../params';
+import { dataSchema, selectSchema } from '../dataSchema';
+import { definePiece, positionStart, type PositionStart } from '../piece';
 import type { TargetPose } from '../targetPose';
 
 import type { DampingConstant } from '../damping/damping';
 
 import * as tracker from './tracker';
-import type { BindingMode } from './BindingMode';
+import { bindingModes, type BindingMode } from './BindingMode';
 import type { TrackerState } from './tracker';
 
 export type FollowParams = {
@@ -21,73 +22,64 @@ export type FollowParams = {
   /** Rotation frame used to interpret `offset`. */
   bindingMode: BindingMode;
   /** Maximum damping speed, in world units/sec. */
-  maxSpeed: number;
+  maxSpeed: number | null;
 };
 
-/** Every setting from `settings`, or its default. */
-export const createParams = (settings?: Partial<FollowParams>): FollowParams =>
-  withDefaults(
-    { offset: [0, 0, 10], damping: 0, rotationDamping: 0, bindingMode: 'lockToTarget', maxSpeed: Infinity },
-    settings,
-  );
+export type FollowState = PositionStart & { tracker: TrackerState };
+export type Follow = FollowParams & FollowState;
 
-export type FollowState = {
-  tracker: TrackerState;
-  /** Position set by `prime`, applied once a target is available. */
-  primePosition: Vec3;
-  primed: boolean;
-};
-
-export const createState = (): FollowState => ({
-  tracker: tracker.createState(),
-  primePosition: [0, 0, 0],
-  primed: false,
-});
+const piece = /* @__PURE__ */ definePiece<FollowParams, FollowState>(
+  () => ({
+    offset: [0, 0, 10],
+    damping: 0,
+    rotationDamping: 0,
+    bindingMode: 'lockToTarget',
+    maxSpeed: null,
+  }),
+  () => ({ ...positionStart.create(), tracker: tracker.create() }),
+  positionStart,
+);
+export const { create, createParams, reset, start, stop } = piece;
+export const schema = /* @__PURE__ */ dataSchema(
+  create,
+  { damping: 'damping', rotationDamping: 'damping', maxSpeed: 'nullableNumber' },
+  { bindingMode: bindingModes },
+);
+export const paramsSchema = /* @__PURE__ */ selectSchema(schema, createParams);
 
 /** Whether `update` will read `target.rotation` this frame. */
-export const needsTargetRotation = (state: FollowState, params: FollowParams): boolean =>
-  tracker.needsTargetRotation(state.tracker, params.bindingMode);
+export function needsTargetRotation(store: Follow): boolean {
+  return tracker.needsTargetRotation(store.tracker, store.bindingMode);
+}
 
 const noOffset: Vec3 = [0, 0, 0];
 const scratchRotation: Quat = [0, 0, 0, 1];
 const scratchRotatedOffset: Vec3 = [0, 0, 0];
 
-function startFromPrime(state: FollowState, params: FollowParams, target: TargetPose): void {
-  tracker.referenceOrientation(scratchRotation, state.tracker, params.bindingMode, target);
-  vec3.transformQuat(scratchRotatedOffset, params.offset, scratchRotation);
-  vec3.subtract(scratchRotatedOffset, state.primePosition, scratchRotatedOffset);
-  tracker.prime(state.tracker, scratchRotatedOffset, params.offset, scratchRotation);
-}
-
-/**
- * Moves `out` to the target position plus `offset`, rotated according to `bindingMode` in a scene whose up is `up`.
- * A `null` target leaves `out` as is.
- */
+/** Move to the target plus the rotated offset. A missing target leaves the shot untouched. */
 export function update(
   out: CameraState,
-  state: FollowState,
-  params: FollowParams,
+  store: Follow,
   target: TargetPose | null,
   dt: number,
-  justActivated: boolean,
   up: Vec3 = basis.up,
 ): void {
-  if (justActivated && !state.primed) tracker.reset(state.tracker);
   if (!target) return;
-  vec3.normalize(state.tracker.up, up);
-  if (state.primed) {
-    state.primed = false;
-    startFromPrime(state, params, target);
+  const from = positionStart.take(store);
+  vec3.normalize(store.tracker.up, up);
+  if (from) {
+    tracker.referenceOrientation(scratchRotation, store.tracker, store.bindingMode, target);
+    vec3.transformQuat(scratchRotatedOffset, store.offset, scratchRotation);
+    vec3.subtract(scratchRotatedOffset, from, scratchRotatedOffset);
+    tracker.start(store.tracker, scratchRotatedOffset, store.offset, scratchRotation);
   }
-
-  tracker.trackTarget(out.target, scratchRotation, state.tracker, params, target, params.offset, noOffset, dt);
-  vec3.add(out.position, out.target, vec3.transformQuat(scratchRotatedOffset, params.offset, scratchRotation));
+  tracker.trackTarget(out.target, scratchRotation, store.tracker, store, target, store.offset, noOffset, dt);
+  vec3.add(out.position, out.target, vec3.transformQuat(scratchRotatedOffset, store.offset, scratchRotation));
   out.hasTarget = true;
   vec3.transformQuat(out.referenceUp, basis.up, scratchRotation);
 }
 
-/** Start the next activation from `position` instead of snapping to the target. */
-export function prime(state: FollowState, position: Vec3): void {
-  vec3.copy(state.primePosition, position);
-  state.primed = true;
+/** Recapture the binding on a target change without losing damping history. */
+export function retarget(state: FollowState): void {
+  state.tracker.assigned = false;
 }

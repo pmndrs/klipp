@@ -3,6 +3,7 @@ import { clamp, vec2, vec3, type Vec2, type Vec3 } from 'math';
 import * as cameraState from './cameraState';
 import { CameraMixer } from './CameraMixer';
 import type { CameraState } from './cameraState';
+import { objectSchema, standardSchema } from './dataSchema';
 import {
   advance,
   currentInsets,
@@ -32,6 +33,11 @@ export type FrameUpdate = (dt: number) => boolean | void;
 
 /** CSS pixels of the viewport covered by UI on each side. */
 export type Insets = { top: number; right: number; bottom: number; left: number };
+
+export const insetsSchema = /* @__PURE__ */ standardSchema<Insets>(() => {
+  const side = { type: 'number' };
+  return objectSchema({ top: side, right: side, bottom: side, left: side });
+});
 
 const sides = ['top', 'right', 'bottom', 'left'] as const;
 
@@ -73,10 +79,10 @@ export class Klipp extends CameraMixer {
   private readonly _insets: Insets = { top: 0, right: 0, bottom: 0, left: 0 };
   private readonly _currentInsets: Insets = { top: 0, right: 0, bottom: 0, left: 0 };
   private readonly insetDampers: Record<keyof Insets, DamperState> = {
-    top: damping.createState(),
-    right: damping.createState(),
-    bottom: damping.createState(),
-    left: damping.createState(),
+    top: damping.create(),
+    right: damping.create(),
+    bottom: damping.create(),
+    left: damping.create(),
   };
 
   constructor(options: KlippOptions = {}) {

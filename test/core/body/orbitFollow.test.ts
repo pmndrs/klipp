@@ -6,24 +6,24 @@ import * as panTilt from '../../../src/core/aim/panTilt';
 import * as rotationComposer from '../../../src/core/aim/rotationComposer';
 import * as orbitFollow from '../../../src/core/body/orbitFollow';
 import * as cameraState from '../../../src/core/cameraState';
+import * as inputAxis from '../../../src/core/input/axis';
 import * as targetPose from '../../../src/core/targetPose';
 
 import { angleBetween, forwardDot, yaw } from '../mathHelpers';
 
 function setup() {
-  const state = orbitFollow.createState();
-  const params = orbitFollow.createParams();
+  const state = orbitFollow.create();
   const target = targetPose.create();
   const out = cameraState.create();
-  const step = (dt = 0.016) => orbitFollow.update(out, state, params, target, dt, false);
-  return { state, params, target, out, step };
+  const step = (dt = 0.016) => orbitFollow.update(out, state, target, dt);
+  return { state, target, out, step };
 }
 
 function place(horizontal: number, vertical: number, radial = 0) {
   const scene = setup();
-  scene.state.horizontal.setValue(horizontal);
-  scene.state.vertical.setValue(vertical);
-  scene.state.radial.setValue(radial);
+  inputAxis.setValue(scene.state.horizontal, horizontal);
+  inputAxis.setValue(scene.state.vertical, vertical);
+  inputAxis.setValue(scene.state.radial, radial);
   scene.step();
   return scene;
 }
@@ -46,9 +46,9 @@ describe('orbitFollow.update', () => {
       [170, 44],
     ]) {
       const { out } = place(horizontal, vertical);
-      const aim = panTilt.createState();
-      aim.pan.setValue(horizontal);
-      aim.tilt.setValue(vertical);
+      const aim = panTilt.create();
+      inputAxis.setValue(aim.pan, horizontal);
+      inputAxis.setValue(aim.tilt, vertical);
       const view = cameraState.create();
       panTilt.update(view, aim, null, 0.016);
       expect(forwardDot(view.quaternion, out.position, [0, 0, 0])).toBeCloseTo(1, 9);
@@ -81,9 +81,9 @@ describe('orbitFollow.update', () => {
   });
 
   it('measures the orbit and the target offset in the binding frame', () => {
-    const { params, target, out, step } = setup();
-    params.bindingMode = 'lockToTarget';
-    params.targetOffset = [0, 1, 0];
+    const { state, target, out, step } = setup();
+    state.bindingMode = 'lockToTarget';
+    state.targetOffset = [0, 1, 0];
     target.hasRotation = true;
     quat.setAxisAngle(target.rotation, [0, 0, 1], Math.PI / 2);
     step();
@@ -92,7 +92,7 @@ describe('orbitFollow.update', () => {
     expectVec3(out.position, [-1, 0, 10]);
     expectVec3(out.referenceUp, [-1, 0, 0]);
 
-    params.bindingMode = 'worldSpace';
+    state.bindingMode = 'worldSpace';
     quat.copy(target.rotation, yaw(90));
     step();
     expectVec3(out.target, [0, 1, 0]);
@@ -100,12 +100,12 @@ describe('orbitFollow.update', () => {
   });
 
   it('eases a change of radius with radial.damping, and snaps without it', () => {
-    const { state, params, out, step } = setup();
+    const { state, out, step } = setup();
     state.radial.damping = 0.3;
     step();
     expectVec3(out.position, [0, 0, 10]);
 
-    params.radius = 20;
+    state.radius = 20;
     expect(step()).toBe(true);
     expect(out.position[2]).toBeGreaterThan(10);
     expect(out.position[2]).toBeLessThan(20);
@@ -114,7 +114,7 @@ describe('orbitFollow.update', () => {
     expect(step()).toBe(false);
 
     state.radial.damping = 0;
-    params.radius = 5;
+    state.radius = 5;
     step();
     expectVec3(out.position, [0, 0, 5]);
   });
@@ -122,7 +122,7 @@ describe('orbitFollow.update', () => {
   it('primes the axes from a position, on the same ray at the current radius', () => {
     const { state, target, out, step } = setup();
     vec3.set(target.position, 1, 0, 0);
-    orbitFollow.prime(state, [1 - 3, 3, 0]);
+    orbitFollow.start(state, { position: [1 - 3, 3, 0] });
     step();
     expect(state.horizontal.value).toBeCloseTo(90, 9);
     expect(state.vertical.value).toBeCloseTo(45, 9);
@@ -131,12 +131,12 @@ describe('orbitFollow.update', () => {
   });
 
   it('primes relative to the binding frame and the target offset', () => {
-    const { state, params, target, out, step } = setup();
-    params.bindingMode = 'lockToTarget';
-    params.targetOffset = [0, 1, 0];
+    const { state, target, out, step } = setup();
+    state.bindingMode = 'lockToTarget';
+    state.targetOffset = [0, 1, 0];
     target.hasRotation = true;
     quat.copy(target.rotation, yaw(90));
-    orbitFollow.prime(state, [5, 1, 0]);
+    orbitFollow.start(state, { position: [5, 1, 0] });
     step();
     expect(state.horizontal.value).toBeCloseTo(0, 9);
     expect(state.vertical.value).toBeCloseTo(0, 9);
@@ -144,28 +144,29 @@ describe('orbitFollow.update', () => {
   });
 
   it('waits with priming until there is a target', () => {
-    const { state, params, target, out, step } = setup();
-    orbitFollow.prime(state, [0, 0, -5]);
-    orbitFollow.update(out, state, params, null, 0.016, false);
+    const { state, target, out, step } = setup();
+    orbitFollow.start(state, { position: [0, 0, -5] });
+    orbitFollow.update(out, state, null, 0.016);
     expect(state.horizontal.value).toBe(0);
     vec3.set(target.position, 0, 0, 0);
     step();
     expect(Math.abs(state.horizontal.value)).toBeCloseTo(180, 9);
   });
 
-  it('restarts the wait for recentering on activation', () => {
-    const { state, params, target, out } = setup();
+  it('resets the recentering timer on restart', () => {
+    const { state, target, out } = setup();
     state.horizontal.recentering = { enabled: true, wait: 0.5, time: 0.2 };
-    state.horizontal.setValue(30);
+    inputAxis.setValue(state.horizontal, 30);
     state.horizontal.idleTime = 10;
-    orbitFollow.update(out, state, params, target, 0.016, true);
+    orbitFollow.stop(state);
+    orbitFollow.update(out, state, target, 0.016);
     expect(state.horizontal.value).toBe(30);
   });
 
   it('leaves `out` as is without a target', () => {
-    const { state, params, out } = setup();
+    const { state, out } = setup();
     vec3.set(out.position, 7, 7, 7);
-    orbitFollow.update(out, state, params, null, 0.016, false);
+    orbitFollow.update(out, state, null, 0.016);
     expectVec3(out.position, [7, 7, 7]);
     expect(out.hasTarget).toBe(false);
   });
@@ -176,7 +177,7 @@ describe('orbitFollow.update', () => {
 
     state.horizontal.damping = 0.2;
     state.horizontal.recentering = { enabled: true, wait: 2, time: 0.2 };
-    state.horizontal.applyDelta(30);
+    inputAxis.applyDelta(state.horizontal, 30);
     expect(step()).toBe(true);
     for (let i = 0; i < 60; i++) step();
     expect(state.horizontal.value).toBeGreaterThan(29);
@@ -193,14 +194,14 @@ describe('orbitFollow recentering', () => {
     const { state } = scene;
     state.horizontal.recentering = { enabled: true, wait: 0.5, time: times.horizontal };
     state.vertical.recentering = { enabled: true, wait: 0.5, time: times.vertical };
-    state.vertical.setValue(40);
+    inputAxis.setValue(state.vertical, 40);
     return scene;
   }
 
   it('holds every axis with the same time while one of them gets input, then recenters them together', () => {
     const { state, step } = recentering({ horizontal: 0.3, vertical: 0.3 });
     for (let i = 0; i < 120; i++) {
-      state.horizontal.applyDelta(0.1);
+      inputAxis.applyDelta(state.horizontal, 0.1);
       step();
     }
     expect(state.vertical.value).toBe(40);
@@ -213,7 +214,7 @@ describe('orbitFollow recentering', () => {
   it('recenters an axis with another time while the other gets input', () => {
     const { state, step } = recentering({ horizontal: 0.3, vertical: 0.4 });
     for (let i = 0; i < 300; i++) {
-      state.horizontal.applyDelta(0.1);
+      inputAxis.applyDelta(state.horizontal, 0.1);
       step();
     }
     expect(state.vertical.value).toBeCloseTo(0, 6);
@@ -222,7 +223,7 @@ describe('orbitFollow recentering', () => {
   it("recenters horizontal behind the target's forward with trackingTarget", () => {
     const { state, target, out, step } = recentering({ horizontal: 0.2, vertical: 0.2 });
     state.vertical.recentering = { enabled: false, wait: 0.5, time: 0.2 };
-    state.vertical.setValue(0);
+    inputAxis.setValue(state.vertical, 0);
     target.hasRotation = true;
     quat.copy(target.rotation, yaw(90));
     for (let i = 0; i < 600; i++) step();
@@ -242,62 +243,62 @@ describe('orbitFollow recentering', () => {
   });
 
   it('recenters to the axis center with axisCenter', () => {
-    const { state, params, target, step } = recentering({ horizontal: 0.2, vertical: 0.2 });
-    params.recenteringTarget = 'axisCenter';
+    const { state, target, step } = recentering({ horizontal: 0.2, vertical: 0.2 });
+    state.recenteringTarget = 'axisCenter';
     target.hasRotation = true;
     quat.copy(target.rotation, yaw(90));
-    state.horizontal.setValue(50);
+    inputAxis.setValue(state.horizontal, 50);
     for (let i = 0; i < 600; i++) step();
     expect(state.horizontal.value).toBeCloseTo(0, 6);
   });
 
   it('reads the target rotation for trackingTarget only while horizontal recenters', () => {
-    const { state, params } = setup();
-    expect(orbitFollow.needsTargetRotation(state, params)).toBe(false);
+    const { state } = setup();
+    expect(orbitFollow.needsTargetRotation(state)).toBe(false);
     state.horizontal.recentering = { enabled: true, wait: 1, time: 1 };
-    expect(orbitFollow.needsTargetRotation(state, params)).toBe(true);
+    expect(orbitFollow.needsTargetRotation(state)).toBe(true);
     state.horizontal.autoMove = { enabled: true, speed: 12, wait: 1, time: 1 };
-    expect(orbitFollow.needsTargetRotation(state, params)).toBe(false);
-    state.horizontal.triggerRecentering();
-    expect(orbitFollow.needsTargetRotation(state, params)).toBe(true);
-    params.recenteringTarget = 'axisCenter';
-    expect(orbitFollow.needsTargetRotation(state, params)).toBe(false);
+    expect(orbitFollow.needsTargetRotation(state)).toBe(false);
+    inputAxis.triggerRecentering(state.horizontal);
+    expect(orbitFollow.needsTargetRotation(state)).toBe(true);
+    state.recenteringTarget = 'axisCenter';
+    expect(orbitFollow.needsTargetRotation(state)).toBe(false);
   });
 });
 
 describe('orbitFollow rotation damping bypass', () => {
   function orbitWithComposer() {
     const scene = setup();
-    const composerState = rotationComposer.createState();
-    const composerParams = rotationComposer.createParams({ damping: 0.5 });
-    const frame = (justActivated = false) => {
-      orbitFollow.update(scene.out, scene.state, scene.params, scene.target, 0.016, justActivated);
-      rotationComposer.update(scene.out, composerState, composerParams, scene.target, 0.016, justActivated);
+    const composer = rotationComposer.create({ damping: 0.5 });
+    const frame = () => {
+      orbitFollow.update(scene.out, scene.state, scene.target, 0.016);
+      rotationComposer.update(scene.out, composer, scene.target, 0.016);
     };
     return { ...scene, frame };
   }
 
   it('keeps the target centered for a damped Aim while the orbit turns', () => {
     const { state, out, frame } = orbitWithComposer();
-    frame(true);
+    frame();
     for (let i = 0; i < 60; i++) {
-      state.horizontal.applyDelta(3);
-      state.vertical.applyDelta(0.5);
+      inputAxis.applyDelta(state.horizontal, 3);
+      inputAxis.applyDelta(state.vertical, 0.5);
       frame();
       expect(forwardDot(out.quaternion, out.position, [0, 0, 0])).toBeCloseTo(1, 9);
     }
   });
 
-  it('is the turn of the orbit between frames, and identity on activation and without a target', () => {
-    const { state, params, out, step } = setup();
-    orbitFollow.update(out, state, orbitFollow.createParams(), targetPose.create(), 0.016, true);
+  it('is the turn of the orbit between frames, and identity on restart and without a target', () => {
+    const { state, out, step } = setup();
+    orbitFollow.stop(state);
+    orbitFollow.update(out, state, targetPose.create(), 0.016);
     expect(out.rotationDampingBypass).toEqual([0, 0, 0, 1]);
 
-    state.horizontal.applyDelta(30);
+    inputAxis.applyDelta(state.horizontal, 30);
     step();
     expect(angleBetween(out.rotationDampingBypass, yaw(-30))).toBeCloseTo(0, 9);
 
-    orbitFollow.update(out, state, params, null, 0.016, false);
+    orbitFollow.update(out, state, null, 0.016);
     expect(out.rotationDampingBypass).toEqual([0, 0, 0, 1]);
   });
 });
@@ -305,10 +306,10 @@ describe('orbitFollow rotation damping bypass', () => {
 describe('orbitFollow threeRing', () => {
   function rings(horizontal: number, vertical: number, radial = 0) {
     const scene = setup();
-    scene.params.orbitStyle = 'threeRing';
-    scene.state.horizontal.setValue(horizontal);
-    scene.state.vertical.setValue(vertical);
-    scene.state.radial.setValue(radial);
+    scene.state.orbitStyle = 'threeRing';
+    inputAxis.setValue(scene.state.horizontal, horizontal);
+    inputAxis.setValue(scene.state.vertical, vertical);
+    inputAxis.setValue(scene.state.radial, radial);
     scene.step();
     return scene;
   }
@@ -339,9 +340,9 @@ describe('orbitFollow threeRing', () => {
     const { out } = rings(30, 45);
     const position = vec3.clone(out.position);
 
-    const { state, params, step } = setup();
-    params.orbitStyle = 'threeRing';
-    orbitFollow.prime(state, position);
+    const { state, step } = setup();
+    state.orbitStyle = 'threeRing';
+    orbitFollow.start(state, { position: position });
     step();
     expect(state.horizontal.value).toBeCloseTo(30, 6);
     expect(state.vertical.value).toBeCloseTo(45, 4);
@@ -351,18 +352,18 @@ describe('orbitFollow threeRing', () => {
 describe('orbitFollow.point', () => {
   it('is where the camera is for the current axis values, for both styles', () => {
     for (const orbitStyle of ['sphere', 'threeRing'] as const) {
-      const { state, params, target, out, step } = setup();
-      params.orbitStyle = orbitStyle;
-      params.bindingMode = 'lockToTarget';
-      params.damping = 0.5;
+      const { state, target, out, step } = setup();
+      state.orbitStyle = orbitStyle;
+      state.bindingMode = 'lockToTarget';
+      state.damping = 0.5;
       target.hasRotation = true;
       quat.copy(target.rotation, yaw(40));
       step();
       vec3.set(target.position, 3, 1, -2);
-      state.horizontal.applyDelta(25);
-      state.vertical.applyDelta(30);
+      inputAxis.applyDelta(state.horizontal, 25);
+      inputAxis.applyDelta(state.vertical, 30);
       step();
-      const position = orbitFollow.point(vec3.create(), state, params, state.horizontal.value, state.vertical.value);
+      const position = orbitFollow.point(vec3.create(), state, state.horizontal.value, state.vertical.value);
       expectVec3(position, out.position);
     }
   });
@@ -374,14 +375,14 @@ describe('orbitFollow.setFromPosition and setFromRotation', () => {
   };
 
   it("moves the camera toward a position's direction, right away or eased, keeping the zoom", () => {
-    const { state, params, target, out, step } = setup();
-    orbitFollow.setFromPosition(state, params, target, [-3, 3, 0]);
+    const { state, target, out, step } = setup();
+    orbitFollow.setFromPosition(state, target, [-3, 3, 0]);
     expect(state.horizontal.value).toBeCloseTo(90, 6);
 
-    orbitFollow.setFromPosition(state, params, target, [0, 0, 3]);
-    state.radial.setValue(Math.log(2));
+    orbitFollow.setFromPosition(state, target, [0, 0, 3]);
+    inputAxis.setValue(state.radial, Math.log(2));
     step();
-    orbitFollow.setFromPosition(state, params, target, [-3, 3, 0], 0.3);
+    orbitFollow.setFromPosition(state, target, [-3, 3, 0], 0.3);
     step();
     expect(state.horizontal.value).toBeGreaterThan(0);
     expect(state.horizontal.value).toBeLessThan(90);
@@ -393,18 +394,18 @@ describe('orbitFollow.setFromPosition and setFromRotation', () => {
   });
 
   it('takes the short way around', () => {
-    const { state, params, target, step } = setup();
-    state.horizontal.setValue(170);
+    const { state, target, step } = setup();
+    inputAxis.setValue(state.horizontal, 170);
     // horizontal -170 puts the camera along yaw(170), so the shortest way from 170 is +20.
-    orbitFollow.setFromPosition(state, params, target, vec3.transformQuat(vec3.create(), [0, 0, 10], yaw(170)));
+    orbitFollow.setFromPosition(state, target, vec3.transformQuat(vec3.create(), [0, 0, 10], yaw(170)));
     step();
     expect(state.horizontal.rawValue).toBeCloseTo(190, 6);
   });
 
   it("puts the camera opposite the rotation's forward", () => {
-    const { state, params, target, out, step } = setup();
+    const { state, target, out, step } = setup();
     const lookDown = quat.setAxisAngle(quat.create(), [1, 0, 0], -Math.PI / 6);
-    orbitFollow.setFromRotation(state, params, target, quat.multiply(quat.create(), yaw(90), lookDown));
+    orbitFollow.setFromRotation(state, target, quat.multiply(quat.create(), yaw(90), lookDown));
     settle(step);
     expect(state.horizontal.value).toBeCloseTo(-90, 6);
     expect(state.vertical.value).toBeCloseTo(30, 6);
@@ -417,18 +418,17 @@ describe('orbitFollow with another up', () => {
   const toZUp = quat.rotationTo(quat.create(), [0, 1, 0], zUp);
 
   it('orbits around up and passes it on as referenceUp', () => {
-    const state = orbitFollow.createState();
-    const params = orbitFollow.createParams();
+    const state = orbitFollow.create();
     const out = cameraState.create();
-    state.vertical.setValue(90);
-    orbitFollow.update(out, state, params, targetPose.create(), 0.016, false, zUp);
+    inputAxis.setValue(state.vertical, 90);
+    orbitFollow.update(out, state, targetPose.create(), 0.016, zUp);
     expect(out.position[2]).toBeCloseTo(10, 6);
     expectVec3(out.referenceUp, zUp);
   });
 
   /** Positions, targets and ups over a damped orbit, with the whole scene turned by `turn`. */
   function ride(params: orbitFollow.OrbitFollowParams, turn: Quat) {
-    const state = orbitFollow.createState();
+    const state = orbitFollow.create(params);
     state.horizontal.damping = 0.2;
     const target = targetPose.create();
     target.hasRotation = true;
@@ -438,10 +438,10 @@ describe('orbitFollow with another up', () => {
       const t = i * 0.05;
       vec3.transformQuat(target.position, [Math.sin(t) * 3, Math.cos(t * 0.7), t], turn);
       quat.multiply(target.rotation, turn, yaw(30 + 40 * t));
-      state.horizontal.applyDelta(Math.sin(t) * 90 * 0.05);
-      state.vertical.applyDelta(Math.cos(t * 1.3) * 40 * 0.05);
-      state.radial.applyDelta(Math.sin(t * 0.7) * 0.5 * 0.05);
-      orbitFollow.update(out, state, params, target, 0.05, i === 0, vec3.transformQuat(vec3.create(), [0, 1, 0], turn));
+      inputAxis.applyDelta(state.horizontal, Math.sin(t) * 90 * 0.05);
+      inputAxis.applyDelta(state.vertical, Math.cos(t * 1.3) * 40 * 0.05);
+      inputAxis.applyDelta(state.radial, Math.sin(t * 0.7) * 0.5 * 0.05);
+      orbitFollow.update(out, state, target, 0.05, vec3.transformQuat(vec3.create(), [0, 1, 0], turn));
       frames.push({
         position: vec3.clone(out.position),
         target: vec3.clone(out.target),
@@ -467,4 +467,18 @@ describe('orbitFollow with another up', () => {
       });
     }
   });
+});
+
+it('inspecting the orbit before the first sample leaves the binding unassigned', () => {
+  const orbit = orbitFollow.create({ bindingMode: 'lockToTargetOnAssign' });
+  const target = targetPose.create();
+  target.hasRotation = true;
+  orbitFollow.start(orbit, { position: [1, 2, 3] });
+  orbitFollow.center(vec3.create(), orbit, target);
+  orbitFollow.axesAlong(orbit, target, [1, 0, 0]);
+  expect(orbit.tracker.assigned).toBe(false);
+  expect(orbit.hasInitialPosition).toBe(true);
+  quat.copy(target.rotation, yaw(90));
+  orbitFollow.update(cameraState.create(), orbit, target, 1 / 60);
+  expect(orbit.tracker.assignedRotation).toEqual(target.rotation);
 });

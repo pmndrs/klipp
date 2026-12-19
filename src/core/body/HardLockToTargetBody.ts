@@ -13,21 +13,36 @@ export class HardLockToTargetBody<T = TargetPose | null> implements HardLockToTa
   /** `false` skips it, keeping its place in the camera. Enabled again, it starts over. */
   enabled = true;
   target: T;
-  declare damping: DampingConstant;
-  declare maxSpeed: number;
 
-  readonly state = hardLockToTarget.createState();
+  /** The record `hardLockToTarget` works on: these settings and its history. */
+  readonly store: hardLockToTarget.HardLockToTarget;
 
   constructor(target: T, options?: HardLockToTargetOptions) {
     this.target = target;
-    Object.assign(this, hardLockToTarget.createParams(options));
+    this.store = hardLockToTarget.create(options);
   }
 
-  update = (out: CameraState, dt: number, justActivated: boolean): void => {
-    hardLockToTarget.update(out, this.state, this, this.readTarget()?.position ?? null, dt, justActivated);
-  };
+  get damping(): DampingConstant {
+    return this.store.damping;
+  }
+  set damping(value: DampingConstant) {
+    this.store.damping = value;
+  }
 
-  primeFrom = (): void => hardLockToTarget.prime(this.state);
+  get maxSpeed(): number | null {
+    return this.store.maxSpeed;
+  }
+  set maxSpeed(value: number | null) {
+    this.store.maxSpeed = value;
+  }
+
+  start = (from: Readonly<Partial<CameraState>>): void => hardLockToTarget.start(this.store, from);
+  reset = (): void => hardLockToTarget.reset(this.store);
+  stop = (): void => hardLockToTarget.stop(this.store);
+
+  update = (out: CameraState, dt: number): void => {
+    hardLockToTarget.update(out, this.store, this.readTarget()?.position ?? null, dt);
+  };
 
   /** This frame's target pose, or `null` when there is none. */
   protected readTarget(): TargetPose | null {

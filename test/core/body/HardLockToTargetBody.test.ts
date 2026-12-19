@@ -12,10 +12,8 @@ describe('HardLockToTargetBody', () => {
     expectSameAs(
       (pose) => new HardLockToTargetBody(pose, damped),
       (pose) => {
-        const state = hardLockToTarget.createState();
-        const params = hardLockToTarget.createParams(damped);
-        return (out, dt, justActivated) =>
-          hardLockToTarget.update(out, state, params, pose.position, dt, justActivated);
+        const store = hardLockToTarget.create(damped);
+        return (out, dt) => hardLockToTarget.update(out, store, pose.position, dt);
       },
     );
   });

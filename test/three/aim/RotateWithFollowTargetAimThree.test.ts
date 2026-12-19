@@ -18,7 +18,7 @@ function rotatedTarget(x: number, y: number, z: number) {
 
 /** Runs one update on a throwaway state, so the next update damps instead of snapping. */
 function warmUp(aim: RotateWithFollowTargetAimThree): RotateWithFollowTargetAimThree {
-  aim.update(cameraState.create(), 0.016, false);
+  aim.update(cameraState.create(), 0.016);
   return aim;
 }
 
@@ -30,7 +30,7 @@ describe('RotateWithFollowTargetAimThree', () => {
     parent.add(target);
     const out = cameraState.create();
 
-    new RotateWithFollowTargetAimThree(target).update(out, 0.1, false);
+    new RotateWithFollowTargetAimThree(target).update(out, 0.1);
 
     expect(rotationOf(out).angleTo(target.getWorldQuaternion(new Quaternion()))).toBeLessThan(1e-9);
   });
@@ -38,7 +38,7 @@ describe('RotateWithFollowTargetAimThree', () => {
   it('leaves out untouched for a target without rotation or without a target', () => {
     for (const target of [new Vector3(1, 2, 3), null]) {
       const out = cameraState.create();
-      new RotateWithFollowTargetAimThree(target).update(out, 0.1, false);
+      new RotateWithFollowTargetAimThree(target).update(out, 0.1);
       expect(out.quaternion).toEqual([0, 0, 0, 1]);
     }
   });
@@ -49,11 +49,11 @@ describe('RotateWithFollowTargetAimThree', () => {
       const aim = warmUp(new RotateWithFollowTargetAimThree(target, { damping: 0.3 }));
       const out = cameraState.create();
 
-      aim.update(out, 0.016, false);
+      aim.update(out, 0.016);
       expect(rotationOf(out).angleTo(new Quaternion())).toBeGreaterThan(0);
       expect(rotationOf(out).angleTo(target.quaternion)).toBeGreaterThan(0.01);
 
-      for (let i = 0; i < 300; i++) aim.update(out, 0.016, false);
+      for (let i = 0; i < 300; i++) aim.update(out, 0.016);
       expect(rotationOf(out).angleTo(target.quaternion)).toBeLessThan(1e-3);
     });
 
@@ -68,7 +68,7 @@ describe('RotateWithFollowTargetAimThree', () => {
       for (let i = 1; i <= 600; i++) {
         target.rotation.set(0, 1.5 * dt * i, 0);
         const before = rotationOf(out);
-        aim.update(out, dt, false);
+        aim.update(out, dt);
         largestStep = Math.max(largestStep, before.angleTo(rotationOf(out)));
         if (i > 500) lags.push(rotationOf(out).angleTo(target.quaternion));
       }
@@ -82,7 +82,7 @@ describe('RotateWithFollowTargetAimThree', () => {
       const gap = (maxSpeed: number) => {
         const aim = warmUp(new RotateWithFollowTargetAimThree(target, { damping: 1, maxSpeed }));
         const out = cameraState.create();
-        aim.update(out, 0.05, false);
+        aim.update(out, 0.05);
         return rotationOf(out).angleTo(target.quaternion);
       };
 
@@ -93,9 +93,9 @@ describe('RotateWithFollowTargetAimThree', () => {
       const target = rotatedTarget(0, Math.PI / 2, 0);
       const aim = warmUp(new RotateWithFollowTargetAimThree(target, { damping: 1, maxSpeed: 30 }));
       const out = cameraState.create();
-      aim.update(out, 0.05, false);
+      aim.update(out, 0.05);
 
-      const damper = damping.createState();
+      const damper = damping.create();
       damping.damp(damper, 0, 1, 0);
       const expected = damping.dampQuaternion(
         [0, 0, 0, 1],
@@ -110,15 +110,17 @@ describe('RotateWithFollowTargetAimThree', () => {
     });
   });
 
-  it('justActivated snaps to a new target rotation from a stale one, where a plain update would ease', () => {
-    const gap = (justActivated: boolean) => {
+  it('a restart snaps to a new target rotation from a stale one, where a plain update would ease', () => {
+    const gap = (restart: boolean) => {
       const target = rotatedTarget(0, Math.PI / 2, 0);
       const aim = new RotateWithFollowTargetAimThree(target, { damping: 0.5 });
       const out = cameraState.create();
-      aim.update(out, 0.016, true);
-      aim.update(out, 0.016, false);
+      aim.stop();
+      aim.update(out, 0.016);
+      aim.update(out, 0.016);
       target.rotation.set(1.2, -0.5, 0.3);
-      aim.update(out, 0.016, justActivated);
+      if (restart) aim.stop();
+      aim.update(out, 0.016);
       return rotationOf(out).angleTo(target.quaternion);
     };
 
@@ -126,32 +128,34 @@ describe('RotateWithFollowTargetAimThree', () => {
     expect(gap(false)).toBeGreaterThan(0.01);
   });
 
-  describe('primeFrom', () => {
-    it('makes the next activation ease from the primed rotation, once', () => {
+  describe('start', () => {
+    it('eases once from the inherited rotation', () => {
       const target = rotatedTarget(0, Math.PI / 2, 0);
       const aim = new RotateWithFollowTargetAimThree(target, { damping: 0.5 });
       const out = cameraState.create();
-      aim.primeFrom();
+      aim.start(out);
 
-      aim.update(out, 0.016, true);
+      aim.update(out, 0.016);
       expect(rotationOf(out).angleTo(new Quaternion())).toBeGreaterThan(0);
       expect(rotationOf(out).angleTo(target.quaternion)).toBeGreaterThan(0.01);
 
       target.rotation.set(1.2, -0.5, 0.3);
-      aim.update(out, 0.016, true); // a later activation snaps as usual
+      aim.stop();
+      aim.update(out, 0.016); // a later restart snaps as usual
       expect(rotationOf(out).angleTo(target.quaternion)).toBeLessThan(1e-9);
     });
 
-    it('is used up even when the target is not resolved yet on that activation', () => {
+    it('discards an inherited start when restarted before a target resolves', () => {
       const aim = new RotateWithFollowTargetAimThree({ current: null }, { damping: 0.5 });
       const out = cameraState.create();
-      aim.primeFrom();
-      aim.update(out, 0.016, true);
+      aim.start(out);
+      aim.update(out, 0.016);
       expect(out.quaternion).toEqual([0, 0, 0, 1]);
 
       const target = rotatedTarget(1.2, -0.5, 0.3);
       aim.target = target;
-      aim.update(out, 0.016, true);
+      aim.stop();
+      aim.update(out, 0.016);
       expect(rotationOf(out).angleTo(target.quaternion)).toBeLessThan(1e-9);
     });
   });

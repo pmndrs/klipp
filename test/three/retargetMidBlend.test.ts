@@ -42,17 +42,19 @@ function runFocusPull(retargetAtTick: number | null, reactivateOntoSameTargetFir
 
   const driver = new BlendDriver<'default' | 'focused'>((name) => (name === 'default' ? defaultState : focusedState));
 
-  function tickBoth(justActivatedFocused: boolean): void {
-    defaultBody.update(defaultState, dt, false);
+  function tickBoth(restartFocused: boolean): void {
+    defaultBody.update(defaultState, dt);
     defaultAim.update(defaultState);
-    focusedBody.update(focusedState, dt, justActivatedFocused);
-    focusedAim.update(focusedState, dt, justActivatedFocused);
+    if (restartFocused) focusedBody.stop();
+    focusedBody.update(focusedState, dt);
+    if (restartFocused) focusedAim.stop();
+    focusedAim.update(focusedState, dt);
   }
 
   // an INACTIVE <VirtualCamera> doesn't register its update at all, so "focused" must not tick before its
   // activation frame - that would consume its dampers' activation snap early
   for (let i = 0; i < 30; i++) {
-    defaultBody.update(defaultState, dt, false);
+    defaultBody.update(defaultState, dt);
     defaultAim.update(defaultState);
   }
   driver.setTarget('default', { damping: 0.5 });

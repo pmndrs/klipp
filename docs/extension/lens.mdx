@@ -14,7 +14,7 @@ Sets the camera's `fov`, `orthographicSize`, `near` and `far`, each with its own
 | `orthographicSize` | Half the view's height in world units, for an [orthographic camera](/api/klipp#orthographic-cameras). | |
 | `near`, `far` | Clipping planes. | |
 | `fovDamping`, `orthographicSizeDamping`, `nearDamping`, `farDamping` | Seconds to reach a new value. See [Damping](/getting-started/core-concepts#damping). | `0` |
-| `fovMaxSpeed`, `orthographicSizeMaxSpeed`, `nearMaxSpeed`, `farMaxSpeed` | Maximum change per second, in degrees for `fov` and units for the rest. | `Infinity` |
+| `fovMaxSpeed`, `orthographicSizeMaxSpeed`, `nearMaxSpeed`, `farMaxSpeed` | Maximum change per second, in degrees for `fov` and units for the rest. | `null` (no limit) |
 | `zoom` | Settings of the `zoom` axis, like `range`, `damping` or `recentering`. Later, change them on `lens.zoom`. | see [Zoom](#zoom) |
 
 ## Zoom

@@ -72,7 +72,7 @@ export function Decollider() {
   useFrame(() => {
     const hud = hudRef.current;
     if (!hud) return;
-    const state = decolliderRef.current?.state;
+    const state = decolliderRef.current?.store;
     hud.textContent = state
       ? `lifted: ${state.lift.toFixed(2)}  colliding: ${state.colliding ? 'yes' : 'no'}  pushed in: ${state.displacement.toFixed(2)}`
       : 'decollider off';

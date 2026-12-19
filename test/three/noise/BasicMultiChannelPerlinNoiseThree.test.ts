@@ -29,8 +29,8 @@ describe('BasicMultiChannelPerlinNoiseThree', () => {
     const b = cameraState.create();
 
     for (let i = 0; i < 10; i++) {
-      three.update(a, 0.1, i === 0);
-      core.update(b, 0.1, i === 0);
+      three.update(a, 0.1);
+      core.update(b, 0.1);
     }
     expect(a).toEqual(b);
     expect(a.position).not.toEqual([0, 0, 0]);

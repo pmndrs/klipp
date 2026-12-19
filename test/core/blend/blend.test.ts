@@ -34,6 +34,20 @@ const expectWeights = (actual: Record<Name, number>, expected: Record<Name, numb
 };
 
 describe('blend.weightOf', () => {
+  it('continues a named curve through a JSON snapshot exactly like its function', () => {
+    const named = setup();
+    const local = setup();
+    named.to('b', { curve: 'easeInOut', time: 1 });
+    local.to('b', { curve: BlendCurves.easeInOut, time: 1 });
+    named.tick(0.2);
+    local.tick(0.2);
+    const restored = JSON.parse(JSON.stringify(named.state));
+    for (const dt of [0.15, 0.4, 0.25]) {
+      expect(blend.tick(restored, dt, stateOf)).toEqual(local.tick(dt));
+      expect(blend.weightOf(restored, 'b')).toBe(local.weights().b);
+    }
+  });
+
   it('gives the live camera all of the output when settled, and the first camera all of it at once', () => {
     const { weights } = setup();
     expectWeights(weights(), { a: 1, b: 0, c: 0 });
@@ -597,6 +611,6 @@ describe('blend.tick', () => {
     }
 
     blend.setTarget(state, 'start', start, linear, BlendHints.sphericalPosition);
-    expect(state.transition.angle.delta).toBeNaN();
+    expect(state.transition.angle.delta).toBeNull();
   });
 });

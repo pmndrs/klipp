@@ -1,5 +1,7 @@
 import { clamp, vec2, vec3, type Vec2, type Vec3 } from 'math';
 
+import { dataSchema, objectSchema, standardSchema } from '../dataSchema';
+
 /** A horizontal ring around the target. */
 export type Orbit = {
   /** Horizontal distance from the target. */
@@ -9,6 +11,14 @@ export type Orbit = {
 };
 
 export type Orbits = { top: Orbit; center: Orbit; bottom: Orbit };
+
+export const orbitSchema = /* @__PURE__ */ standardSchema<Orbit>(() =>
+  objectSchema({ radius: { type: 'number' }, height: { type: 'number' } }),
+);
+export const orbitsSchema = /* @__PURE__ */ standardSchema<Orbits>((options) => {
+  const ring = orbitSchema['~standard'].jsonSchema.output(options);
+  return objectSchema({ top: ring, center: ring, bottom: ring });
+});
 
 /** A smooth curve through the rings, as `[height, radius]` knots with Bezier control points between them. */
 export type ThreeRingState = {
@@ -24,12 +34,15 @@ const knotCount = 5;
 
 const createPoints = (count: number): Vec2[] => Array.from({ length: count }, (): Vec2 => [0, 0]);
 
-export const createState = (): ThreeRingState => ({
+export const create = (): ThreeRingState => ({
   knots: createPoints(knotCount),
   ctrl1: createPoints(knotCount - 1),
   ctrl2: createPoints(knotCount - 1),
-  builtFor: new Array<number>(7).fill(Number.NaN),
+  // Zero settings produce the zero knots and control points above.
+  builtFor: new Array<number>(7).fill(0),
 });
+
+export const schema = /* @__PURE__ */ dataSchema(create);
 
 function isBuiltFor(state: ThreeRingState, orbits: Orbits, splineCurvature: number): boolean {
   const built = state.builtFor;

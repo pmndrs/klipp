@@ -12,9 +12,8 @@ describe('FollowBody', () => {
     expectSameAs(
       (pose) => new FollowBody(pose, damped),
       (pose) => {
-        const state = follow.createState();
-        const params = follow.createParams(damped);
-        return (out, dt, justActivated) => follow.update(out, state, params, pose, dt, justActivated);
+        const store = follow.create(damped);
+        return (out, dt) => follow.update(out, store, pose, dt);
       },
     );
   });

@@ -2,7 +2,8 @@ import { clamp, deltaAngle, lerp, quat, smoothstep, vec3, type Quat, type Vec3 }
 
 import * as spline from '../spline';
 import type { CameraState } from '../cameraState';
-import { withDefaults } from '../params';
+import { dataSchema, list, objectSchema, selectSchema, standardSchema, vector } from '../dataSchema';
+import { definePiece } from '../piece';
 import type { Spline, SplinePositionUnits } from '../spline';
 
 import { lookRotation } from './lookRotation';
@@ -23,7 +24,10 @@ export type SplineDollyLookAtTargetsParams<T = Vec3> = {
 /** Every setting from `settings`, or its default. */
 export const createParams = <T = Vec3>(
   settings?: Partial<SplineDollyLookAtTargetsParams<NoInfer<T>>>,
-): SplineDollyLookAtTargetsParams<T> => withDefaults({ targets: [], easing: 0 }, settings);
+): SplineDollyLookAtTargetsParams<T> => ({
+  targets: settings?.targets ?? [],
+  easing: settings?.easing ?? 0,
+});
 
 export type SplineDollyLookAtTargetsState = {
   /** The point looked at in the last update. */
@@ -31,15 +35,28 @@ export type SplineDollyLookAtTargetsState = {
   /** The targets the view last turned between, by index, and how far round it turned from one to the other. */
   behind: number;
   ahead: number;
-  pan: number;
+  pan: number | null;
 };
 
-export const createState = (): SplineDollyLookAtTargetsState => ({
-  lookAt: [0, 0, 0],
-  behind: -1,
-  ahead: -1,
-  pan: NaN,
+export type SplineDollyLookAtTargets = SplineDollyLookAtTargetsParams & SplineDollyLookAtTargetsState;
+const piece = /* @__PURE__ */ definePiece<SplineDollyLookAtTargetsParams, SplineDollyLookAtTargetsState>(
+  createParams,
+  () => ({
+    lookAt: [0, 0, 0],
+    behind: -1,
+    ahead: -1,
+    pan: null,
+  }),
+);
+export const { create, reset, start, stop } = piece;
+export const targetSchema = /* @__PURE__ */ standardSchema<SplineDollyLookAtTarget>((options) =>
+  objectSchema({ position: { type: 'number' }, lookAt: vector(options, 3) }),
+);
+export const schema = /* @__PURE__ */ dataSchema(create, {
+  pan: 'nullableNumber',
+  targets: list(targetSchema),
 });
+export const paramsSchema = /* @__PURE__ */ selectSchema(schema, createParams);
 
 const scratchTangent: Vec3 = [0, 0, 0];
 const scratchFromDirection: Vec3 = [0, 0, 0];
@@ -55,25 +72,23 @@ const holdShare = 1 / 3;
 /** Rotates `out` toward the targets around `distance` along `path`, or along the path without any. */
 export function update(
   out: CameraState,
-  state: SplineDollyLookAtTargetsState,
-  params: SplineDollyLookAtTargetsParams,
+  store: SplineDollyLookAtTargets,
   path: Spline,
   units: SplinePositionUnits,
   distance: number,
-  justActivated: boolean,
 ): void {
-  if (justActivated) state.pan = NaN;
-  if (params.targets.length === 0) {
+  if (path.knots.length === 0) return;
+  if (store.targets.length === 0) {
     out.hasLookAtTarget = false;
     spline.tangentAt(scratchTangent, path, distance);
     if (vec3.squaredLength(scratchTangent) === 0) return;
-    vec3.add(state.lookAt, out.position, scratchTangent);
-    lookRotation(out.quaternion, out.position, state.lookAt, out.referenceUp, out.quaternion);
+    vec3.add(store.lookAt, out.position, scratchTangent);
+    lookRotation(out.quaternion, out.position, store.lookAt, out.referenceUp, out.quaternion);
     return;
   }
-  lookPoint(state, out, params, path, units, distance);
-  lookRotation(out.quaternion, out.position, state.lookAt, out.referenceUp, out.quaternion);
-  vec3.copy(out.lookAtTarget, state.lookAt);
+  lookPoint(store, out, store, path, units, distance);
+  lookRotation(out.quaternion, out.position, store.lookAt, out.referenceUp, out.quaternion);
+  vec3.copy(out.lookAtTarget, store.lookAt);
   out.hasLookAtTarget = true;
 }
 
@@ -128,7 +143,7 @@ function lookPoint(
   if (behind !== state.behind || ahead !== state.ahead) {
     state.behind = behind;
     state.ahead = ahead;
-    state.pan = NaN;
+    state.pan = null;
   }
   if (behind < 0 || ahead < 0 || behind === ahead) {
     vec3.copy(state.lookAt, targets[behind < 0 ? ahead : behind].lookAt);
@@ -150,7 +165,7 @@ function turnBetween(state: SplineDollyLookAtTargetsState, camera: CameraState, 
   const fromLength = vec3.length(vec3.subtract(scratchFromDirection, from, camera.position));
   const toLength = vec3.length(vec3.subtract(scratchToDirection, to, camera.position));
   if (fromLength === 0 || toLength === 0) {
-    state.pan = NaN;
+    state.pan = null;
     vec3.lerp(out, from, to, t);
     return;
   }
@@ -159,14 +174,15 @@ function turnBetween(state: SplineDollyLookAtTargetsState, camera: CameraState, 
   vec3.scaleAndAdd(scratchFlatFrom, scratchFromDirection, up, -vec3.dot(scratchFromDirection, up));
   vec3.scaleAndAdd(scratchFlatTo, scratchToDirection, up, -vec3.dot(scratchToDirection, up));
   if (vec3.squaredLength(scratchFlatFrom) < 1e-12 || vec3.squaredLength(scratchFlatTo) < 1e-12) {
-    state.pan = NaN;
+    state.pan = null;
     vec3.lerp(out, from, to, t);
     return;
   }
   vec3.normalize(scratchFlatFrom, scratchFlatFrom);
   vec3.normalize(scratchFlatTo, scratchFlatTo);
   const shortest = vec3.signedAngle(scratchFlatFrom, scratchFlatTo, up);
-  const kept = Number.isNaN(state.pan) ? shortest : state.pan + deltaAngle(state.pan, shortest);
+  const last = state.pan ?? NaN;
+  const kept = Number.isNaN(last) ? shortest : last + deltaAngle(last, shortest);
   // Going the short way instead jumps the view by the difference times `t`; it's worth it only if it still turns less.
   const switchTurn = Math.abs(kept - shortest) * t + Math.abs(shortest) * (1 - t);
   state.pan = switchTurn < Math.abs(kept) * (1 - t) ? shortest : kept;

@@ -1,5 +1,7 @@
 import { quat, vec3, type Quat, type Vec3 } from 'math';
 
+import { dataSchema } from './dataSchema';
+
 /** How far a target reaches: a sphere of `radius`, or (when `hasSize`) a box of `size` with its world `rotation`. */
 export type TargetExtent = { radius: number; size: Vec3; rotation: Quat; hasSize: boolean };
 
@@ -9,6 +11,8 @@ export const create = (): TargetExtent => ({
   rotation: [0, 0, 0, 1],
   hasSize: false,
 });
+
+export const schema = /* @__PURE__ */ dataSchema(create);
 
 export function copy(out: TargetExtent, source: TargetExtent): TargetExtent {
   out.radius = source.radius;

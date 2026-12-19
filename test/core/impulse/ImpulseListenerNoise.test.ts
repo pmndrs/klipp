@@ -31,7 +31,7 @@ describe('ImpulseListenerNoise', () => {
     quat.normalize(out.quaternion, [0.1, 0.2, 0.3, 0.9]);
     const rotation = quat.clone(out.quaternion);
 
-    new ImpulseListenerNoise({ field: kickX(3), channelMask: 1, gain: 2 }).update(out, 0.1, false);
+    new ImpulseListenerNoise({ field: kickX(3), channelMask: 1, gain: 2 }).update(out, 0.1);
 
     expect(out.position[0]).toBeCloseTo(11, 4);
     expect(out.quaternion).toEqual(rotation);
@@ -39,24 +39,24 @@ describe('ImpulseListenerNoise', () => {
 
   it('feels only its channels, at its own position', () => {
     const offCamera = cameraState.create();
-    new ImpulseListenerNoise({ field: kickX(3, { channel: 0b10 }), channelMask: 0b01 }).update(offCamera, 0.1, false);
+    new ImpulseListenerNoise({ field: kickX(3, { channel: 0b10 }), channelMask: 0b01 }).update(offCamera, 0.1);
     expect(offCamera.position[0]).toBe(0);
 
     const listener = new ImpulseListenerNoise({ field: kickX(10, { dissipationDistance: 100 }) });
     const near = cameraState.create();
     const far = cameraState.create();
     vec3.set(far.position, 90, 0, 0);
-    listener.update(near, 0.1, false);
-    listener.update(far, 0.1, false);
+    listener.update(near, 0.1);
+    listener.update(far, 0.1);
     expect(near.position[0]).toBeGreaterThan(far.position[0] - 90);
   });
 
   it('uses the shared field and the shared clock by default', () => {
-    onTestFinished(() => void (impulseField.state.events.length = 0));
+    onTestFinished(() => void (impulseField.store.events.length = 0));
     impulseField.generate({ position: [0, 0, 0], direction: [7, 0, 0], shape: always, duration: 60 });
     const out = cameraState.create();
 
-    new ImpulseListenerNoise().update(out, 0.1, false);
+    new ImpulseListenerNoise().update(out, 0.1);
 
     expect(out.position[0]).toBeCloseTo(7, 4);
   });
@@ -65,18 +65,18 @@ describe('ImpulseListenerNoise', () => {
     const listener = new ImpulseListenerNoise({ field: kickX(3, { duration: 1.2 }) });
     const out = cameraState.create();
     time = 0.4;
-    expect(listener.update(out, 0.1, false)).toBe(true);
+    expect(listener.update(out, 0.1)).toBe(true);
     time = 0.5;
-    expect(listener.update(out, 0.1, false)).toBe(true);
+    expect(listener.update(out, 0.1)).toBe(true);
     time = 5;
-    expect(listener.update(out, 0.1, false)).toBe(false);
+    expect(listener.update(out, 0.1)).toBe(false);
   });
 
   it("holds the impulse while the field's clock stands, as in a paused game", () => {
     const listener = new ImpulseListenerNoise({ field: kickX(3, { duration: 1 }) });
     for (let i = 0; i < 100; i++) {
       const out = cameraState.create();
-      listener.update(out, 0.1, false);
+      listener.update(out, 0.1);
       expect(out.position[0]).toBeCloseTo(3, 4);
     }
   });
@@ -84,17 +84,17 @@ describe('ImpulseListenerNoise', () => {
   it("stops reporting in flight while the field's clock stands, until it moves again", () => {
     const listener = new ImpulseListenerNoise({ field: kickX(3) });
     const out = cameraState.create();
-    expect(listener.update(out, 0.1, false)).toBe(true);
-    expect(listener.update(out, 0.1, false)).toBe(false);
+    expect(listener.update(out, 0.1)).toBe(true);
+    expect(listener.update(out, 0.1)).toBe(false);
     time = 0.6;
-    expect(listener.update(out, 0.1, false)).toBe(true);
+    expect(listener.update(out, 0.1)).toBe(true);
   });
 
   it('turns the offset with the camera only in cameraSpace', () => {
     const run = (cameraSpace: boolean) => {
       const out = cameraState.create();
       quat.setAxisAngle(out.quaternion, [0, 1, 0], Math.PI / 2);
-      new ImpulseListenerNoise({ field: kickX(1), channelMask: 1, gain: 1, cameraSpace }).update(out, 0.1, false);
+      new ImpulseListenerNoise({ field: kickX(1), channelMask: 1, gain: 1, cameraSpace }).update(out, 0.1);
       return out.position;
     };
 
@@ -115,11 +115,11 @@ describe('ImpulseListenerNoise', () => {
       const out = cameraState.create();
 
       time = 0.1;
-      listener.update(out, 0.1, false);
+      listener.update(out, 0.1);
       expect(shake.amplitudeGain).toBeCloseTo(0.6, 5);
 
       time = 5;
-      listener.update(out, 0.1, false);
+      listener.update(out, 0.1);
       expect(shake.amplitudeGain).toBe(0);
     });
 
@@ -137,7 +137,7 @@ describe('ImpulseListenerNoise', () => {
 
       for (let i = 0; i < 10; i++) {
         time = 0.5 + i * 0.1;
-        listener.update(out, 0.1, false);
+        listener.update(out, 0.1);
       }
 
       expect(out.quaternion).not.toEqual([0, 0, 0, 1]);
@@ -150,7 +150,7 @@ describe('ImpulseListenerNoise', () => {
       const listener = new ImpulseListenerNoise({ field, shake });
       const shaken = () => {
         const out = cameraState.create();
-        listener.update(out, 0.1, false);
+        listener.update(out, 0.1);
         return out.quaternion;
       };
 
@@ -167,16 +167,16 @@ describe('ImpulseListenerNoise', () => {
       const update = vi.spyOn(shake, 'update');
       const listener = new ImpulseListenerNoise({ field: fieldAt(1), shake });
       const out = cameraState.create();
-      listener.update(out, 0.1, false);
+      listener.update(out, 0.1);
       time = 1.1;
-      listener.update(out, 0.1, false);
+      listener.update(out, 0.1);
       expect(update.mock.lastCall?.[1]).toBeCloseTo(0.1, 9);
 
       listener.field = fieldAt(100);
-      listener.update(out, 0.1, false);
+      listener.update(out, 0.1);
       expect(update.mock.lastCall?.[1]).toBe(0.1);
       listener.field.clock = () => 500;
-      listener.update(out, 0.1, false);
+      listener.update(out, 0.1);
       expect(update.mock.lastCall?.[1]).toBe(0.1);
     });
   });

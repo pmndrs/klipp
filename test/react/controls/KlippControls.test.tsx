@@ -82,7 +82,7 @@ describe('KlippControls', () => {
     expect(controls).toMatchObject({
       distance: 4,
       minDistance: 1,
-      maxDistance: Infinity,
+      maxDistance: null,
       panSlowingDistance: 0.5,
       infinityDolly: true,
     });

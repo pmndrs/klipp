@@ -39,8 +39,8 @@ function lookFrom(
 ) {
   const out = cameraState.create();
   vec3.copy(out.position, position);
-  const state = splineDollyLookAtTargets.createState();
-  splineDollyLookAtTargets.update(out, state, params, path, 'normalized', distance, false);
+  const state = splineDollyLookAtTargets.create(params);
+  splineDollyLookAtTargets.update(out, state, path, 'normalized', distance);
   return { out, state };
 }
 
@@ -154,12 +154,10 @@ describe('splineDollyLookAtTargets.update', () => {
     const before = quat.clone(out.quaternion);
     splineDollyLookAtTargets.update(
       out,
-      splineDollyLookAtTargets.createState(),
-      splineDollyLookAtTargets.createParams(),
+      splineDollyLookAtTargets.create(),
       spline.create([[1, 2, 3]]),
       'normalized',
       0,
-      false,
     );
     expect(out.quaternion).toEqual(before);
   });
@@ -169,15 +167,7 @@ describe('splineDollyLookAtTargets.update without targets', () => {
   it('leaves no look-at target behind once it looks along the path', () => {
     const out = cameraState.create();
     out.hasLookAtTarget = true;
-    splineDollyLookAtTargets.update(
-      out,
-      splineDollyLookAtTargets.createState(),
-      splineDollyLookAtTargets.createParams(),
-      line,
-      'normalized',
-      3,
-      false,
-    );
+    splineDollyLookAtTargets.update(out, splineDollyLookAtTargets.create(), line, 'normalized', 3);
     expect(out.hasLookAtTarget).toBe(false);
   });
 });
@@ -197,11 +187,12 @@ describe('splineDollyLookAtTargets.update riding past the point it looks at', ()
 
   it('keeps turning the same way instead of swinging round to the other side', () => {
     const out = cameraState.create();
-    const state = splineDollyLookAtTargets.createState();
+    const state = splineDollyLookAtTargets.create(params);
     let previous = 0;
     for (let distance = 0; distance <= 10; distance += 0.1) {
       vec3.set(out.position, distance, 0, 0);
-      splineDollyLookAtTargets.update(out, state, params, line, 'normalized', distance, distance === 0);
+      if (distance === 0) splineDollyLookAtTargets.stop(state);
+      splineDollyLookAtTargets.update(out, state, line, 'normalized', distance);
       const now = heading(out);
       if (distance > 0) {
         expect(Math.abs(Math.atan2(Math.sin(now - previous), Math.cos(now - previous)))).toBeLessThan(Math.PI / 6);
@@ -212,11 +203,12 @@ describe('splineDollyLookAtTargets.update riding past the point it looks at', ()
 
   it('starts the way round over, the short way, when its camera comes on', () => {
     const out = cameraState.create();
-    const state = splineDollyLookAtTargets.createState();
+    const state = splineDollyLookAtTargets.create(params);
     vec3.set(out.position, 2, 0, 0);
-    splineDollyLookAtTargets.update(out, state, params, line, 'normalized', 2, false);
+    splineDollyLookAtTargets.update(out, state, line, 'normalized', 2);
     state.pan = 10;
-    splineDollyLookAtTargets.update(out, state, params, line, 'normalized', 2, true);
+    splineDollyLookAtTargets.stop(state);
+    splineDollyLookAtTargets.update(out, state, line, 'normalized', 2);
     expect(Math.abs(state.pan)).toBeLessThan(Math.PI);
   });
 });

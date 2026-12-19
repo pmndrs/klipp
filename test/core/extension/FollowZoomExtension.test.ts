@@ -12,7 +12,8 @@ function zoomed(distance: number, options: FollowZoomOptions) {
   vec3.set(target.position, 0, 0, -distance);
   const extension = new FollowZoomExtension(target, { damping: 0, ...options });
   const out = cameraState.create();
-  extension.update(out, 0.1, true);
+  extension.stop();
+  extension.update(out, 0.1);
   return { out, extension, target };
 }
 
@@ -27,13 +28,13 @@ describe('FollowZoomExtension', () => {
     expect(zoomed(10, { width: 0.001, fovRange: [10, 40] }).out.fov).toBe(10);
   });
 
-  it('eases to a new field of view with damping, and starts there at once on activation', () => {
+  it('eases to a new field of view with damping, and starts there at once on restart', () => {
     const { out, extension, target } = zoomed(10, { width: 4, damping: 1 });
     const first = out.fov;
     expect(first).toBeCloseTo(degrees(2 * Math.atan(0.2)), 10);
 
     vec3.set(target.position, 0, 0, -20);
-    extension.update(out, 0.1, false);
+    extension.update(out, 0.1);
     expect(out.fov).toBeLessThan(first);
     expect(out.fov).toBeGreaterThan(degrees(2 * Math.atan(0.1)));
   });
@@ -51,14 +52,14 @@ describe('FollowZoomExtension', () => {
     expect(out.orthographicSize).toBeCloseTo(2, 10);
 
     extension.width = 8;
-    extension.update(out, 0.1, false);
+    extension.update(out, 0.1);
     expect(out.orthographicSize).toBeGreaterThan(2);
     expect(out.orthographicSize).toBeLessThan(4);
   });
 
   it('leaves the field of view alone without a target', () => {
     const out = cameraState.create();
-    new FollowZoomExtension(null).update(out, 0.1, true);
+    new FollowZoomExtension(null).update(out, 0.1);
     expect(out.fov).toBe(50);
   });
 

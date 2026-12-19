@@ -19,7 +19,7 @@ const expectVec3 = (actual: Vec3, expected: Vec3) => {
 
 describe('threeRing.point', () => {
   it('passes through the bottom, center and top ring', () => {
-    const state = threeRing.createState();
+    const state = threeRing.create();
     const settings = rings();
     expectVec3(at(state, settings, 0), [0, 0.1, 2.5]);
     expectVec3(at(state, settings, 0.5), [0, 2.25, 4]);
@@ -27,14 +27,14 @@ describe('threeRing.point', () => {
   });
 
   it('clamps t to the outer rings', () => {
-    const state = threeRing.createState();
+    const state = threeRing.create();
     const settings = rings();
     expectVec3(at(state, settings, -1), [0, 0.1, 2.5]);
     expectVec3(at(state, settings, 2), [0, 5, 2]);
   });
 
   it('turns smoothly through the center ring', () => {
-    const state = threeRing.createState();
+    const state = threeRing.create();
     const settings = rings();
     const h = 1e-6;
     const before = vec3.subtract(vec3.create(), at(state, settings, 0.5), at(state, settings, 0.5 - h));
@@ -44,7 +44,7 @@ describe('threeRing.point', () => {
   });
 
   it('bends between the rings with the curvature, keeping the rings in place', () => {
-    const state = threeRing.createState();
+    const state = threeRing.create();
     const settings = rings();
     const loose = at(state, settings, 0.25, 0);
     const taut = at(state, settings, 0.25, 1);
@@ -54,14 +54,14 @@ describe('threeRing.point', () => {
   });
 
   it('limits the curvature to 0..1', () => {
-    const state = threeRing.createState();
+    const state = threeRing.create();
     const settings = rings();
-    expectVec3(at(state, settings, 0.25, 3), at(threeRing.createState(), settings, 0.25, 1));
-    expectVec3(at(state, settings, 0.25, -2), at(threeRing.createState(), settings, 0.25, 0));
+    expectVec3(at(state, settings, 0.25, 3), at(threeRing.create(), settings, 0.25, 1));
+    expectVec3(at(state, settings, 0.25, -2), at(threeRing.create(), settings, 0.25, 0));
   });
 
   it('rebuilds after the rings change', () => {
-    const state = threeRing.createState();
+    const state = threeRing.create();
     const settings = rings();
     at(state, settings, 1);
     settings.top.height = 8;

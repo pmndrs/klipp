@@ -1,3 +1,4 @@
+import { dataSchema, objectSchema, selectSchema, standardSchema } from '../dataSchema';
 import { withDefaults } from '../params';
 
 export type ClearShotParams = {
@@ -20,12 +21,20 @@ export type ClearShotState = {
   pendingTime: number;
 };
 
-export const createState = (): ClearShotState => ({ activeTime: 0, pending: null, pendingTime: 0 });
+export type ShotChoice = ClearShotParams & ClearShotState;
 
-export function reset(state: ClearShotState): void {
-  state.activeTime = 0;
-  state.pending = null;
-  state.pendingTime = 0;
+/** A choice with no history, with every setting from `settings` or its default. */
+export const create = (settings?: Partial<ClearShotParams>): ShotChoice =>
+  Object.assign(createParams(settings), { activeTime: 0, pending: null, pendingTime: 0 });
+
+export const schema = /* @__PURE__ */ dataSchema(create, { pending: () => ({ type: ['string', 'null'] }) });
+export const paramsSchema = /* @__PURE__ */ selectSchema(schema, createParams);
+
+/** Clear the history, so the next `choose` starts a new stay. */
+export function reset(store: ShotChoice): void {
+  store.activeTime = 0;
+  store.pending = null;
+  store.pendingTime = 0;
 }
 
 /** A child to choose from: its name, priority and the shot it last rated. */
@@ -34,6 +43,14 @@ export type ClearShotCandidate = {
   readonly priority: number;
   readonly state: { readonly shotQuality: number };
 };
+
+export const candidateSchema = /* @__PURE__ */ standardSchema<ClearShotCandidate>(() =>
+  objectSchema({
+    name: { type: 'string' },
+    priority: { type: 'number' },
+    state: objectSchema({ shotQuality: { type: 'number' } }),
+  }),
+);
 
 /**
  * Name of the candidate with the highest `shotQuality`, of those `rated` accepts. A tie goes to the higher priority,
@@ -62,27 +79,21 @@ function beats(candidate: ClearShotCandidate, chosen: ClearShotCandidate, curren
  * The child to head to this frame: `best` once it has been the best for `activateAfter` and the shot has stayed on
  * `current` for `minDuration`, `current` until then. Without `current` it heads to `best` at once.
  */
-export function choose(
-  state: ClearShotState,
-  params: ClearShotParams,
-  current: string | null,
-  best: string | null,
-  dt: number,
-): string | null {
-  state.activeTime += dt;
+export function choose(store: ShotChoice, current: string | null, best: string | null, dt: number): string | null {
+  store.activeTime += dt;
   if (best === null || best === current) {
-    state.pending = null;
+    store.pending = null;
     return current ?? best;
   }
   if (current !== null) {
-    if (state.pending === best) state.pendingTime += dt;
+    if (store.pending === best) store.pendingTime += dt;
     else {
-      state.pending = best;
-      state.pendingTime = 0;
+      store.pending = best;
+      store.pendingTime = 0;
     }
-    if (state.pendingTime < params.activateAfter || state.activeTime < params.minDuration) return current;
+    if (store.pendingTime < store.activateAfter || store.activeTime < store.minDuration) return current;
   }
-  state.activeTime = 0;
-  state.pending = null;
+  store.activeTime = 0;
+  store.pending = null;
   return best;
 }

@@ -110,7 +110,7 @@ export class KlippControlsThree extends KlippControls<Target, ConfinerBoundsThre
   }
 
   protected override readTarget(): TargetPose | null {
-    const withRotation = orbitFollow.needsTargetRotation(this.orbit.state, this.orbit);
+    const withRotation = orbitFollow.needsTargetRotation(this.orbit.store);
     return readTargetPose(this.pose, this.target, withRotation, this[targetSlot]) ? this.pose : null;
   }
 

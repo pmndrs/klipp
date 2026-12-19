@@ -54,7 +54,7 @@ klipp.add(cutscene);
 cutscene.active = true;
 ```
 
-`cutscene.sequence.index` is the current step, `-1` until it starts. To end the cutscene, turn it off once it is finished:
+`cutscene.store.index` is the current step, `-1` until it starts. To end the cutscene, turn it off once it is finished:
 
 ```ts
 if (cutscene.isFinished) cutscene.active = false;
