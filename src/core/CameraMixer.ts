@@ -47,6 +47,7 @@ export class CameraMixer extends EventDispatcher<CameraTransitionEventMap> imple
   declare customBlends: CustomBlend[];
 
   readonly state: KlippState;
+  private readonly blendParams: KlippParams;
 
   protected readonly cameras = new Set<VirtualCameraBase>();
   /** Cameras turned off that stay in the shot until the blend away from them ends. */
@@ -62,6 +63,7 @@ export class CameraMixer extends EventDispatcher<CameraTransitionEventMap> imple
     super();
     this.state = klippState.create(selection);
     Object.assign(this, klippState.createParams(settings));
+    this.blendParams = { defaultBlend: this.defaultBlend, customBlends: [] };
   }
 
   /** Name of the winning camera, the one the shot heads to. */
@@ -258,7 +260,17 @@ export class CameraMixer extends EventDispatcher<CameraTransitionEventMap> imple
 
   /** Advance the blend and return the reusable output state. */
   [advance](dt: number): CameraState {
-    const result = klippState.tick(this.state, this, dt, this[root]()?.up ?? basis.up);
+    // Editing the blend list during a transition must not replace its custom curve.
+    const { activeName, customBlendFromName } = this.state;
+    if (activeName !== null && activeName !== blend.targetName(this.state.blend)) {
+      this.blendParams.defaultBlend = blend.resolveDefinition(
+        this.customBlends,
+        customBlendFromName,
+        activeName,
+        this.defaultBlend,
+      );
+    }
+    const result = klippState.tick(this.state, this.blendParams, dt, this[root]()?.up ?? basis.up);
     this.drainEvents();
     if (this.leaving.size > 0) this.letGo();
     return result;
