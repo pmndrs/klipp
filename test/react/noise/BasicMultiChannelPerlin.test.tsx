@@ -4,8 +4,8 @@ import { describe, expect, it } from 'vitest';
 
 import type { BasicMultiChannelPerlinNoiseThree } from '../../../src/three/noise/BasicMultiChannelPerlinNoiseThree';
 
+import * as Noise from '../../../src/react/noise/Noise';
 import type { BasicMultiChannelPerlinProps } from '../../../src/react/noise/BasicMultiChannelPerlin';
-import { Noise } from '../../../src/react/noise/Noise';
 
 import { expectPropsReachInstance, expectRefChangesKept, mountInCamera } from '../wiring';
 

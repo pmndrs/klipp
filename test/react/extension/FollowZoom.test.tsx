@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { FollowZoomExtensionThree } from '../../../src/three/extension/FollowZoomExtensionThree';
 
-import { Extension } from '../../../src/react/extension/Extension';
+import * as Extension from '../../../src/react/extension/Extension';
 import type { FollowZoomProps } from '../../../src/react/extension/FollowZoom';
 
 import { expectPropsReachInstance, expectRefChangesKept, mountInCamera } from '../wiring';

@@ -5,8 +5,8 @@ import type { SplineRollExtension } from '../../../src/core/extension/SplineRoll
 
 import { SplineRollHelperThree } from '../../../src/three/extension/SplineRollHelperThree';
 
-import { Body } from '../../../src/react/body/Body';
-import { Extension } from '../../../src/react/extension/Extension';
+import * as Body from '../../../src/react/body/Body';
+import * as Extension from '../../../src/react/extension/Extension';
 import type { SplineRollProps } from '../../../src/react/extension/SplineRoll';
 
 import { expectPropsReachInstance, expectRefChangesKept, mountInCamera } from '../wiring';

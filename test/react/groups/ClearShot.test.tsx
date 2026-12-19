@@ -7,7 +7,7 @@ import type { ClearShot as ClearShotCore } from '../../../src/core/groups/ClearS
 
 import type { KlippThree } from '../../../src/three/KlippThree';
 
-import { Body } from '../../../src/react/body/Body';
+import * as Body from '../../../src/react/body/Body';
 import { ClearShot } from '../../../src/react/groups/ClearShot';
 import { Klipp } from '../../../src/react/Klipp';
 import { useKlipp } from '../../../src/react/KlippContext';

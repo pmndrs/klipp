@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import type { GroupFramingExtensionThree } from '../../../src/three/extension/GroupFramingExtensionThree';
 
-import { Extension } from '../../../src/react/extension/Extension';
+import * as Extension from '../../../src/react/extension/Extension';
 import type { GroupFramingProps } from '../../../src/react/extension/GroupFraming';
 import { Klipp } from '../../../src/react/Klipp';
 import { VirtualCamera } from '../../../src/react/VirtualCamera';

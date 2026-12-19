@@ -6,6 +6,8 @@ All notable changes to `@pmndrs/klipp` are listed here. Versions follow [semver]
 
 ### ⚠️ Breaking Changes
 
+- Import `lerpCameraState` from `@pmndrs/klipp` and call `lerpCameraState(out, a, b, t)` in place of `cameraState.lerp(out, a, b, t)`. Using `cameraState` alone no longer brings in blending code. ([#227](https://github.com/pmndrs/klipp/pull/227))
+- The React groups `Aim`, `Body`, `Extension` and `Noise` are read-only ES module namespaces. To add your own components, copy the group first, for example `const MyBody = { ...Body, CustomFollow }`. ([#227](https://github.com/pmndrs/klipp/pull/227))
 - `inputMapping.feedAxes` takes a list as its first argument, where it keeps the axes it holds between calls: `feedAxes(held, config, input, enabled)`. `inputMapping.release(held)` lets go of them.
 - Pass the field and time to `impulseListener.update(out, params, field.state, field.clock())`. Remove `field` from `ImpulseListenerParams` and replace `impulses.now()` with `field.clock()` or your simulation time in seconds. The class and React APIs still accept `field`. ([#228](https://github.com/pmndrs/klipp/pull/228))
 - Create obstacle state with `decollider.createState()`, `deoccluder.createState()` or `shotQualityEvaluator.createState()` if you previously built it by hand. Each state now owns the vectors it needs during obstacle queries. ([#228](https://github.com/pmndrs/klipp/pull/228))
@@ -13,6 +15,10 @@ All notable changes to `@pmndrs/klipp` are listed here. Versions follow [semver]
 - Replace `state.stateOf(name)` with `state.cameras.get(name)?.state`. Blend settings now live directly on `transition`. For a custom curve, pass it to `blend.tick(state, dt, cameras, up, curve)`. `BlendDriver` and `Klipp` do this for you. ([#229](https://github.com/pmndrs/klipp/pull/229))
 - For custom impulse shapes, pass the same array of functions as the last argument to `impulses.generate`, `impulses.sample` and `impulseListener.update`. Events store the index or a built-in shape name. `ImpulseField` manages the array for you. ([#229](https://github.com/pmndrs/klipp/pull/229))
 - Replace `basicMultiChannelPerlin.createState(seed, amplitudeGain)` with `basicMultiChannelPerlin.createState()` and pass `{ seed, amplitudeGain }` to `basicMultiChannelPerlin.createParams()`. The default seed is `0` for the core functions and random for the class and React component. The shared noise field changes the shake for existing seeds. ([#229](https://github.com/pmndrs/klipp/pull/229))
+
+### ⚡ Performance
+
+- Vite and webpack can now drop unused functions and React components when you use `follow.createParams()` or `<Body.Follow />`. With esbuild, use named imports such as `import { Follow } from '@pmndrs/klipp/react'` to omit other components. ([#227](https://github.com/pmndrs/klipp/pull/227))
 
 ### 🐛 Bug Fixes
 

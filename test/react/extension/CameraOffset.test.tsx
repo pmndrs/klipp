@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest';
 
 import type { CameraOffsetExtensionThree } from '../../../src/three/extension/CameraOffsetExtensionThree';
 
+import * as Extension from '../../../src/react/extension/Extension';
 import type { CameraOffsetProps } from '../../../src/react/extension/CameraOffset';
-import { Extension } from '../../../src/react/extension/Extension';
 
 import { expectPropsReachInstance, expectRefChangesKept, mountInCamera } from '../wiring';
 

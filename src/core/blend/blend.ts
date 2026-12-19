@@ -9,7 +9,7 @@ import type { DamperState } from '../damping/damping';
 import { BlendCurves, type Ease } from './BlendCurves';
 import type { BlendDefinition, CustomBlend } from './BlendDefinition';
 import { BlendHints } from './BlendHints';
-import { createAngleContinuity, resetAngleContinuity, type AngleContinuity } from './lerpCameraState';
+import { createAngleContinuity, lerpCameraState, resetAngleContinuity, type AngleContinuity } from './lerpCameraState';
 
 /** A camera a transition blends from, with its share of what it blends from. */
 export type BlendSource<Name> = {
@@ -312,7 +312,7 @@ export function tick<Name>(
 
     if (dt > 0) transition.speed = (t - transition.weight) / dt;
     transition.weight = t;
-    cameraState.lerp(state.output, from, targetState, t, transition.hints, transition.angle, up);
+    lerpCameraState(state.output, from, targetState, t, transition.hints, transition.angle, up);
 
     if (done) {
       state.liveName = transition.toName;
@@ -350,7 +350,7 @@ function mixedSources<Name>(
       continue;
     }
     const share = total > 0 ? source.weight / total : 0;
-    mixed = cameraState.lerp(source.mixed, mixed, sourceState, share, source.hints, source.angle, up);
+    mixed = lerpCameraState(source.mixed, mixed, sourceState, share, source.hints, source.angle, up);
   }
   return mixed ?? transition.from;
 }
@@ -409,7 +409,7 @@ function freezeOldest<Name>(transition: BlendTransition<Name>, cameras: Cameras<
     }
     const total = first.weight + second.weight;
     const weight = total > 0 ? second.weight / total : 1;
-    cameraState.lerp(second.mixed, firstState, secondState, weight, second.hints, second.angle, up);
+    lerpCameraState(second.mixed, firstState, secondState, weight, second.hints, second.angle, up);
     cameraState.copy(second.lastState, second.mixed);
     second.name = null;
     second.weight += first.weight;

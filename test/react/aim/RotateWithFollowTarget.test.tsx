@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { RotateWithFollowTargetAimThree } from '../../../src/three/aim/RotateWithFollowTargetAimThree';
 
-import { Aim } from '../../../src/react/aim/Aim';
+import * as Aim from '../../../src/react/aim/Aim';
 
 import { expectPropsReachInstance, expectRefChangesKept, mountInCamera } from '../wiring';
 

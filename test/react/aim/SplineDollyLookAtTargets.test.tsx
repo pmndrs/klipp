@@ -6,8 +6,8 @@ import { forwardDot } from '../../core/mathHelpers';
 
 import type { SplineDollyLookAtTargetsAimThree } from '../../../src/three/aim/SplineDollyLookAtTargetsAimThree';
 
-import { Aim } from '../../../src/react/aim/Aim';
-import { Body } from '../../../src/react/body/Body';
+import * as Aim from '../../../src/react/aim/Aim';
+import * as Body from '../../../src/react/body/Body';
 
 import { expectPropsReachInstance, expectRefChangesKept, expectStopsWhenUnmounted, mountInCamera } from '../wiring';
 

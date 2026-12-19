@@ -4,9 +4,9 @@ import { describe, expect, it } from 'vitest';
 
 import type { HardLookAtAimThree } from '../../../src/three/aim/HardLookAtAimThree';
 
-import { Aim } from '../../../src/react/aim/Aim';
+import * as Aim from '../../../src/react/aim/Aim';
+import * as Body from '../../../src/react/body/Body';
 import type { HardLookAtProps } from '../../../src/react/aim/HardLookAt';
-import { Body } from '../../../src/react/body/Body';
 
 import { expectPropsReachInstance, expectRefChangesKept, expectStopsWhenUnmounted, mountInCamera } from '../wiring';
 

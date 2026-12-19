@@ -2,7 +2,7 @@
 
 This project uses [Conventional Commits](https://www.conventionalcommits.org/) and semver.
 
-This repo is the library itself (`src/`, built with Vite into `dist/`). [`apps/`](apps) holds Vite apps used as
+This repo is the library itself (`src/`, compiled with `tsc` into `dist/`). [`apps/`](apps) holds Vite apps used as
 live testbeds while developing: [`apps/react/`](apps/react) has the showcase and the examples, and
 [`apps/vue/`](apps/vue) is a TresJS playground. They resolve `@pmndrs/klipp` straight to `src/` via a Vite alias, so
 there's no build step in the loop while iterating.
@@ -16,7 +16,8 @@ pnpm run dev:react # or pnpm run dev:vue
 
 ## Scripts (run at the repo root)
 
-- `pnpm run build` - builds `src/` to `dist/` with Vite, one file per source file, and the declarations with `tsc`.
+- `pnpm run build` - emits ES modules and declarations into `dist/`. The build then bundles small examples with Vite to check
+  that apps can drop unused functions and React components.
 - `pnpm run test` - the unit suite (`vitest`), including the golden trajectory tests.
 - `pnpm run lint` - `oxlint`, which also enforces the layer boundaries below.
 - `pnpm run typecheck` - `tsc` over `src/`, the config files, `test/` and `benches/`.
