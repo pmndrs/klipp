@@ -30,7 +30,7 @@ export const createState = (): MixingState => ({ order: [], angles: [] });
 export const paramsSchema = /* @__PURE__ */ dataSchema(createParams, {
   weights: () => ({ type: 'object', additionalProperties: { type: 'number' } }),
 });
-export const schema = /* @__PURE__ */ dataSchema(createState, {
+export const stateSchema = /* @__PURE__ */ dataSchema(createState, {
   order: () => ({ type: 'array', items: { type: 'string' } }),
   angles: list(angleContinuitySchema),
 });

@@ -79,7 +79,7 @@ const piece = /* @__PURE__ */ definePiece<DecolliderParams, DecolliderState>(
   }),
   createMemory,
 );
-export const { createState, reset, start, stop } = piece;
+export const { reset, start, stop } = piece;
 
 export function createParams(settings: DecolliderSettings = {}): DecolliderParams {
   const defaults = piece.createParams();
@@ -91,7 +91,7 @@ export function createParams(settings: DecolliderSettings = {}): DecolliderParam
 }
 
 export function create(settings?: DecolliderSettings) {
-  return Object.assign(createParams(settings), createState());
+  return Object.assign(createParams(settings), createMemory());
 }
 
 export const decollisionSchema = /* @__PURE__ */ dataSchema(() => createParams().decollision, { damping: 'damping' });
@@ -104,7 +104,6 @@ export const schema = /* @__PURE__ */ dataSchema(create, {
   terrainResolution: terrainResolutionSchema,
 });
 export const paramsSchema = /* @__PURE__ */ selectSchema(schema, createParams);
-export const stateSchema = /* @__PURE__ */ selectSchema(schema, createState);
 export const settingsSchema = /* @__PURE__ */ standardSchema<DecolliderSettings>((options) =>
   objectSchema(
     {

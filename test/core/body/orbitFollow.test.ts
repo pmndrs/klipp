@@ -46,7 +46,7 @@ describe('orbitFollow.update', () => {
       [170, 44],
     ]) {
       const { out } = place(horizontal, vertical);
-      const aim = panTilt.createState();
+      const aim = panTilt.create();
       inputAxis.setValue(aim.pan, horizontal);
       inputAxis.setValue(aim.tilt, vertical);
       const view = cameraState.create();

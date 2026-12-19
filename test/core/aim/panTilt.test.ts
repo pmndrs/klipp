@@ -6,7 +6,7 @@ import * as cameraState from '../../../src/core/cameraState';
 import * as inputAxis from '../../../src/core/input/axis';
 
 function roundTrip(targetRotation: Quat | null, rotation: Quat, upFromTarget = true): Quat {
-  const state = panTilt.createState();
+  const state = panTilt.create();
   const out = cameraState.create();
   if (targetRotation && upFromTarget) vec3.transformQuat(out.referenceUp, [0, 1, 0], targetRotation);
   panTilt.setFromRotation(state, targetRotation, rotation, out.referenceUp);
@@ -57,7 +57,7 @@ describe('panTilt.setFromRotation', () => {
   });
 
   it('lands on the rotation while an axis is still easing (real bug: it measured from the eased value)', () => {
-    const state = panTilt.createState();
+    const state = panTilt.create();
     state.pan.damping = 0.5;
     inputAxis.applyDelta(state.pan, 90);
     panTilt.update(cameraState.create(), state, null, 1 / 60);
@@ -68,7 +68,7 @@ describe('panTilt.setFromRotation', () => {
   });
 
   it('takes the short way to the rotation after several turns (real bug: it unwound every turn)', () => {
-    const state = panTilt.createState();
+    const state = panTilt.create();
     inputAxis.setValue(state.pan, 730);
 
     panTilt.setFromRotation(state, null, quat.create(), [0, 1, 0]);
@@ -94,7 +94,7 @@ describe('panTilt.setFromRotation', () => {
 describe('panTilt.lookAt', () => {
   it('looks at the point from a pitched target while referenceUp stays world up (real bug: off by degrees)', () => {
     const targetRotation = quat.fromEuler(quat.create(), [0.6, 0.3, 0.2, EulerOrder.YXZ]);
-    const state = panTilt.createState();
+    const state = panTilt.create();
     const out = cameraState.create();
     vec3.set(out.position, 1, 2, 3);
     const point: [number, number, number] = [-4, 0.5, -6];

@@ -63,7 +63,7 @@ export function defineSettings<P extends object>(defaults: () => P) {
   function create(overrides?: Partial<P>): P {
     return withDefaults(defaults(), overrides);
   }
-  return { create, createParams: create };
+  return { create };
 }
 
 export function definePiece<P extends object, S extends object>(
@@ -75,15 +75,11 @@ export function definePiece<P extends object, S extends object>(
     onReset?: (state: S) => void;
   } = {},
 ) {
-  const { createParams } = defineSettings(settings);
+  const createParams = defineSettings(settings).create;
   const restore = restorer<S>(memory(), options.keep);
 
-  function createState(): S {
-    return memory();
-  }
-
   function create(overrides?: Partial<P>): P & S {
-    return Object.assign(createParams(overrides), createState());
+    return Object.assign(createParams(overrides), memory());
   }
 
   /** Clear the history. A start that waits for its first frame is not history, so it stays. */
@@ -105,5 +101,5 @@ export function definePiece<P extends object, S extends object>(
     reset(state);
   }
 
-  return { createParams, createState, create, reset, start, stop };
+  return { createParams, create, reset, start, stop };
 }

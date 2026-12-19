@@ -154,7 +154,7 @@ describe('PanTiltAim', () => {
         return aim;
       },
       (pose) => {
-        const state = panTilt.createState();
+        const state = panTilt.create();
         inputAxis.applyDelta(state.pan, 30);
         return (out, dt) => panTilt.update(out, state, pose.rotation, dt);
       },

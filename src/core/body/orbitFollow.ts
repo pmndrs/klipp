@@ -132,7 +132,7 @@ const piece = /* @__PURE__ */ definePiece<OrbitFollowParams, OrbitFollowState>(
     },
   },
 );
-export const { create, createParams, createState, reset, start, stop } = piece;
+export const { create, createParams, reset, start, stop } = piece;
 export const schema = /* @__PURE__ */ dataSchema(
   create,
   {
@@ -151,7 +151,6 @@ export const schema = /* @__PURE__ */ dataSchema(
   },
 );
 export const paramsSchema = /* @__PURE__ */ selectSchema(schema, createParams);
-export const stateSchema = /* @__PURE__ */ selectSchema(schema, createState);
 
 const recentersBehindTarget = (store: OrbitFollow): boolean =>
   store.recenteringTarget === 'trackingTarget' &&

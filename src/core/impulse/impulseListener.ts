@@ -16,7 +16,7 @@ export type ImpulseListenerParams = {
   cameraSpace: boolean;
 };
 
-export const { create, createParams } = /* @__PURE__ */ defineSettings<ImpulseListenerParams>(() => ({
+export const { create } = /* @__PURE__ */ defineSettings<ImpulseListenerParams>(() => ({
   channelMask: 1,
   gain: 1,
   cameraSpace: false,

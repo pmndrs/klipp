@@ -100,14 +100,13 @@ const piece = /* @__PURE__ */ definePiece<RotationComposerParams, RotationCompos
   }),
   rotationStart,
 );
-export const { create, createParams, createState, reset, start, stop } = piece;
+export const { create, createParams, reset, start, stop } = piece;
 export const schema = /* @__PURE__ */ dataSchema(
   create,
   { damping: 'damping', maxSpeed: 'nullableNumber' },
   { lookAt: ['target', 'body'] },
 );
 export const paramsSchema = /* @__PURE__ */ selectSchema(schema, createParams);
-export const stateSchema = /* @__PURE__ */ selectSchema(schema, createState);
 
 /** Only extents with a dead zone or hard limit are read, so callers can skip resolving them otherwise. */
 export const needsExtent = (params: RotationComposerParams): boolean =>

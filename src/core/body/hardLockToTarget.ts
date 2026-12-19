@@ -22,10 +22,9 @@ const piece = /* @__PURE__ */ definePiece<HardLockToTargetParams, HardLockToTarg
   () => ({ ...positionStart.create(), damper: damping.createVector3State() }),
   positionStart,
 );
-export const { create, createParams, createState, reset, start, stop } = piece;
+export const { create, createParams, reset, start, stop } = piece;
 export const schema = /* @__PURE__ */ dataSchema(create, { damping: 'damping', maxSpeed: 'nullableNumber' });
 export const paramsSchema = /* @__PURE__ */ selectSchema(schema, createParams);
-export const stateSchema = /* @__PURE__ */ selectSchema(schema, createState);
 
 /** Moves `out` onto `targetPosition`, optionally damped. A `null` target leaves `out` as is. */
 export function update(out: CameraState, store: HardLockToTarget, targetPosition: Vec3 | null, dt: number): void {

@@ -21,7 +21,7 @@ export type ConfinerProps = ConfinerOptions & {
 /** Keeps the camera inside a box or a sphere. */
 export function Confiner({ bounds = null, enabled = true, ref, ...settings }: ConfinerProps) {
   const camera = useVirtualCamera();
-  const params = confiner.createParams(settings);
+  const params = confiner.create(settings);
   const [extension] = useState(() => new ConfinerExtensionThree(bounds, params));
   assignChanged(extension, { ...params, enabled }, { bounds });
 

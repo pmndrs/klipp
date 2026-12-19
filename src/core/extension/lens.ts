@@ -98,7 +98,7 @@ const piece = /* @__PURE__ */ definePiece<LensParams, LensState>(
     },
   },
 );
-export const { create, createParams, createState, reset, start, stop } = piece;
+export const { create, createParams, reset, start, stop } = piece;
 export const schema = /* @__PURE__ */ dataSchema(create, {
   zoom: inputAxis.schema,
   fovDamping: 'damping',
@@ -111,7 +111,6 @@ export const schema = /* @__PURE__ */ dataSchema(create, {
   farMaxSpeed: 'nullableNumber',
 });
 export const paramsSchema = /* @__PURE__ */ selectSchema(schema, createParams);
-export const stateSchema = /* @__PURE__ */ selectSchema(schema, createState);
 
 /** `fov`, in degrees, magnified `e^zoom` times. */
 const zoomFov = (fov: number, zoom: number): number =>

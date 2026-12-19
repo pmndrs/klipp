@@ -30,8 +30,8 @@ The code is in layers, and each layer only imports from the ones below it:
 
 Every piece follows the same pattern, for example `Follow`:
 
-1. `src/core/body/follow.ts` holds the logic as data and functions: `createParams`, `createState`, `update`.
-2. `src/core/body/FollowBody.ts` is a class over it, with every setting as a plain field.
+1. `src/core/body/follow.ts` holds the logic as data and functions: `create`, `update`.
+2. `src/core/body/FollowBody.ts` is a class over it, with every setting as an accessor.
 3. `src/three/body/FollowBodyThree.ts` reads three.js targets and takes three.js vectors.
 4. A component in each framework wraps that class: `src/react/body/Follow.tsx` and `src/tres/body/Follow.ts`.
 

@@ -18,7 +18,7 @@ export const createState = (value = 0): DamperState => ({
   hasUpdated: false,
 });
 
-export const schema = /* @__PURE__ */ dataSchema(createState);
+export const stateSchema = /* @__PURE__ */ dataSchema(createState);
 
 /** Whether `time` moves at once, with no damping. */
 export const isInstant = (time: DampingConstant): boolean => typeof time === 'number' && time <= 0;

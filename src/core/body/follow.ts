@@ -39,14 +39,13 @@ const piece = /* @__PURE__ */ definePiece<FollowParams, FollowState>(
   () => ({ ...positionStart.create(), tracker: tracker.createState() }),
   positionStart,
 );
-export const { create, createParams, createState, reset, start, stop } = piece;
+export const { create, createParams, reset, start, stop } = piece;
 export const schema = /* @__PURE__ */ dataSchema(
   create,
   { damping: 'damping', rotationDamping: 'damping', maxSpeed: 'nullableNumber' },
   { bindingMode: bindingModes },
 );
 export const paramsSchema = /* @__PURE__ */ selectSchema(schema, createParams);
-export const stateSchema = /* @__PURE__ */ selectSchema(schema, createState);
 
 /** Whether `update` will read `target.rotation` this frame. */
 export function needsTargetRotation(store: Follow): boolean {

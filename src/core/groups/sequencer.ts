@@ -47,7 +47,7 @@ export const paramsSchema = /* @__PURE__ */ dataSchema(createParams, {
   instructions: list(instructionSchema),
   defaultBlend: definitionSchema,
 });
-export const schema = /* @__PURE__ */ dataSchema(createState);
+export const stateSchema = /* @__PURE__ */ dataSchema(createState);
 
 /** Start over from the first instruction. */
 export function restart(state: SequencerState): void {

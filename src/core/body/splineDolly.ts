@@ -76,7 +76,7 @@ const piece = /* @__PURE__ */ definePiece<SplineDollyParams, SplineDollyState>(
   }),
   positionStart,
 );
-export const { create, createParams, createState, reset, start, stop } = piece;
+export const { create, createParams, reset, start, stop } = piece;
 // Custom curve functions stay with the host.
 export const automaticDollySchema = /* @__PURE__ */ standardSchema<SplineAutomaticDolly>(() => {
   const number = { type: 'number' };
@@ -116,7 +116,6 @@ export const schema = /* @__PURE__ */ dataSchema(
   { positionUnits: ['distance', 'normalized', 'knot'] },
 );
 export const paramsSchema = /* @__PURE__ */ selectSchema(schema, createParams);
-export const stateSchema = /* @__PURE__ */ selectSchema(schema, createState);
 
 const scratchLevel: Vec3 = [0, 0, 0];
 const scratchForward: Vec3 = [0, 0, 0];

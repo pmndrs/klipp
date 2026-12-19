@@ -60,7 +60,7 @@ export const panLockSchema = /* @__PURE__ */ standardSchema<PanLock>(() =>
     [],
   ),
 );
-export const schema = /* @__PURE__ */ dataSchema(createParams, {
+export const paramsSchema = /* @__PURE__ */ dataSchema(createParams, {
   maxDistance: 'nullableNumber',
   panLock: panLockSchema,
 });

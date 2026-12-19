@@ -36,10 +36,10 @@ function correlation(a: number[], b: number[]): number {
 }
 
 describe('basicMultiChannelPerlin', () => {
-  it('needs no seed to make a state, and the state holds no noise tables', () => {
-    const state = basicMultiChannelPerlin.createState();
-    expect(JSON.stringify(state).length).toBeLessThan(200);
-    expect(basicMultiChannelPerlin.createParams().seed).toBe(0);
+  it('needs no seed to make a record, and the record holds no noise tables', () => {
+    const store = basicMultiChannelPerlin.create();
+    expect(JSON.stringify(store).length).toBeLessThan(500);
+    expect(store.seed).toBe(0);
   });
 
   it('gives the same shake for the same seed', () => {

@@ -22,7 +22,7 @@ export type CameraOffsetProps = Omit<CameraOffsetThreeOptions, 'orthographic'> &
 /** Moves the camera in its own space after the Body and Aim. */
 export function CameraOffset({ offset, enabled = true, ref, ...settings }: CameraOffsetProps) {
   const camera = useVirtualCamera();
-  const { offset: defaultOffset, ...params } = withoutCameraFields(cameraOffset.createParams(settings));
+  const { offset: defaultOffset, ...params } = withoutCameraFields(cameraOffset.create(settings));
   const [extension] = useState(() => new CameraOffsetExtensionThree(params));
   assignChanged(extension, { ...params, enabled, offset: resolveVec3([0, 0, 0], offset ?? defaultOffset) });
 

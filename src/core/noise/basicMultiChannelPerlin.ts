@@ -54,10 +54,9 @@ const piece = /* @__PURE__ */ definePiece<BasicMultiChannelPerlinParams, BasicMu
   }),
   { keep: ['positionPhase', 'rotationPhase'] },
 );
-export const { create, createParams, createState, reset, start, stop } = piece;
+export const { create, createParams, reset, start, stop } = piece;
 export const schema = /* @__PURE__ */ dataSchema(create, { amplitudeDamping: 'damping' });
 export const paramsSchema = /* @__PURE__ */ selectSchema(schema, createParams);
-export const stateSchema = /* @__PURE__ */ selectSchema(schema, createState);
 
 // One fixed noise field for every layer. A seed says where in it a layer reads, so a layer holds no tables.
 const field = /* @__PURE__ */ perlin2d.create(0);

@@ -102,7 +102,7 @@ const piece = /* @__PURE__ */ definePiece<GroupFramingParams, GroupFramingState>
     currentScreenPosition: [0, 0],
   }),
 );
-export const { create, createParams, createState, reset, start, stop } = piece;
+export const { create, createParams, reset, start, stop } = piece;
 export const schema = /* @__PURE__ */ dataSchema(
   create,
   {
@@ -118,7 +118,6 @@ export const schema = /* @__PURE__ */ dataSchema(
   },
 );
 export const paramsSchema = /* @__PURE__ */ selectSchema(schema, createParams);
-export const stateSchema = /* @__PURE__ */ selectSchema(schema, createState);
 
 const scratchBox: Box3 = box3.create();
 const scratchCorner: Vec3 = [0, 0, 0];

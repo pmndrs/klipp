@@ -16,7 +16,7 @@ export type CameraOffsetParams = {
   orthographic: boolean;
 };
 
-export const { create, createParams } = /* @__PURE__ */ defineSettings<CameraOffsetParams>(() => ({
+export const { create } = /* @__PURE__ */ defineSettings<CameraOffsetParams>(() => ({
   offset: [0, 0, 0],
   preserveComposition: false,
   orthographic: false,

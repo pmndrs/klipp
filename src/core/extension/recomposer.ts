@@ -16,7 +16,7 @@ export type RecomposerParams = {
   zoomScale: number;
 };
 
-export const { create, createParams } = /* @__PURE__ */ defineSettings<RecomposerParams>(() => ({
+export const { create } = /* @__PURE__ */ defineSettings<RecomposerParams>(() => ({
   tilt: 0,
   pan: 0,
   dutch: 0,

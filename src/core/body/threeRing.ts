@@ -42,7 +42,7 @@ export const createState = (): ThreeRingState => ({
   builtFor: new Array<number>(7).fill(0),
 });
 
-export const schema = /* @__PURE__ */ dataSchema(createState);
+export const stateSchema = /* @__PURE__ */ dataSchema(createState);
 
 function isBuiltFor(state: ThreeRingState, orbits: Orbits, splineCurvature: number): boolean {
   const built = state.builtFor;

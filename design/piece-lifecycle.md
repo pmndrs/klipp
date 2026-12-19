@@ -6,7 +6,7 @@ A piece can use its own history only from the current run. It can use another pi
 
 `follow.create()` returns a flat record of settings and memory. Each field has a distinct key. The host owns the lifetime and creates one record per camera.
 
-Plain core records expose [Standard JSON Schema](https://standardschema.dev/json-schema). The input describes what a host must supply. The output describes a complete record, including nested objects, list elements and fixed-length vectors. A piece with separate settings and memory exposes the same fields through `paramsSchema` and `stateSchema`. Other records follow their factory names, such as `groupFraming.memberSchema` for `createMember()`.
+Plain core records expose [Standard JSON Schema](https://standardschema.dev/json-schema). The input describes what a host must supply. The output describes a complete record, including nested objects, list elements and fixed-length vectors. Every schema is named after its factory: `create()` has `schema` and `createX()` has `xSchema`, such as `groupFraming.memberSchema` for `createMember()` or `follow.paramsSchema` for a piece's settings alone. A schema with no factory describes an argument, such as `decollider.settingsSchema`.
 
 ```ts
 const body = follow.create({ damping: 0.4 });

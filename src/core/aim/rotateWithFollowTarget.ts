@@ -22,10 +22,9 @@ const piece = /* @__PURE__ */ definePiece<RotateWithFollowTargetParams, RotateWi
   () => ({ ...rotationStart.create(), damper: damping.createState() }),
   rotationStart,
 );
-export const { create, createParams, createState, reset, start, stop } = piece;
+export const { create, createParams, reset, start, stop } = piece;
 export const schema = /* @__PURE__ */ dataSchema(create, { damping: 'damping', maxSpeed: 'nullableNumber' });
 export const paramsSchema = /* @__PURE__ */ selectSchema(schema, createParams);
-export const stateSchema = /* @__PURE__ */ selectSchema(schema, createState);
 
 /** Turns `out` toward `targetRotation`, optionally damped. A `null` rotation leaves `out` as is. */
 export function update(out: CameraState, store: RotateWithFollowTarget, targetRotation: Quat | null, dt: number): void {

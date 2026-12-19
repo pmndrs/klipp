@@ -10,7 +10,7 @@ describe('impulseListener.update', () => {
     impulses.generate(field, { position: [0, 0, 0], direction: [2, 0, 0], shape: () => 1, duration: 10 }, 0);
     const out = cameraState.create();
 
-    const strength = impulseListener.update(out, impulseListener.createParams(), field, 0.5);
+    const strength = impulseListener.update(out, impulseListener.create(), field, 0.5);
 
     expect(out.position).toEqual([2, 0, 0]);
     expect(strength).toBe(1);

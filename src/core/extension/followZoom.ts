@@ -33,10 +33,9 @@ const piece = /* @__PURE__ */ definePiece<FollowZoomParams, FollowZoomState>(
   () => ({ width: 2, damping: 1, fovRange: [3, 60], aspect: 1, freeHeight: 1, orthographic: false }),
   () => ({ damper: damping.createState(), fov: 0 }),
 );
-export const { create, createParams, createState, reset, start, stop } = piece;
+export const { create, createParams, reset, start, stop } = piece;
 export const schema = /* @__PURE__ */ dataSchema(create, { damping: 'damping' });
 export const paramsSchema = /* @__PURE__ */ selectSchema(schema, createParams);
-export const stateSchema = /* @__PURE__ */ selectSchema(schema, createState);
 
 const MIN_DISTANCE = 1e-4;
 

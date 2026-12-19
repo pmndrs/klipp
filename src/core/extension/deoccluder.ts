@@ -54,14 +54,13 @@ const piece = /* @__PURE__ */ definePiece<DeoccluderParams, DeoccluderState>(
     occludedTime: 0,
   }),
 );
-export const { create, createParams, createState, reset, start, stop } = piece;
+export const { create, createParams, reset, start, stop } = piece;
 export const schema = /* @__PURE__ */ dataSchema(create, {
   dampingWhenOccluded: 'damping',
   damping: 'damping',
   heldTime: 'nullableNumber',
 });
 export const paramsSchema = /* @__PURE__ */ selectSchema(schema, createParams);
-export const stateSchema = /* @__PURE__ */ selectSchema(schema, createState);
 
 /** Share of the shot quality left while an obstacle stands between the target and the camera. */
 const OCCLUDED_SHOT_QUALITY = 0.8;

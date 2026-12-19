@@ -33,7 +33,7 @@ export function ImpulseListener({
 }: ImpulseListenerProps) {
   const camera = useVirtualCamera();
   const invalidate = useThree((state) => state.invalidate);
-  const params = impulseListener.createParams(settings);
+  const params = impulseListener.create(settings);
   const [listener] = useState(() => new ImpulseListenerNoise({ ...params, field }));
   assignChanged(listener, { ...params, field, enabled });
 

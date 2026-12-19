@@ -24,7 +24,7 @@ export type ConfinerParams = {
   slowingDistance: number;
 };
 
-export const { create, createParams } = /* @__PURE__ */ defineSettings<ConfinerParams>(() => ({
+export const { create } = /* @__PURE__ */ defineSettings<ConfinerParams>(() => ({
   slowingDistance: 0,
 }));
 export const schema = /* @__PURE__ */ dataSchema(create);

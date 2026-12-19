@@ -56,7 +56,7 @@ export const paramsSchema = /* @__PURE__ */ standardSchema<TrackerParams>(() =>
     maxSpeed: { type: ['number', 'null'] },
   }),
 );
-export const schema = /* @__PURE__ */ dataSchema(createState);
+export const stateSchema = /* @__PURE__ */ dataSchema(createState);
 
 /** Makes the next `trackTarget` snap to the target. */
 export function reset(state: TrackerState): void {

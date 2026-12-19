@@ -16,7 +16,7 @@ export type RecomposerProps = RecomposerOptions & {
 /** Turns, rolls and zooms the finished shot. */
 export function Recomposer({ enabled = true, ref, ...settings }: RecomposerProps) {
   const camera = useVirtualCamera();
-  const params = recomposer.createParams(settings);
+  const params = recomposer.create(settings);
   const [extension] = useState(() => new RecomposerExtension(params));
   assignChanged(extension, { ...params, enabled });
 

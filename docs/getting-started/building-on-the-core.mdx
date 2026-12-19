@@ -97,7 +97,7 @@ function frame(dt: number) {
 
 - `create()` works without arguments. Each call produces independent defaults, including vectors and axes.
 - `schema` describes the fields of `create()` using [Standard JSON Schema](https://standardschema.dev/json-schema).
-- `start(store, from?)` starts a new run for a piece with memory. It clears smoothing history and preserves settings and controls. A fresh or restored store goes straight into `update`.
+- `start(store, from)` begins a run from a shot, for a piece with memory, and `stop(store)` ends it. Both clear smoothing history and preserve settings and controls. A fresh or restored store goes straight into `update`.
 - `reset(store)` clears the same history after a pause. A start that still waits for its first frame stays.
 - Only use targets and dolly placements supplied this frame. For example, check `dolly.hasPlacement` before using `dolly.distance` to bank the camera.
 - A frame reads its inputs from the arguments. For example, `impulseListener.update` takes the impulse field and time. The noise seed is a setting.
@@ -139,7 +139,7 @@ const packet = {
 };
 ```
 
-Use `follow.paramsSchema` to send settings, `follow.stateSchema` for history or `follow.schema` for both. The descriptions cover nested data and support draft-07 and draft 2020-12. Pass them to a JSON Schema validator.
+Use `follow.schema` for the whole record or `follow.paramsSchema` to send the settings alone. The descriptions cover nested data and support draft-07 and draft 2020-12. Pass them to a JSON Schema validator.
 
 After validating the packet, call `follow.update(shot, body, pose, dt)` to continue the saved movement. Calling `follow.reset(body)` would clear the history.
 

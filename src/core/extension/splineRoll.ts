@@ -25,7 +25,7 @@ export type SplineRollParams = {
   easing: number;
 };
 
-export const { create, createParams } = /* @__PURE__ */ defineSettings<SplineRollParams>(() => ({
+export const { create } = /* @__PURE__ */ defineSettings<SplineRollParams>(() => ({
   points: [],
   easing: 0,
 }));

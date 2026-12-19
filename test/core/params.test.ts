@@ -17,7 +17,7 @@ const factories = {
   'follow.createParams': follow.createParams,
   'groupFraming.createParams': groupFraming.createParams,
   'hardLockToTarget.createParams': hardLockToTarget.createParams,
-  'impulseListener.createParams': impulseListener.createParams,
+  'impulseListener.create': impulseListener.create,
   'inputAxis.createParams': inputAxis.createParams,
   'lens.createParams': lens.createParams,
   'basicMultiChannelPerlin.createParams': basicMultiChannelPerlin.createParams,

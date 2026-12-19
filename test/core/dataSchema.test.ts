@@ -47,10 +47,11 @@ describe('public data records', () => {
     if (typeof namespace !== 'object') continue;
     for (const [key, create] of Object.entries(namespace)) {
       if (!key.startsWith('create') || typeof create !== 'function' || runtime.has(`${name}.${key}`)) continue;
-      it(`${name}.${key} has a matching schema for each draft`, () => {
-        const suffix = key.slice('create'.length);
-        const field = suffix ? suffix[0].toLowerCase() + suffix.slice(1) + 'Schema' : 'schema';
-        const schema = Reflect.get(namespace, field) ?? Reflect.get(namespace, 'schema');
+      const suffix = key.slice('create'.length);
+      const field = suffix ? suffix[0].toLowerCase() + suffix.slice(1) + 'Schema' : 'schema';
+      it(`${name}.${key} has ${name}.${field}, with its fields in each draft`, () => {
+        const schema = Reflect.get(namespace, field);
+        expect(schema).toBeDefined();
         const row = create();
         expect(JSON.parse(JSON.stringify(row))).toEqual(row);
         for (const target of ['draft-07', 'draft-2020-12']) {
@@ -61,6 +62,24 @@ describe('public data records', () => {
             expect(description.additionalProperties).toBe(false);
           }
         }
+      });
+    }
+  }
+
+  // A schema with no factory describes an argument, so only its descriptions can be checked.
+  for (const [name, namespace] of Object.entries(core)) {
+    if (typeof namespace !== 'object') continue;
+    for (const [key, schema] of Object.entries(namespace)) {
+      if (key !== 'schema' && !key.endsWith('Schema')) continue;
+      it(`${name}.${key} describes its input and output as JSON in each draft`, () => {
+        const { jsonSchema } = (schema as StandardJSONSchemaV1)['~standard'];
+        for (const target of ['draft-07', 'draft-2020-12'] as const) {
+          for (const description of [jsonSchema.input({ target }), jsonSchema.output({ target })]) {
+            expect(Object.keys(description).length).toBeGreaterThan(0);
+            expect(JSON.parse(JSON.stringify(description))).toStrictEqual(description);
+          }
+        }
+        expect(() => jsonSchema.output({ target: 'openapi-3.0' })).toThrow(/openapi-3.0/);
       });
     }
   }
@@ -87,10 +106,10 @@ describe('public data records', () => {
       extent: fields(core.targetExtent.schema),
       rotation: { minItems: 4, maxItems: 4 },
     });
-    const tracker = fields(core.tracker.schema);
+    const tracker = fields(core.tracker.stateSchema);
     expect(fields(core.follow.schema).properties).toMatchObject({ tracker });
     expect(tracker.properties).toMatchObject({
-      damper: { properties: { x: fields(core.damping.schema) } },
+      damper: { properties: { x: fields(core.damping.stateSchema) } },
     });
   });
 
@@ -104,7 +123,9 @@ describe('public data records', () => {
       mouseButtons: output(core.inputMapping.mouseButtonsSchema),
       wheel: { anyOf: [output(core.inputMapping.axisSchema), { type: 'null' }] },
     });
-    expect(output(core.controls.schema).properties).toMatchObject({ panLock: output(core.controls.panLockSchema) });
+    expect(output(core.controls.paramsSchema).properties).toMatchObject({
+      panLock: output(core.controls.panLockSchema),
+    });
     expect(output(core.decollider.settingsSchema).properties).toMatchObject({
       decollision: { required: [] },
       terrainResolution: { required: [] },

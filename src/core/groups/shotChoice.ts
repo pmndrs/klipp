@@ -24,7 +24,7 @@ export type ClearShotState = {
 export const createState = (): ClearShotState => ({ activeTime: 0, pending: null, pendingTime: 0 });
 
 export const paramsSchema = /* @__PURE__ */ dataSchema(createParams);
-export const schema = /* @__PURE__ */ dataSchema(createState, { pending: () => ({ type: ['string', 'null'] }) });
+export const stateSchema = /* @__PURE__ */ dataSchema(createState, { pending: () => ({ type: ['string', 'null'] }) });
 
 export function reset(state: ClearShotState): void {
   state.activeTime = 0;

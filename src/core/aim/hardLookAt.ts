@@ -11,7 +11,7 @@ export type HardLookAtParams = {
   lookAt: 'target' | 'body';
 };
 
-export const { create, createParams } = /* @__PURE__ */ defineSettings<HardLookAtParams>(() => ({
+export const { create } = /* @__PURE__ */ defineSettings<HardLookAtParams>(() => ({
   lookAt: 'target',
 }));
 export const schema = /* @__PURE__ */ dataSchema(create, undefined, { lookAt: ['target', 'body'] });

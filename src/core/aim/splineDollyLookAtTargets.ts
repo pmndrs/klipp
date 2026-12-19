@@ -48,7 +48,7 @@ const piece = /* @__PURE__ */ definePiece<SplineDollyLookAtTargetsParams, Spline
     pan: null,
   }),
 );
-export const { create, createState, reset, start, stop } = piece;
+export const { create, reset, start, stop } = piece;
 export const targetSchema = /* @__PURE__ */ standardSchema<SplineDollyLookAtTarget>((options) =>
   objectSchema({ position: { type: 'number' }, lookAt: vector(options, 3) }),
 );
@@ -57,7 +57,6 @@ export const schema = /* @__PURE__ */ dataSchema(create, {
   targets: list(targetSchema),
 });
 export const paramsSchema = /* @__PURE__ */ selectSchema(schema, createParams);
-export const stateSchema = /* @__PURE__ */ selectSchema(schema, createState);
 
 const scratchTangent: Vec3 = [0, 0, 0];
 const scratchFromDirection: Vec3 = [0, 0, 0];
