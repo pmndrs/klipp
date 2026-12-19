@@ -270,6 +270,16 @@ type Cameras<Name> = ((name: Name) => CameraState | undefined) | ReadonlyMap<Nam
 const stateOf = <Name>(cameras: Cameras<Name>, name: Name) =>
   typeof cameras === 'function' ? cameras(name) : cameras.get(name)?.state;
 
+/** Share of the target at `t` of the blend's time, up from its share at `lastT`. */
+function easedShare<Name>(transition: BlendTransition<Name>, lastT: number, t: number, customCurve?: Ease): number {
+  const { curve, weight } = transition;
+  if (curve !== null) return BlendCurves[curve](t);
+  if (customCurve && (lastT === 0 || Math.abs(customCurve(lastT) - weight) < 1e-4)) return customCurve(t);
+  // Without the curve it started with, the blend covers what is left along `easeInOut`.
+  const left = (1 - t) / (1 - lastT);
+  return 1 - (1 - weight) * left * left * ((1 + 2 * t) / (1 + 2 * lastT));
+}
+
 /** Advance the transition. Pass the same custom curve on each tick. Blend hints arc around `up`. */
 export function tick<Name>(
   state: BlendState<Name>,
@@ -282,8 +292,6 @@ export function tick<Name>(
   const target = targetName(state);
   const targetState = target !== null ? stateOf(cameras, target) : undefined;
   if (transition.active && targetState) {
-    const curve = transition.curve === null ? customCurve : BlendCurves[transition.curve];
-    if (!curve && transition.time > 0) throw new Error('Pass the custom blend curve to blend.tick');
     easeSources(transition, dt);
     freezeOldest(transition, cameras, up);
     const from = mixedSources(transition, cameras, up);
@@ -295,10 +303,11 @@ export function tick<Name>(
       t = transition.progress;
       done = t >= 1;
     } else {
+      const lastT = transition.elapsed / transition.time;
       transition.elapsed += dt;
       const rawT = transition.time <= 0 ? 1 : clamp(transition.elapsed / transition.time, 0, 1);
       done = rawT >= 1;
-      t = done ? 1 : curve!(rawT);
+      t = done ? 1 : easedShare(transition, lastT, rawT, customCurve);
     }
 
     if (dt > 0) transition.speed = (t - transition.weight) / dt;
