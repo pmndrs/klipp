@@ -22,7 +22,7 @@ All notable changes to `@pmndrs/klipp` are listed here. Versions follow [semver]
 
 ### ✨ New Features
 
-- [PixiJS 3D](https://pmndrs.github.io/klipp/docs/getting-started/pixijs-3d): `KlippPixi` from `@pmndrs/klipp/pixi` drives a `Camera3D`, and its `track()` turns a `Container3D` into a target for the core pieces. `MeshObstaclesPixi` casts against the scene's `Mesh3D`s. ([#230](https://github.com/pmndrs/klipp/pull/230))
+- [PixiJS 3D](https://pmndrs.github.io/klipp/docs/getting-started/pixijs-3d): `KlippPixi` from `@pmndrs/klipp/pixi` drives a `Camera3D`, and its `track()` turns a `Container3D` into a target for the core pieces. `MeshObstaclesPixi` casts against the scene's `Mesh3D`s. ([#231](https://github.com/pmndrs/klipp/pull/231))
 
 ### 🐛 Bug Fixes
 
