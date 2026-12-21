@@ -7,7 +7,7 @@
 
 A camera toolkit for the web, inspired by Unity Cinemachine. Describe the shots you want, and Klipp picks the right one and blends between them.
 
-The core runs anywhere, with no renderer or framework attached. Integrations are thin layers on top: three.js and React Three Fiber today, with more to come, like TresJS.
+The core runs anywhere, with no renderer or framework attached. Integrations are thin layers on top: three.js, React Three Fiber and PixiJS 3D today, with more to come, like TresJS.
 
 ```bash
 npm install @pmndrs/klipp
@@ -72,6 +72,7 @@ import { Klipp, VirtualCamera, Body, Aim } from '@pmndrs/klipp/react';
 | `@pmndrs/klipp`       | The core, built on [`math`](https://github.com/pmndrs/math). |
 | `@pmndrs/klipp/three` | three.js classes, ending in `Three`.                         |
 | `@pmndrs/klipp/react` | React Three Fiber components.                                |
+| `@pmndrs/klipp/pixi`  | PixiJS 3D: drives a `Camera3D` and tracks `Container3D`s.    |
 | `@pmndrs/klipp/dom`   | Mouse, touch and wheel input and debug overlays.             |
 
 ## Links

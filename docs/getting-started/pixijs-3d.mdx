@@ -1,0 +1,85 @@
+---
+title: PixiJS 3D
+description: Drive a PixiJS 3D camera and follow its objects.
+nav: 6
+---
+
+`KlippPixi` drives a [PixiJS 3D](https://github.com/pixijs/3d) `Camera3D`. Everything else comes from the core, so follow the core tab on every page, with `KlippPixi` in place of `Klipp`.
+
+```bash
+npm install @pmndrs/klipp pixi.js @pixi/3d
+```
+
+## Usage
+
+```ts title="main.ts"
+import { FollowBody, HardLookAtAim, VirtualCamera } from '@pmndrs/klipp';
+import { KlippPixi } from '@pmndrs/klipp/pixi';
+
+// app is your Application, view your View3D and player a Container3D in it
+const klipp = new KlippPixi(view.camera);
+klipp.setSize(app.screen.width, app.screen.height);
+app.renderer.on('resize', (width, height) => klipp.setSize(width, height));
+
+const target = klipp.track(player);
+
+const follow = new VirtualCamera('follow', { priority: 10 });
+klipp.add(follow);
+follow.body = new FollowBody(target, { offset: [0, 3, 8], damping: 0.5 });
+follow.aim = new HardLookAtAim(target);
+
+app.ticker.add((ticker) => {
+  // move the player first
+  klipp.update(ticker.deltaMS / 1000);
+});
+```
+
+`KlippPixi` writes the camera's local position and rotation, so keep it directly in `view.root`, without a transform on the root.
+
+`setSize` takes the size of the area the camera draws to: the size of its `View3D`, or its share of it when the camera has its own `viewport`. Call it before adding cameras, and again on every resize. The first size also sets the orthographic size new cameras start with, so use the real one.
+
+## Targets
+
+`klipp.track(container)` returns a `TargetPose` with the container's world position and rotation, which `klipp.update` keeps up to date. Use it wherever a piece takes a `TargetPose`. A tracked container always gets the same pose.
+
+`klipp.untrack(container)` stops the updates. A destroyed container is untracked on its own. Either way, the pose keeps its last values.
+
+Pieces that turn with a target take its front to be `-Z`, while PixiJS 3D models face `+Z`. Put such a model in a container, turn it half a turn there, and track the container:
+
+```ts
+const player = new Container3D({ parent: view.root });
+player.addChild(new Model3D({ source, rotation: { x: 0, y: Math.PI, z: 0 } }));
+const target = klipp.track(player);
+```
+
+A tracked pose has no size. For pieces that frame a target by its size, set it yourself:
+
+```ts
+target.extent.radius = 0.6;
+```
+
+For a fixed point, or a target that isn't a `Container3D`, use a `TargetPose` of your own, as in the core.
+
+## Obstacles
+
+Pieces like [`Deoccluder`](/extension/deoccluder) keep the camera clear of the scene by casting against [obstacles](/advanced/obstacles). `MeshObstaclesPixi` casts against the `Mesh3D`s under the containers you give it:
+
+```ts
+import { MeshObstaclesPixi } from '@pmndrs/klipp/pixi';
+
+klipp.obstacles = new MeshObstaclesPixi([level], { ignore: [player] });
+```
+
+## Cameras
+
+Both modes of `Camera3D` work, and you can change `mode` at any time. Klipp writes `fov` to a perspective camera and `orthographicSize` to an orthographic one. `zoom` stays yours, and Klipp's framing doesn't include it, so keep it at `1`.
+
+Klipp also writes the camera's `viewOffset`. For UI that covers part of the view, use [`klipp.setInsets`](/api/klipp#insets) instead of setting the offset yourself.
+
+Klipp's `orthographicSize` is half the view's **height**, while a `Camera3D`'s is half its **width**. `KlippPixi` converts between them, so use half the height in Klipp's settings.
+
+On a [cut](/api/events), `KlippPixi` calls the camera's `resetHistory()`, so motion blur doesn't smear across it. A [group](/groups/introduction) reports the cuts between its own cameras on its `children`, so listen there for those:
+
+```ts
+sequencer.children.addEventListener('cut', () => view.camera.resetHistory());
+```

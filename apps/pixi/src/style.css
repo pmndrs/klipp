@@ -1,0 +1,56 @@
+html,
+body {
+  margin: 0;
+  overflow: hidden;
+  background: #111;
+  color: #eee;
+  font-family: system-ui, sans-serif;
+}
+
+canvas {
+  display: block;
+}
+
+.controls {
+  position: fixed;
+  top: 16px;
+  left: 16px;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.controls div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.controls button {
+  padding: 8px 12px;
+  border: 1px solid #444;
+  border-radius: 6px;
+  background: #222;
+  color: #eee;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.controls button[aria-pressed='true'] {
+  border-color: #ff7a45;
+  background: #5a2c1a;
+}
+
+#hint {
+  margin: 0;
+}
+
+#panel {
+  position: fixed;
+  inset: 0 0 0 auto;
+  box-sizing: border-box;
+  width: 40%;
+  padding: 72px 24px 24px;
+  border-left: 1px solid #444;
+  background: #1a1a1a;
+}

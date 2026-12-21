@@ -75,6 +75,18 @@ Only its children block, so the player next to it doesn't, and several combine a
 <Extension.Deoccluder obstacles={wallsRef} />
 ```
 
+## Meshes in PixiJS 3D
+
+`MeshObstaclesPixi` from `@pmndrs/klipp/pixi` does the same for [PixiJS 3D](/getting-started/pixijs-3d), with the `Mesh3D`s under the containers you give it:
+
+```ts
+klipp.obstacles = new MeshObstaclesPixi([level], { ignore: [player] });
+```
+
+- Every `Mesh3D` blocks, a skinned one in its rest shape, also when hidden. Billboards and the slots of a `BatchedMesh3D` don't. `ignore` leaves containers out with their children, and `layers` leaves out meshes whose `layers` share no bit with it, as in `view.raycastAll`.
+- Vertices edited in place count once you call `update()` on their buffer, as drawing them needs.
+- `prepare()`, `autoUpdate`, `needsUpdate` and `caster` work as in three.js.
+
 ## A physics engine
 
 Any engine that casts a sphere works. With [Rapier](https://rapier.rs):

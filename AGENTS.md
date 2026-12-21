@@ -1,8 +1,8 @@
 # AGENTS.md
 
 Klipp (`@pmndrs/klipp`) is a virtual camera library for the web: a core with no renderer or framework, plus thin
-integrations for three.js, React Three Fiber and DOM input. Read [CONTRIBUTING.md](CONTRIBUTING.md) first for setup,
-scripts, layers, the core pattern and tests. This file adds what an agent needs on top.
+integrations for three.js, React Three Fiber, PixiJS 3D and DOM input. Read [CONTRIBUTING.md](CONTRIBUTING.md) first
+for setup, scripts, layers, the core pattern and tests. This file adds what an agent needs on top.
 
 The project is before 1.0: a correct architecture matters more than keeping the current API. Build one small piece
 at a time and verify it before the next.

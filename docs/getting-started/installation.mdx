@@ -15,6 +15,7 @@ Each entry point needs only the libraries it adapts to:
 | `@pmndrs/klipp` | The core: `Klipp`, `VirtualCamera`, every piece, and the data and functions underneath. | nothing |
 | `@pmndrs/klipp/three` | The core classes for three.js, named with `Three` at the end. | `three` |
 | `@pmndrs/klipp/react` | React Three Fiber components. | `three`, `react`, `@react-three/fiber` |
+| `@pmndrs/klipp/pixi` | `KlippPixi` for [PixiJS 3D](/getting-started/pixijs-3d), which drives a `Camera3D` and tracks `Container3D`s for the core classes. | `pixi.js`, `@pixi/3d` |
 | `@pmndrs/klipp/dom` | Mouse, touch and wheel input, and debug overlays. | nothing |
 
 Vectors in the core are plain arrays, `[x, y, z]` and `[x, y, z, w]`. For vector math, add [`math`](https://github.com/pmndrs/math) and use its `vec3` and `quat`. Constants like `BlendCurves` always come from the core.
