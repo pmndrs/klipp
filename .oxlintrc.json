@@ -37,7 +37,10 @@
                   "vue",
                   "vue/*",
                   "@tresjs/*",
-                  "**/tres/**"
+                  "**/tres/**",
+                  "pixi.js",
+                  "@pixi/*",
+                  "**/pixi/**"
                 ],
                 "message": "core imports only math."
               }
@@ -65,7 +68,10 @@
                   "vue",
                   "vue/*",
                   "@tresjs/*",
-                  "**/tres/**"
+                  "**/tres/**",
+                  "pixi.js",
+                  "@pixi/*",
+                  "**/pixi/**"
                 ],
                 "message": "three must not depend on React or the DOM layer."
               }
@@ -82,7 +88,16 @@
           {
             "patterns": [
               {
-                "group": ["**/input-sources/**", "vue", "vue/*", "@tresjs/*", "**/tres/**"],
+                "group": [
+                  "**/input-sources/**",
+                  "vue",
+                  "vue/*",
+                  "@tresjs/*",
+                  "**/tres/**",
+                  "pixi.js",
+                  "@pixi/*",
+                  "**/pixi/**"
+                ],
                 "message": "React reads input through the dom layer."
               }
             ]
@@ -110,7 +125,10 @@
                   "vue",
                   "vue/*",
                   "@tresjs/*",
-                  "**/tres/**"
+                  "**/tres/**",
+                  "pixi.js",
+                  "@pixi/*",
+                  "**/pixi/**"
                 ],
                 "message": "dom must not depend on three or React."
               }
@@ -127,8 +145,49 @@
           {
             "patterns": [
               {
-                "group": ["react", "react/*", "react-dom", "@react-three/*", "**/react/**", "**/input-sources/**"],
+                "group": [
+                  "react",
+                  "react/*",
+                  "react-dom",
+                  "@react-three/*",
+                  "**/react/**",
+                  "**/input-sources/**",
+                  "pixi.js",
+                  "@pixi/*",
+                  "**/pixi/**"
+                ],
                 "message": "tres builds on core, three and dom, not on React."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/pixi/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "three",
+                  "three/*",
+                  "react",
+                  "react/*",
+                  "react-dom",
+                  "@react-three/*",
+                  "**/three/**",
+                  "**/react/**",
+                  "**/dom/**",
+                  "**/input-sources/**",
+                  "vue",
+                  "vue/*",
+                  "@tresjs/*",
+                  "**/tres/**"
+                ],
+                "message": "pixi builds on core only."
               }
             ]
           }
@@ -143,7 +202,17 @@
           {
             "patterns": [
               {
-                "group": ["../**", "three", "three/*", "react", "react/*", "react-dom", "@react-three/*"],
+                "group": [
+                  "../**",
+                  "three",
+                  "three/*",
+                  "react",
+                  "react/*",
+                  "react-dom",
+                  "@react-three/*",
+                  "pixi.js",
+                  "@pixi/*"
+                ],
                 "message": "input-sources import only each other and math."
               }
             ]

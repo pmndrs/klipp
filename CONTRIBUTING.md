@@ -3,15 +3,15 @@
 This project uses [Conventional Commits](https://www.conventionalcommits.org/) and semver.
 
 This repo is the library itself (`src/`, compiled with `tsc` into `dist/`). [`apps/`](apps) holds Vite apps used as
-live testbeds while developing: [`apps/react/`](apps/react) has the showcase and the examples, and
-[`apps/vue/`](apps/vue) is a TresJS playground. They resolve `@pmndrs/klipp` straight to `src/` via a Vite alias, so
-there's no build step in the loop while iterating.
+live testbeds while developing: [`apps/react/`](apps/react) has the showcase and the examples,
+[`apps/vue/`](apps/vue) is a TresJS playground and [`apps/pixi/`](apps/pixi) a PixiJS 3D one. They resolve
+`@pmndrs/klipp` straight to `src/` via a Vite alias, so there's no build step in the loop while iterating.
 
 ## Setup
 
 ```bash
 pnpm install
-pnpm run dev:react # or pnpm run dev:vue
+pnpm run dev:react # or dev:vue, dev:pixi
 ```
 
 ## Scripts (run at the repo root)
@@ -67,6 +67,8 @@ already published. Publishing runs queue so a newer push does not cancel a pendi
 - `src/dom/` - pointer and wheel input, and debug overlays. Depends on `core` and on the DOM event sources in
   `src/input-sources/`, which only `dom` uses.
 - `src/react/` - React Three Fiber components.
+- `src/pixi/` - `KlippPixi`, which writes a PixiJS 3D camera and reads `Container3D` poses for the core classes. Depends
+  on `core` only.
 
 Core modules follow one pattern: a namespace `x` with an `XParams` type and `x.createParams(settings)`
 for defaults, an `XState` type with `x.createState()` for memory, and `x.update(out, state, params, ...)`.
@@ -95,4 +97,5 @@ instead.
   (`examples/index.html`); useful both as a live testbed and as a reference for how each piece is meant to be
   used.
 - `apps/vue/` - a Vite app with a TresJS playground for `@pmndrs/klipp/tres`.
+- `apps/pixi/` - a Vite app with a PixiJS 3D playground for `@pmndrs/klipp/pixi`.
 - `docs/` - the documentation site content (MDX).
