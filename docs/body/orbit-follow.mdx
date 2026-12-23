@@ -35,7 +35,7 @@ To start from a specific spot, pass a `position` in the camera's [`initialState`
 | `vertical` | `[-90, 90]` | `0`, level with the target | no |
 | `radial` | `[ln 0.5, ln 2]` | `0` | no |
 
-Every axis starts at its `center`. `horizontal` and `vertical` are in degrees, and dragging right with a positive `gain` turns the view right, like [`PanTilt`](/aim/pan-tilt). `radial` is the natural log of the zoom: the camera sits `radius × exp(radial)` away, so `ln 2` is twice as far. That way each step of the wheel zooms by the same ratio. Axes with the same `recentering.time` [recenter](/input/input-axis#recentering) together: input on one restarts the wait on the others.
+Every axis starts at its `center`. `horizontal` and `vertical` are in degrees. A positive `horizontal` moves the camera to its left, so the view turns right, like a positive `pan` of [`PanTilt`](/aim/pan-tilt). A positive `vertical` puts the camera above the target. `radial` is the natural log of the zoom: the camera sits `radius × exp(radial)` away, so `ln 2` is twice as far. That way each step of the wheel zooms by the same ratio. Axes with the same `recentering.time` [recenter](/input/input-axis#recentering) together: input on one restarts the wait on the others.
 
 ## Three rings
 

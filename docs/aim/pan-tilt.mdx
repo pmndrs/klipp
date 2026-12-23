@@ -23,7 +23,7 @@ To start facing a specific direction, pass a `quaternion` in the camera's [`init
 | `pan` | `[-180, 180]` | `0`, facing forward | yes |
 | `tilt` | `[-90, 90]` | `0`, level | no |
 
-Both axes are in degrees and start at their `center`.
+Both axes are in degrees and start at their `center`. A positive `pan` turns right, a positive `tilt` looks down.
 
 ## Usage
 
@@ -59,9 +59,10 @@ Pass a target to make `pan` and `tilt` relative to its rotation: `new PanTiltAim
 **From code**
 
 ```ts
-aim.pan.applyDelta(5); // turn right by 5°
-aim.pan.setValue(0);   // face forward at once
-aim.tilt.value;        // current tilt
+aim.pan.applyDelta(5);  // turn right by 5°
+aim.pan.setValue(0);    // face forward at once
+aim.tilt.setValue(-20); // look up at 20° at once
+aim.tilt.value;         // current tilt
 ```
 
 More in [Input from data](/input/input-from-data).
@@ -93,9 +94,10 @@ Pass a target to make `pan` and `tilt` relative to its rotation: `new PanTiltAim
 **From code**
 
 ```ts
-aim.pan.applyDelta(5); // turn right by 5°
-aim.pan.setValue(0);   // face forward at once
-aim.tilt.value;        // current tilt
+aim.pan.applyDelta(5);  // turn right by 5°
+aim.pan.setValue(0);    // face forward at once
+aim.tilt.setValue(-20); // look up at 20° at once
+aim.tilt.value;         // current tilt
 ```
 
 More in [Input from data](/input/input-from-data).
@@ -126,9 +128,10 @@ import { Aim, Body, InputController } from '@pmndrs/klipp/react';
 ```tsx
 const aim = useRef<PanTiltAimThree>(null);
 
-aim.current.pan.applyDelta(5); // turn right by 5°
-aim.current.pan.setValue(0);   // face forward at once
-aim.current.tilt.value;        // current tilt
+aim.current.pan.applyDelta(5);  // turn right by 5°
+aim.current.pan.setValue(0);    // face forward at once
+aim.current.tilt.setValue(-20); // look up at 20° at once
+aim.current.tilt.value;         // current tilt
 ```
 
 More in [Input from data](/input/input-from-data).

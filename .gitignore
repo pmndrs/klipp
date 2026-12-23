@@ -29,6 +29,7 @@ dist-ssr
 
 # Internal planning docs — not published
 CLAUDE.md
+.claude/
 CINEMACHINE_RESEARCH.md
 TODO.md
 DEMOS.md

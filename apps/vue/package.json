@@ -10,13 +10,13 @@
   },
   "dependencies": {
     "@pmndrs/klipp": "workspace:*",
-    "@tresjs/core": "^5.12.0",
+    "@tresjs/core": "^5.13.0",
     "three": "^0.187.0",
-    "vue": "^3.5.46"
+    "vue": "^3.5.48"
   },
   "devDependencies": {
     "@types/three": "^0.187.0",
-    "@vitejs/plugin-vue": "^6.1.1",
-    "vite": "^8.4.1"
+    "@vitejs/plugin-vue": "^6.1.2",
+    "vite": "^8.4.5"
   }
 }

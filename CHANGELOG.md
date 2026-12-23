@@ -8,7 +8,7 @@ All notable changes to `@pmndrs/klipp` are listed here. Versions follow [semver]
 
 - Import `lerpCameraState` from `@pmndrs/klipp` and call `lerpCameraState(out, a, b, t)` in place of `cameraState.lerp(out, a, b, t)`. Using `cameraState` alone no longer brings in blending code. ([#227](https://github.com/pmndrs/klipp/pull/227))
 - The React groups `Aim`, `Body`, `Extension` and `Noise` are read-only ES module namespaces. To add your own components, copy the group first, for example `const MyBody = { ...Body, CustomFollow }`. ([#227](https://github.com/pmndrs/klipp/pull/227))
-- `inputMapping.feedAxes` takes a list as its first argument, where it keeps the axes it holds between calls: `feedAxes(held, config, input, enabled)`. `inputMapping.release(held)` lets go of them.
+- `inputMapping.feedAxes` takes a list as its first argument, where it keeps the axes it holds between calls: `feedAxes(held, config, input, enabled)`. `inputMapping.release(held)` lets go of them. ([#224](https://github.com/pmndrs/klipp/pull/224))
 - Pass the field and time to `impulseListener.update(out, params, field.state, field.clock())`. Remove `field` from `ImpulseListenerParams` and replace `impulses.now()` with `field.clock()` or your simulation time in seconds. The class and React APIs still accept `field`. ([#228](https://github.com/pmndrs/klipp/pull/228))
 - Create obstacle state with `decollider.createState()`, `deoccluder.createState()` or `shotQualityEvaluator.createState()` if you previously built it by hand. Each state now owns the vectors it needs during obstacle queries. ([#228](https://github.com/pmndrs/klipp/pull/228))
 - The axes in orbit, pan/tilt and lens state are plain data. Replace `state.pan.applyDelta(5)` with `inputAxis.applyDelta(state.pan, 5)` or use `aim.pan.applyDelta(5)` on the class. ([#229](https://github.com/pmndrs/klipp/pull/229))
@@ -16,13 +16,14 @@ All notable changes to `@pmndrs/klipp` are listed here. Versions follow [semver]
 - For custom impulse shapes, pass the same array of functions as the last argument to `impulses.generate`, `impulses.sample` and `impulseListener.update`. Events store the index or a built-in shape name. `ImpulseField` manages the array for you. ([#229](https://github.com/pmndrs/klipp/pull/229))
 - Replace `basicMultiChannelPerlin.createState(seed, amplitudeGain)` with `basicMultiChannelPerlin.createState()` and pass `{ seed, amplitudeGain }` to `basicMultiChannelPerlin.createParams()`. The default seed is `0` for the core functions and random for the class and React component. The shared noise field changes the shake for existing seeds. ([#229](https://github.com/pmndrs/klipp/pull/229))
 
-### ⚡ Performance
-
-- Vite and webpack can now drop unused functions and React components when you use `follow.createParams()` or `<Body.Follow />`. With esbuild, use named imports such as `import { Follow } from '@pmndrs/klipp/react'` to omit other components. ([#227](https://github.com/pmndrs/klipp/pull/227))
-
 ### ✨ New Features
 
 - [PixiJS 3D](https://pmndrs.github.io/klipp/docs/getting-started/pixijs-3d): `KlippPixi` from `@pmndrs/klipp/pixi` drives a `Camera3D`, and its `track()` turns a `Container3D` into a target for the core pieces. `MeshObstaclesPixi` casts against the scene's `Mesh3D`s. ([#231](https://github.com/pmndrs/klipp/pull/231))
+
+### ⚡ Performance
+
+- Klipp depends on the stable [`math`](https://github.com/pmndrs/math) 0.2, so an app that uses it too bundles one copy.
+- Vite and webpack can now drop unused functions and React components when you use `follow.createParams()` or `<Body.Follow />`. With esbuild, use named imports such as `import { Follow } from '@pmndrs/klipp/react'` to omit other components. ([#227](https://github.com/pmndrs/klipp/pull/227))
 
 ### 🐛 Bug Fixes
 
@@ -33,8 +34,8 @@ All notable changes to `@pmndrs/klipp` are listed here. Versions follow [semver]
 - A removal callback only removes the piece it registered. Reattaching the same piece makes the old callback harmless. ([#226](https://github.com/pmndrs/klipp/pull/226))
 - With `lockToTargetOnAssign`, inspecting an orbit before its first update no longer locks the target rotation early. ([#226](https://github.com/pmndrs/klipp/pull/226))
 - A disabled `SplineDolly` with `SplineRoll` and a `splineOffset` stays in place instead of drifting away. ([#226](https://github.com/pmndrs/klipp/pull/226))
-- An axis no longer stays held, without recentering or following `easeTo`, when its `InputController` gets another mapping or `target` during a drag.
-- An `InputController` lets go only of the axes it holds itself, not those another controller or `held = true` in your code holds.
+- An axis no longer stays held, without recentering or following `easeTo`, when its `InputController` gets another mapping or `target` during a drag. ([#224](https://github.com/pmndrs/klipp/pull/224))
+- An `InputController` lets go only of the axes it holds itself, not those another controller or `held = true` in your code holds. ([#224](https://github.com/pmndrs/klipp/pull/224))
 
 ## [0.20.1](https://github.com/pmndrs/klipp/releases/tag/v0.20.1) - 2026-12-15
 

@@ -16,7 +16,7 @@ export type PanTiltOptions = { pan?: InputAxisSettings; tilt?: InputAxisSettings
 
 const noOptions: EaseOptions = {};
 
-/** Rotation from two `InputAxis`: `pan` (yaw) and `tilt` (pitch), relative to an optional target's rotation. */
+/** Rotation from `pan` (positive turns right) and `tilt` (positive looks down), relative to an optional target. */
 export class PanTiltAim<T = TargetPose | null> implements InputAxisOwner {
   /** `false` skips it, keeping its place in the camera. Enabled again, it starts over. */
   enabled = true;
