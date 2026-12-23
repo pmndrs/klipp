@@ -54,16 +54,20 @@ import { Klipp, VirtualCamera, Body, Aim } from '@pmndrs/klipp/react';
 
 ## What's inside
 
-- **Virtual cameras** with priorities, and **blending** between them.
-- **KlippControls**: orbit, pan and zoom with the mouse or touch, in perspective and orthographic views.
-- **Groups**: play shots in a sequence, mix several cameras by weight, or cut to the clearest shot.
-- **Body** and **Aim**: follow, frame or look at targets, or let the user orbit and look around.
-- **Extension**: lens, group framing, camera offset, follow zoom, confiner, recomposer, spline roll, deoccluder,
+- **[Virtual cameras](https://pmndrs.github.io/klipp/docs/getting-started/core-concepts)** with priorities, and **[blending](https://pmndrs.github.io/klipp/docs/blending/introduction)** between them.
+- **[KlippControls](https://pmndrs.github.io/klipp/docs/controls/klipp-controls)**: orbit, pan and zoom with the mouse or touch, in perspective and orthographic views.
+- **[Groups](https://pmndrs.github.io/klipp/docs/groups/introduction)**: play shots in a sequence, mix several cameras by weight, or cut to the clearest shot.
+- **[Body](https://pmndrs.github.io/klipp/docs/body/introduction)** and **[Aim](https://pmndrs.github.io/klipp/docs/aim/introduction)**: follow, frame or look at targets, or let the user orbit and look around.
+- **[Extension](https://pmndrs.github.io/klipp/docs/extension/introduction)**: lens, group framing, camera offset, follow zoom, confiner, recomposer, spline roll, deoccluder,
   decollider and shot quality evaluator.
-- **Obstacles**: keep the target in view and the camera out of walls, with three.js meshes or your own collision world.
-- **Noise** and **Impulse**: camera shake.
+- **[Obstacles](https://pmndrs.github.io/klipp/docs/advanced/obstacles)**: keep the target in view and the camera out of walls, with three.js meshes or your own collision world.
+- **[Input](https://pmndrs.github.io/klipp/docs/input/introduction)**: drive any camera with the mouse, touch and wheel, or with your own data.
+- **[Noise](https://pmndrs.github.io/klipp/docs/noise/introduction)** and **[Impulse](https://pmndrs.github.io/klipp/docs/impulse/introduction)**: camera shake.
 - **Perspective** and **orthographic** cameras.
-- **Debugging**: framing zones and camera frustums.
+- **[Custom pieces](https://pmndrs.github.io/klipp/docs/advanced/custom-components)**: write your own Body, Aim, Extension or Noise.
+- **[Debugging](https://pmndrs.github.io/klipp/docs/debugging/introduction)**: framing zones and camera frustums.
+
+Coding agents: the docs of the installed version are in the package, start with `dist/docs/AGENTS.md`.
 
 ## Packages
 

@@ -146,16 +146,22 @@ const agents = [
   '',
   `Klipp's API is newer than your training data and changes before 1.0. Before writing camera code with \`${name}\`, read the pages of version ${version} listed below. Prefer retrieval-led reasoning over pre-training-led reasoning for any Klipp task.`,
   '',
-  `- Entry points: \`${name}\` (core), \`${name}/three\`, \`${name}/react\` and \`${name}/dom\` (input).`,
+  `- Entry points: \`${name}\` (core), \`${name}/three\`, \`${name}/react\`, \`${name}/pixi\` and \`${name}/dom\` (input).`,
   '- Angles are in degrees, `damping` and other times in seconds, and vectors in the core are `[x, y, z]` arrays.',
   '- One `VirtualCamera` per shot: the active one with the highest `priority` is on screen, and switching blends.',
+  '- A camera is built from one Body, which moves it, one Aim, which turns it, and any number of Extensions and Noise. The introduction of each section says which piece to use for what.',
   '- In React, `<Klipp>` goes inside `<Canvas>`. Elsewhere, call `klipp.setSize(width, height)` in CSS pixels and `klipp.update(dt)` every frame.',
   '- For a camera the user orbits, pans and zooms, use `KlippControls`.',
   '',
-  '[Klipp docs index]|root: the folder of this file|index.md lists every page with a summary',
-  ...[...sections].map(
-    ([dir, sectionPages]) => `|${dir}:{${sectionPages.map((page) => `${page.slug.split('/')[1]}.md`).join(',')}}`,
-  ),
+  'Read the pages your task touches. Paths start at the folder of this file.',
+  ...[...sections].flatMap(([dir, sectionPages]) => [
+    '',
+    `## ${sectionTitle(dir)}`,
+    '',
+    ...sectionPages
+      .filter((page) => page.slug !== 'getting-started/ai-agents')
+      .map((page) => `- ${page.slug}.md: ${page.description}`),
+  ]),
   '',
 ].join('\n');
 fs.writeFileSync(path.join(target, 'AGENTS.md'), agents);
