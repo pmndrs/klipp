@@ -1,5 +1,5 @@
 import * as klippState from '../klippState';
-import { members, runCameras, setActive, started } from '../internal';
+import { members, replay, runCameras, setActive, started } from '../internal';
 import type { KlippParams } from '../klippState';
 import type { VirtualCameraBase, VirtualCameraOptions } from '../VirtualCameraBase';
 
@@ -44,7 +44,11 @@ export class ClearShot extends CameraManager implements ClearShotParams, KlippPa
       clearShot.createParams({ activateAfter, minDuration }),
       klippState.createParams({ defaultBlend, customBlends }),
     );
-    this.addEventListener('activated', () => (this.restarted = true));
+  }
+
+  override [replay](): void {
+    this.restarted = true;
+    super[replay]();
   }
 
   // A child without a rating runs at once, whatever its `standbyUpdate`.

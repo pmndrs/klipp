@@ -1,4 +1,4 @@
-import { parent } from '../internal';
+import { parent, replay } from '../internal';
 import type { VirtualCameraOptions } from '../VirtualCameraBase';
 
 import { BlendCurves } from '../blend/BlendCurves';
@@ -26,7 +26,6 @@ export class SequencerCamera extends CameraManager implements SequencerParams {
   constructor(name: string, { instructions, loop, paused, defaultBlend, ...options }: SequencerCameraOptions = {}) {
     super(name, options);
     Object.assign(this, sequencer.createParams({ instructions, loop, paused, defaultBlend }));
-    this.addEventListener('activated', () => this.startOver());
   }
 
   /** Whether this run has held its last instruction for its `hold`. `false` while the sequencer is not the active camera. */
@@ -54,13 +53,14 @@ export class SequencerCamera extends CameraManager implements SequencerParams {
 
   /** Cuts back to the first instruction and holds it from the start. Does nothing until the sequence starts. */
   restart(): void {
-    if (this.sequence.index >= 0) this.startOver();
+    if (this.sequence.index >= 0) this[replay]();
     this.klipp?.requestFrame();
   }
 
-  private startOver(): void {
+  override [replay](): void {
     sequencer.restart(this.sequence);
     this.restarted = true;
+    super[replay]();
   }
 
   // A hold still counting needs frames, but only on screen: activation starts the sequence over.

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { BlendCurves } from '../../../src/core/blend/BlendCurves';
 import type { BlendDefinition } from '../../../src/core/blend/BlendDefinition';
 import { ClearShot } from '../../../src/core/groups/ClearShot';
+import { MixingCamera } from '../../../src/core/groups/MixingCamera';
 import { Klipp } from '../../../src/core/Klipp';
 import { VirtualCamera } from '../../../src/core/VirtualCamera';
 import type { StandbyUpdate } from '../../../src/core/VirtualCameraBase';
@@ -238,6 +239,35 @@ describe('ClearShot', () => {
       expect(group.children.activeCameraName).toBe('b');
       expect(klipp.isBlending).toBe(true);
     });
+  });
+
+  it('cuts to the best child when a group it is in becomes the active camera', () => {
+    const klipp = new Klipp({ defaultBlend: { curve: BlendCurves.cut, time: 0 } });
+    const other = new VirtualCamera('other', { priority: -10 });
+    const outer = new MixingCamera('outer', { weights: { coverage: 1 }, standbyUpdate: 'always' });
+    const group = new ClearShot('coverage', {
+      defaultBlend: { curve: BlendCurves.linear, time: 1 },
+      standbyUpdate: 'always',
+    });
+    const a = rated('a', 1);
+    group.children.add(a.camera);
+    group.children.add(rated('b', 2, { value: 0.5 }).camera);
+    outer.children.add(group);
+    klipp.add(other);
+    klipp.add(outer);
+    klipp.update(0.1);
+    klipp.update(0.1);
+    expect(group.children.activeCameraName).toBe('a');
+
+    other.priority = 10;
+    a.quality.value = 0.2;
+    klipp.update(0.1);
+    expect(group.children.activeCameraName).toBe('a');
+
+    other.priority = -10;
+    klipp.update(0.1);
+    expect(group.children.activeCameraName).toBe('b');
+    expect(group.children.isBlending).toBe(false);
   });
 
   it('leaves out inactive children', () => {
