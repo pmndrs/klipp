@@ -97,13 +97,18 @@ describe('SequencerCamera', () => {
       expect(sequence.children.activeCameraName).toBe('b');
     });
 
-    it('holds the first step from the first frame after a cut into the sequence', () => {
+    it('holds the first step from the frame that shows it after a cut into the sequence', () => {
       const { klipp, sequence } = setupGame();
       klipp.defaultBlend = { curve: BlendCurves.cut, time: 0 };
       klipp.add(sequence);
       klipp.update(0.5);
       expect(klipp.liveCameraName).toBe('cutscene');
-      expect(sequence.sequence).toEqual({ index: 0, held: 0.5 });
+      expect(sequence.sequence).toEqual({ index: 0, held: 0 });
+
+      klipp.update(0.5);
+      expect(sequence.children.activeCameraName).toBe('a');
+      klipp.update(0.5);
+      expect(sequence.children.activeCameraName).toBe('b');
     });
 
     it('holds the first step once a group it is in has blended in', () => {
@@ -168,6 +173,26 @@ describe('SequencerCamera', () => {
     expect(sequence.children.activeCameraName).toBe('a');
     expect(sequence.children.isBlending).toBe(false);
   });
+
+  it.each(['always', 'roundRobin', 'never'] as const)(
+    'holds the first step for its whole hold after waiting off screen with standbyUpdate "%s"',
+    (standbyUpdate) => {
+      const { klipp, sequence } = setup();
+      sequence.standbyUpdate = standbyUpdate;
+      sequence.priority = -10;
+      klipp.add(fixedAt('game', 9));
+      for (let i = 0; i < 3; i++) klipp.add(fixedAt(`standby${i}`, 9));
+      klipp.add(sequence);
+      for (let i = 0; i < 9; i++) klipp.update(0.5);
+
+      sequence.priority = 10;
+      const shown = Array.from({ length: 3 }, () => {
+        klipp.update(0.5);
+        return sequence.children.activeCameraName;
+      });
+      expect(shown).toEqual(['a', 'a', 'b']);
+    },
+  );
 
   it('is not finished while it is not the active camera, so a finished run does not end the next one', () => {
     const { klipp, sequence } = setup();

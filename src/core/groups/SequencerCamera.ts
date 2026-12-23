@@ -71,7 +71,10 @@ export class SequencerCamera extends CameraManager implements SequencerParams {
   }
 
   protected chooseCamera(dt: number): string | null {
-    const instruction = sequencer.update(this.sequence, this, dt, this.children.isBlending || this.isGroupBlending());
+    // The first shot appears only now, and `dt` can include time the sequence spent off screen.
+    const shownFor = this.restarted ? 0 : dt;
+    const blending = this.children.isBlending || this.isGroupBlending();
+    const instruction = sequencer.update(this.sequence, this, shownFor, blending);
     if (!instruction) return null;
     this.checkCamera(instruction.camera);
     this.children.defaultBlend = this.restarted ? this.cutIn : sequencer.blendInto(this, instruction);
