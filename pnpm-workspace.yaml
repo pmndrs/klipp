@@ -5,5 +5,4 @@ packages:
 allowBuilds:
   esbuild: false
 minimumReleaseAgeExclude:
-  - '@tresjs/core@5.12.0'
-  - '@pmndrs/labs@0.14.0'
+  - math@0.2.0

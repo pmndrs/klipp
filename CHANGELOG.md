@@ -18,6 +18,7 @@ All notable changes to `@pmndrs/klipp` are listed here. Versions follow [semver]
 
 ### ⚡ Performance
 
+- Klipp depends on the stable [`math`](https://github.com/pmndrs/math) 0.2, so an app that uses it too bundles one copy.
 - Vite and webpack can now drop unused functions and React components when you use `follow.createParams()` or `<Body.Follow />`. With esbuild, use named imports such as `import { Follow } from '@pmndrs/klipp/react'` to omit other components. ([#227](https://github.com/pmndrs/klipp/pull/227))
 
 ### ✨ New Features
