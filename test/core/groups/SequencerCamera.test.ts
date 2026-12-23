@@ -55,6 +55,92 @@ describe('SequencerCamera', () => {
     expect(sequence.isFinished).toBe(true);
   });
 
+  describe('with a blend into and out of the sequence', () => {
+    function setupGame() {
+      const { klipp, sequence } = setup();
+      const game = fixedAt('game', 0);
+      game.priority = -10;
+      klipp.add(game);
+      klipp.update(0);
+      klipp.defaultBlend = { curve: BlendCurves.linear, time: 1 };
+      return { klipp, sequence };
+    }
+
+    it('holds the first step once the blend into the sequence has finished', () => {
+      const { klipp, sequence } = setupGame();
+      klipp.add(sequence);
+      klipp.update(0.5);
+      klipp.update(0.5);
+      expect(klipp.liveCameraName).toBe('cutscene');
+      expect(sequence.sequence).toEqual({ index: 0, held: 0 });
+
+      klipp.update(0.75);
+      expect(klipp.shot.position[0]).toBe(1);
+      klipp.update(0.25);
+      expect(sequence.children.activeCameraName).toBe('b');
+    });
+
+    it('finishes the blend into the sequence before moving on from a first step with a hold of 0', () => {
+      const { klipp, sequence } = setupGame();
+      sequence.instructions[0].hold = 0;
+      klipp.add(sequence);
+      klipp.update(0.5);
+      klipp.update(0.5);
+      expect(sequence.children.activeCameraName).toBe('a');
+      expect(klipp.shot.position[0]).toBe(1);
+
+      klipp.update(0.5);
+      expect(sequence.children.activeCameraName).toBe('b');
+    });
+
+    it('holds the first step from the first frame after a cut into the sequence', () => {
+      const { klipp, sequence } = setupGame();
+      klipp.defaultBlend = { curve: BlendCurves.cut, time: 0 };
+      klipp.add(sequence);
+      klipp.update(0.5);
+      expect(klipp.liveCameraName).toBe('cutscene');
+      expect(sequence.sequence).toEqual({ index: 0, held: 0.5 });
+    });
+
+    it('holds the first step once a group it is in has blended in', () => {
+      const { klipp, sequence } = setupGame();
+      const outer = new SequencerCamera('outer', { instructions: [{ camera: 'cutscene', hold: 5 }] });
+      outer.children.add(sequence);
+      klipp.add(outer);
+      klipp.update(0.5);
+      klipp.update(0.5);
+      expect(klipp.liveCameraName).toBe('outer');
+      expect(sequence.sequence).toEqual({ index: 0, held: 0 });
+    });
+
+    it('stays on its step during the blend away from it', () => {
+      const { klipp, sequence } = setupGame();
+      klipp.add(sequence);
+      klipp.update(1);
+      klipp.update(0.75);
+
+      sequence.active = false;
+      klipp.update(0.5);
+      klipp.update(0.25);
+      expect(sequence.children.activeCameraName).toBe('a');
+      expect(klipp.shot.position[0]).toBeCloseTo(0.25, 10);
+    });
+  });
+
+  it('warns once about a step that names no child', () => {
+    const { klipp, sequence } = setup();
+    sequence.instructions[1].camera = 'typo';
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    klipp.add(sequence);
+    klipp.update(0);
+    expect(warn).not.toHaveBeenCalled();
+
+    for (let i = 0; i < 5; i++) klipp.update(1);
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn.mock.calls[0][0]).toContain('typo');
+    warn.mockRestore();
+  });
+
   it('waits while another camera is active, and cuts back to the start each time it becomes active', () => {
     const { klipp, sequence } = setup();
     const other = fixedAt('other', 9);

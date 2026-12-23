@@ -15,6 +15,7 @@ All notable changes to `@pmndrs/klipp` are listed here. Versions follow [semver]
 - Replace `state.stateOf(name)` with `state.cameras.get(name)?.state`. Blend settings now live directly on `transition`. For a custom curve, pass it to `blend.tick(state, dt, cameras, up, curve)`. `BlendDriver` and `Klipp` do this for you. ([#229](https://github.com/pmndrs/klipp/pull/229))
 - For custom impulse shapes, pass the same array of functions as the last argument to `impulses.generate`, `impulses.sample` and `impulseListener.update`. Events store the index or a built-in shape name. `ImpulseField` manages the array for you. ([#229](https://github.com/pmndrs/klipp/pull/229))
 - Replace `basicMultiChannelPerlin.createState(seed, amplitudeGain)` with `basicMultiChannelPerlin.createState()` and pass `{ seed, amplitudeGain }` to `basicMultiChannelPerlin.createParams()`. The default seed is `0` for the core functions and random for the class and React component. The shared noise field changes the shake for existing seeds. ([#229](https://github.com/pmndrs/klipp/pull/229))
+- The first `hold` of a `SequencerCamera` starts once the blend into the sequence has finished, so a sequence you blend into lasts longer by that blend. If you made the first `hold` longer to make up for it, shorten it. ([#234](https://github.com/pmndrs/klipp/pull/234))
 
 ### ✨ New Features
 
@@ -37,6 +38,8 @@ All notable changes to `@pmndrs/klipp` are listed here. Versions follow [semver]
 - A disabled `SplineDolly` with `SplineRoll` and a `splineOffset` stays in place instead of drifting away. ([#226](https://github.com/pmndrs/klipp/pull/226))
 - An axis no longer stays held, without recentering or following `easeTo`, when its `InputController` gets another mapping or `target` during a drag. ([#224](https://github.com/pmndrs/klipp/pull/224))
 - An `InputController` lets go only of the axes it holds itself, not those another controller or `held = true` in your code holds. ([#224](https://github.com/pmndrs/klipp/pull/224))
+- A `SequencerCamera` stays on its step during the blend away from it, instead of moving on and making the shot jump. ([#234](https://github.com/pmndrs/klipp/pull/234))
+- A `SequencerCamera` warns in the console about a step whose `camera` names none of its active children. ([#234](https://github.com/pmndrs/klipp/pull/234))
 
 ## [0.20.1](https://github.com/pmndrs/klipp/releases/tag/v0.20.1) - 2026-12-15
 

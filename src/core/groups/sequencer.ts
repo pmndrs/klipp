@@ -8,7 +8,7 @@ import type { BlendDefinition } from '../blend/BlendDefinition';
 export type SequencerInstruction = {
   /** Name of the child camera to show. */
   camera: string;
-  /** Seconds to stay on it once the blend into it has finished. The last instruction stays unless `loop`. */
+  /** Seconds to stay on it once the blend into it, or into the sequence, has finished. The last one stays unless `loop`. */
   hold: number;
   /** Blend into this camera. */
   blend?: BlendDefinition;
