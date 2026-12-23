@@ -15,6 +15,7 @@ import {
   prepare,
   register,
   rejoin,
+  replay,
   root,
   run,
   setHints,
@@ -287,6 +288,9 @@ export class VirtualCameraBase<
   get [started](): boolean {
     return !this.justActivated;
   }
+
+  /** Play from the start. Only a group has something to play. */
+  [replay](): void {}
 
   /** Start from `shot`, the output of the mixer this camera just became active in. A group ignores it. */
   [inherit](_shot: CameraState): void {}

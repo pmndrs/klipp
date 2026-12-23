@@ -1,7 +1,19 @@
 import * as cameraState from '../cameraState';
 import { CameraMixer } from '../CameraMixer';
 import type { CameraState } from '../cameraState';
-import { advance, attachTo, owner, parent, root, rootChanged, runCameras, setActive, startFresh } from '../internal';
+import {
+  advance,
+  attachTo,
+  members,
+  owner,
+  parent,
+  replay,
+  root,
+  rootChanged,
+  runCameras,
+  setActive,
+  startFresh,
+} from '../internal';
 import type { Klipp } from '../Klipp';
 import type { KlippParams } from '../klippState';
 import { VirtualCameraBase, type VirtualCameraOptions } from '../VirtualCameraBase';
@@ -65,6 +77,12 @@ export abstract class CameraManager extends VirtualCameraBase {
       (camera) => this.contributes(camera),
       (name) => this.childWeight(name),
     );
+    this.addEventListener('activated', () => this[replay]());
+  }
+
+  // Its active child stays the same, so nothing else tells it.
+  override [replay](): void {
+    for (const camera of this.children[members]) if (this.children.isActive(camera.name)) camera[replay]();
   }
 
   /** Name of the child to head to this frame. */

@@ -1,7 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { BlendCurves } from '../../../src/core/blend/BlendCurves';
+import { CameraManager } from '../../../src/core/groups/CameraManager';
+import { ClearShot } from '../../../src/core/groups/ClearShot';
+import { MixingCamera } from '../../../src/core/groups/MixingCamera';
 import { SequencerCamera } from '../../../src/core/groups/SequencerCamera';
+import { members } from '../../../src/core/internal';
 import { Klipp } from '../../../src/core/Klipp';
 import { VirtualCamera } from '../../../src/core/VirtualCamera';
 
@@ -270,6 +274,67 @@ describe('SequencerCamera', () => {
     klipp.update(0);
     klipp.update(1);
     expect(outer.children.activeCameraName).toBe('inner');
+    expect(klipp.shot.position[0]).toBe(1);
+  });
+
+  describe('inside a group that is turned off and on again', () => {
+    const cut = { curve: BlendCurves.cut, time: 0 };
+    const groups: Record<string, () => CameraManager> = {
+      SequencerCamera: () => new SequencerCamera('group', { instructions: [{ camera: 'cutscene', hold: 9 }] }),
+      ClearShot: () => new ClearShot('group', { defaultBlend: cut }),
+      MixingCamera: () => new MixingCamera('group', { weights: { cutscene: 1 } }),
+      'group in a group': () => {
+        const outer = new ClearShot('outer', { defaultBlend: cut });
+        outer.children.add(new SequencerCamera('group', { instructions: [{ camera: 'cutscene', hold: 9 }] }));
+        return outer;
+      },
+    };
+    const switches: Record<string, (group: CameraManager, on: boolean) => void> = {
+      active: (group, on) => void (group.active = on),
+      priority: (group, on) => void (group.priority = on ? 5 : -5),
+    };
+
+    for (const [title, createGroup] of Object.entries(groups)) {
+      it.each(Object.keys(switches))(`starts over in a ${title} switched by %s`, (by) => {
+        const { klipp, sequence } = setup();
+        const group = createGroup();
+        const holder = [...group.children[members]].find((camera) => camera instanceof CameraManager) ?? group;
+        holder.children.add(sequence);
+        klipp.add(fixedAt('game', 9));
+        switches[by]!(group, false);
+        klipp.add(group);
+        klipp.update(1);
+        klipp.update(1);
+
+        for (let run = 0; run < 2; run++) {
+          switches[by]!(group, true);
+          klipp.update(0);
+          klipp.update(0);
+          expect(klipp.shot.position[0]).toBe(1);
+          klipp.update(1);
+          klipp.update(1);
+          expect(klipp.shot.position[0]).toBe(2);
+
+          switches[by]!(group, false);
+          klipp.update(1);
+          expect(klipp.shot.position[0]).toBe(9);
+        }
+      });
+    }
+  });
+
+  it('starts over when the group it is in restarts on it', () => {
+    const { klipp, sequence } = setup();
+    const outer = new SequencerCamera('outer', { instructions: [{ camera: 'cutscene', hold: 9 }] });
+    outer.children.add(sequence);
+    klipp.add(outer);
+    klipp.update(0);
+    klipp.update(1);
+    klipp.update(1);
+    expect(klipp.shot.position[0]).toBe(2);
+
+    outer.restart();
+    klipp.update(0);
     expect(klipp.shot.position[0]).toBe(1);
   });
 
