@@ -19,10 +19,11 @@ All notable changes to `@pmndrs/klipp` are listed here. Versions follow [semver]
 ### ✨ New Features
 
 - [PixiJS 3D](https://pmndrs.github.io/klipp/docs/getting-started/pixijs-3d): `KlippPixi` from `@pmndrs/klipp/pixi` drives a `Camera3D`, and its `track()` turns a `Container3D` into a target for the core pieces. `MeshObstaclesPixi` casts against the scene's `Mesh3D`s. ([#231](https://github.com/pmndrs/klipp/pull/231))
+- [Coding agents](https://pmndrs.github.io/klipp/docs/getting-started/ai-agents): the package ships a `klipp` skill, and its `AGENTS.md` says what every docs page is about. ([#232](https://github.com/pmndrs/klipp/pull/232))
 
 ### ⚡ Performance
 
-- Klipp depends on the stable [`math`](https://github.com/pmndrs/math) 0.2, so an app that uses it too bundles one copy.
+- Klipp depends on the stable [`math`](https://github.com/pmndrs/math) 0.2, so an app that uses it too bundles one copy. ([#232](https://github.com/pmndrs/klipp/pull/232))
 - Vite and webpack can now drop unused functions and React components when you use `follow.createParams()` or `<Body.Follow />`. With esbuild, use named imports such as `import { Follow } from '@pmndrs/klipp/react'` to omit other components. ([#227](https://github.com/pmndrs/klipp/pull/227))
 
 ### 🐛 Bug Fixes

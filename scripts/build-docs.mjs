@@ -165,3 +165,7 @@ const agents = [
   '',
 ].join('\n');
 fs.writeFileSync(path.join(target, 'AGENTS.md'), agents);
+
+for (const [, slug] of fs.readFileSync('skills/klipp/SKILL.md', 'utf8').matchAll(/([a-z-]+\/[\w-]+)\.md/g)) {
+  if (slug !== 'docs/AGENTS' && !slugs.has(slug)) throw new Error(`skills/klipp/SKILL.md: no page ${slug}`);
+}
