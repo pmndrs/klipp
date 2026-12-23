@@ -67,7 +67,11 @@ import { Klipp, VirtualCamera, Body, Aim } from '@pmndrs/klipp/react';
 - **[Custom pieces](https://pmndrs.github.io/klipp/docs/advanced/custom-components)**: write your own Body, Aim, Extension or Noise.
 - **[Debugging](https://pmndrs.github.io/klipp/docs/debugging/introduction)**: framing zones and camera frustums.
 
-Coding agents: the docs of the installed version are in the package, start with `dist/docs/AGENTS.md`.
+Coding agents: add the skill, or start with `dist/docs/AGENTS.md` in the package, the docs of the installed version.
+
+```bash
+npx skills add pmndrs/klipp --skill klipp
+```
 
 ## Packages
 

@@ -6,6 +6,14 @@ nav: 4
 
 The package ships these docs as Markdown for the installed version, with an `AGENTS.md` for coding agents. Point your agent at it, and it reads the docs instead of guessing.
 
+## Skill
+
+The `klipp` skill opens on its own when a task is about the camera, and sends your agent to the pages it needs:
+
+```sh
+npx skills add pmndrs/klipp --skill klipp
+```
+
 ## Claude Code
 
 Import it in your project's `CLAUDE.md`. It stays in context, and updates with Klipp:
