@@ -3,6 +3,7 @@ import { members, runCameras, setActive, started } from '../internal';
 import type { KlippParams } from '../klippState';
 import type { VirtualCameraBase, VirtualCameraOptions } from '../VirtualCameraBase';
 
+import * as blend from '../blend/blend';
 import { BlendCurves } from '../blend/BlendCurves';
 import type { BlendDefinition, CustomBlend } from '../blend/BlendDefinition';
 
@@ -73,6 +74,15 @@ export class ClearShot extends CameraManager implements ClearShotParams, KlippPa
     if (restarted) clearShot.reset(this.choice);
     const current = this.children.activeCameraName;
     const best = clearShot.best(this.children[members], current, isRated);
-    return clearShot.choose(this.choice, this, restarted ? null : current, best, dt);
+    const from = restarted ? null : current;
+    return clearShot.choose(this.choice, this, from, best, dt, this.cutsMidBlend(from, best));
+  }
+
+  /** Whether heading to `to` now would cut in the middle of a blend into or out of this group. */
+  private cutsMidBlend(from: string | null, to: string | null): boolean {
+    if (from === null || to === null || from === to) return false;
+    return (
+      blend.isCut(blend.resolveDefinition(this.customBlends, from, to, this.defaultBlend)) && this.isGroupBlending()
+    );
   }
 }

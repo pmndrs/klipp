@@ -1,8 +1,6 @@
-import type { CameraMixer } from '../CameraMixer';
-import { owner, parent } from '../internal';
+import { parent } from '../internal';
 import type { VirtualCameraOptions } from '../VirtualCameraBase';
 
-import * as blend from '../blend/blend';
 import { BlendCurves } from '../blend/BlendCurves';
 import type { BlendDefinition } from '../blend/BlendDefinition';
 
@@ -11,15 +9,6 @@ import { CameraManager } from './CameraManager';
 import type { SequencerInstruction, SequencerParams } from './sequencer';
 
 export type SequencerCameraOptions = VirtualCameraOptions & Partial<SequencerParams>;
-
-/** Whether `mixer` is in a blend this frame, one that starts at the end of it included. */
-function isMidBlend(mixer: CameraMixer): boolean {
-  const { activeName, customBlendFromName, blend: state } = mixer.state;
-  if (activeName === null || activeName === blend.targetName(state)) return state.transition.active;
-  if (!state.hasEverActivated) return false;
-  const next = blend.resolveDefinition(mixer.customBlends, customBlendFromName, activeName, mixer.defaultBlend);
-  return next.damping !== undefined || next.time > 0;
-}
 
 /** Shows its children one after another, each for its own `hold`. Starts over whenever it becomes the active camera. */
 export class SequencerCamera extends CameraManager implements SequencerParams {
@@ -88,14 +77,6 @@ export class SequencerCamera extends CameraManager implements SequencerParams {
     this.children.defaultBlend = this.restarted ? this.cutIn : sequencer.blendInto(this, instruction);
     this.restarted = false;
     return instruction.camera;
-  }
-
-  /** Whether a blend above the sequence, up to its `Klipp`, moves the shot into or out of it. */
-  private isGroupBlending(): boolean {
-    for (let mixer = this[parent]; mixer; mixer = mixer[owner]()?.[parent] ?? null) {
-      if (isMidBlend(mixer)) return true;
-    }
-    return false;
   }
 
   private checkCamera(name: string): void {

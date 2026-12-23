@@ -60,7 +60,7 @@ function beats(candidate: ClearShotCandidate, chosen: ClearShotCandidate, curren
 
 /**
  * The child to head to this frame: `best` once it has been the best for `activateAfter` and the shot has stayed on
- * `current` for `minDuration`, `current` until then. Without `current` it heads to `best` at once.
+ * `current` for `minDuration`, `current` until then and while it `waits`. Without `current` it heads to `best` at once.
  */
 export function choose(
   state: ClearShotState,
@@ -68,6 +68,7 @@ export function choose(
   current: string | null,
   best: string | null,
   dt: number,
+  waits = false,
 ): string | null {
   state.activeTime += dt;
   if (best === null || best === current) {
@@ -80,7 +81,7 @@ export function choose(
       state.pending = best;
       state.pendingTime = 0;
     }
-    if (state.pendingTime < params.activateAfter || state.activeTime < params.minDuration) return current;
+    if (waits || state.pendingTime < params.activateAfter || state.activeTime < params.minDuration) return current;
   }
   state.activeTime = 0;
   state.pending = null;

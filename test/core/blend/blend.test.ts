@@ -602,3 +602,13 @@ describe('blend.tick', () => {
     expect(state.transition.angle.delta).toBeNaN();
   });
 });
+
+describe('blend.isCut', () => {
+  it('is a switch without time or damping, also one that leaves time out', () => {
+    const { linear, cut } = BlendCurves;
+    expect(blend.isCut({ curve: cut, time: 0 })).toBe(true);
+    expect(blend.isCut({ curve: cut } as BlendDefinition)).toBe(true);
+    expect(blend.isCut({ curve: linear, time: 0.1 })).toBe(false);
+    expect(blend.isCut({ damping: 0.1 })).toBe(false);
+  });
+});

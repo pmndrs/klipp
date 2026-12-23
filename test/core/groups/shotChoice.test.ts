@@ -76,4 +76,12 @@ describe('clearShot.choose', () => {
     expect(clearShot.choose(state, params, 'a', 'b', 0.1)).toBe('b');
     expect(state.activeTime).toBe(0);
   });
+
+  it('stays on a child while it waits, counting on, then heads to the best at once', () => {
+    const state = clearShot.createState();
+    const params = clearShot.createParams({ activateAfter: 0.25, minDuration: 0.25 });
+    clearShot.choose(state, params, null, 'a', 0);
+    for (let i = 0; i < 5; i++) expect(clearShot.choose(state, params, 'a', 'b', 0.1, true)).toBe('a');
+    expect(clearShot.choose(state, params, 'a', 'b', 0.1)).toBe('b');
+  });
 });
