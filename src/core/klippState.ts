@@ -219,7 +219,7 @@ function retarget(state: KlippState, params: KlippParams, incoming: string): boo
     return false;
   }
   state.events.push({ type: 'blendCreated', incoming, outgoing });
-  if ('damping' in definition || definition.time > 0) return false;
+  if (!blend.isCut(definition)) return false;
   state.events.push({ type: 'cut', incoming, outgoing });
   return true;
 }

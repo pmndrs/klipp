@@ -418,6 +418,10 @@ function freezeOldest<Name>(transition: BlendTransition<Name>, cameras: Cameras<
   }
 }
 
+/** Whether `definition` switches at once. */
+export const isCut = (definition: BlendDefinition): boolean =>
+  definition.damping === undefined && !(definition.time > 0);
+
 /** Resolves the most specific custom blend for a transition. */
 export function resolveDefinition(
   customBlends: CustomBlend[],

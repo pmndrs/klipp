@@ -1,7 +1,7 @@
 import * as cameraState from '../cameraState';
 import { CameraMixer } from '../CameraMixer';
 import type { CameraState } from '../cameraState';
-import { advance, attachTo, owner, root, rootChanged, runCameras, setActive, startFresh } from '../internal';
+import { advance, attachTo, owner, parent, root, rootChanged, runCameras, setActive, startFresh } from '../internal';
 import type { Klipp } from '../Klipp';
 import type { KlippParams } from '../klippState';
 import { VirtualCameraBase, type VirtualCameraOptions } from '../VirtualCameraBase';
@@ -44,6 +44,14 @@ class ChildCameras extends CameraMixer {
   }
 }
 
+/** Whether `mixer` is in a blend this frame, one that starts at the end of it included. */
+function isMidBlend(mixer: CameraMixer): boolean {
+  const { activeName, customBlendFromName, blend: state } = mixer.state;
+  if (activeName === null || activeName === blend.targetName(state)) return state.transition.active;
+  if (!state.hasEverActivated) return false;
+  return !blend.isCut(blend.resolveDefinition(mixer.customBlends, customBlendFromName, activeName, mixer.defaultBlend));
+}
+
 /** A camera made of other cameras: picks one of its `children` every frame and blends between them. */
 export abstract class CameraManager extends VirtualCameraBase {
   /** The child cameras, with their own arbitration, blends and events. */
@@ -61,6 +69,14 @@ export abstract class CameraManager extends VirtualCameraBase {
 
   /** Name of the child to head to this frame. */
   protected abstract chooseCamera(dt: number): string | null;
+
+  /** Whether a blend above this group, up to its `Klipp`, moves the shot into or out of it. */
+  protected isGroupBlending(): boolean {
+    for (let mixer = this[parent]; mixer; mixer = mixer[owner]()?.[parent] ?? null) {
+      if (isMidBlend(mixer)) return true;
+    }
+    return false;
+  }
 
   /** Whether `camera` adds to this frame's shot, so it runs every frame whatever its `standbyUpdate`. */
   protected contributes(camera: VirtualCameraBase): boolean {

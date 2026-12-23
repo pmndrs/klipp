@@ -38,6 +38,7 @@ All notable changes to `@pmndrs/klipp` are listed here. Versions follow [semver]
 - A disabled `SplineDolly` with `SplineRoll` and a `splineOffset` stays in place instead of drifting away. ([#226](https://github.com/pmndrs/klipp/pull/226))
 - An axis no longer stays held, without recentering or following `easeTo`, when its `InputController` gets another mapping or `target` during a drag. ([#224](https://github.com/pmndrs/klipp/pull/224))
 - An `InputController` lets go only of the axes it holds itself, not those another controller or `held = true` in your code holds. ([#224](https://github.com/pmndrs/klipp/pull/224))
+- A `ClearShot` that cuts between its children waits with the cut until the blend into or out of the group has finished, instead of making the shot jump. ([#235](https://github.com/pmndrs/klipp/pull/235))
 - A `SequencerCamera` stays on its step during the blend away from it, instead of moving on and making the shot jump. ([#234](https://github.com/pmndrs/klipp/pull/234))
 - A `SequencerCamera` warns in the console about a step whose `camera` names none of its active children. ([#234](https://github.com/pmndrs/klipp/pull/234))
 

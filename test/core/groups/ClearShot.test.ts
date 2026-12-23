@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { BlendCurves } from '../../../src/core/blend/BlendCurves';
+import type { BlendDefinition } from '../../../src/core/blend/BlendDefinition';
 import { ClearShot } from '../../../src/core/groups/ClearShot';
 import { Klipp } from '../../../src/core/Klipp';
 import { VirtualCamera } from '../../../src/core/VirtualCamera';
@@ -170,6 +171,73 @@ describe('ClearShot', () => {
     expect(group.children.activeCameraName).toBe('a');
     expect(group.children.isBlending).toBe(false);
     expect(klipp.shot.position[0]).toBe(1);
+  });
+
+  describe('while Klipp blends into or out of it', () => {
+    function setupGame(defaultBlend: BlendDefinition) {
+      const klipp = new Klipp({ defaultBlend: { curve: BlendCurves.linear, time: 1 } });
+      klipp.add(new VirtualCamera('game', { initialState: { position: [0, 0, 0] } }));
+      const group = new ClearShot('coverage', { priority: 10, active: false, defaultBlend });
+      const a = rated('a', 1);
+      const b = rated('b', 2, { value: 0.5 });
+      group.children.add(a.camera);
+      group.children.add(b.camera);
+      klipp.add(group);
+      klipp.update(0);
+      return { klipp, group, a };
+    }
+    const cut = { curve: BlendCurves.cut, time: 0 };
+
+    it('waits with a cut until the blend into it has finished', () => {
+      const { klipp, group, a } = setupGame(cut);
+      group.active = true;
+      klipp.update(0.25);
+      a.quality.value = 0.2;
+      klipp.update(0.25);
+      klipp.update(0.25);
+      expect(klipp.shot.position[0]).toBeCloseTo(0.75, 10);
+      klipp.update(0.25);
+      expect(klipp.shot.position[0]).toBe(1);
+
+      klipp.update(0.25);
+      expect(group.children.activeCameraName).toBe('b');
+      expect(klipp.shot.position[0]).toBe(2);
+    });
+
+    it('does not cut during the blend away from it', () => {
+      const { klipp, group, a } = setupGame(cut);
+      group.active = true;
+      for (let i = 0; i < 4; i++) klipp.update(0.25);
+
+      a.quality.value = 0.2;
+      klipp.update(0);
+      group.active = false;
+      klipp.update(0.25);
+      klipp.update(0.25);
+      expect(group.children.activeCameraName).toBe('a');
+      expect(klipp.shot.position[0]).toBeCloseTo(0.5, 10);
+    });
+
+    it('starts a blend to a better child at once', () => {
+      const { klipp, group, a } = setupGame({ curve: BlendCurves.linear, time: 1 });
+      group.active = true;
+      klipp.update(0.25);
+      a.quality.value = 0.2;
+      klipp.update(0.25);
+      klipp.update(0.25);
+      expect(group.children.activeCameraName).toBe('b');
+      expect(klipp.isBlending).toBe(true);
+    });
+
+    it('cuts at once when its current child is turned off', () => {
+      const { klipp, group, a } = setupGame(cut);
+      group.active = true;
+      klipp.update(0.25);
+      a.camera.active = false;
+      klipp.update(0.25);
+      expect(group.children.activeCameraName).toBe('b');
+      expect(klipp.isBlending).toBe(true);
+    });
   });
 
   it('leaves out inactive children', () => {
