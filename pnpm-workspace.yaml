@@ -6,3 +6,10 @@ allowBuilds:
   esbuild: false
 minimumReleaseAgeExclude:
   - math@0.2.0
+permissions:
+  '@pixi/3d':
+    skills: true
+  math:
+    skills: true
+  pixi.js:
+    skills: true
