@@ -16,9 +16,9 @@ import { InputAxisOwnerContext } from '../input/InputAxisOwnerContext';
 export type PanTiltProps = {
   /** Makes `pan` and `tilt` relative to this target's rotation. Omitted, they turn around `referenceUp`. */
   target?: Target;
-  /** Turning left and right, in degrees. */
+  /** Turning left and right, in degrees: positive turns right. */
   pan?: InputAxisSettings;
-  /** Looking up and down, in degrees. */
+  /** Looking up and down, in degrees: positive looks down. */
   tilt?: InputAxisSettings;
   /** `pan.autoNormalize`: keeps it inside its range after each drag. */
   autoNormalize?: boolean;
